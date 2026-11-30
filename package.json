@@ -6,21 +6,36 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "demo:check": "tsx --env-file-if-exists=.env.local scripts/check-demo.ts",
+    "demo:sources": "tsx --env-file-if-exists=.env.local scripts/sources-demo.ts",
+    "check:tavily": "tsx --env-file-if-exists=.env.local scripts/check-tavily.ts"
   },
   "dependencies": {
+    "@langchain/core": "^1.5.1",
+    "@langchain/openai": "^1.8.5",
+    "@libsql/client": "^0.18.0",
+    "cheerio": "^1.2.0",
+    "fast-xml-parser": "^5.12.1",
+    "langchain": "^1.6.8",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "undici": "^8.14.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

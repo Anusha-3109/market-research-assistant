@@ -1,0 +1,29 @@
+import { getConfig, type AppConfig } from "@/lib/config";
+import { getDatabase } from "@/lib/db";
+import { FetchCache } from "@/lib/sources/cache";
+import { FirecrawlClient } from "@/lib/sources/firecrawl";
+import { SecClient } from "@/lib/sources/sec";
+import { TavilyClient } from "@/lib/sources/tavily";
+import { SourceTools } from "@/lib/sources/tools";
+import { UsageRecorder } from "@/lib/usage/recorder";
+
+/**
+ * Builds the source tools for one run from the app's settings. Without a
+ * Firecrawl key the backups are used (Tavily when its key is set, then the free ones); without the SEC contact line the
+ * SEC tools explain what is missing when they are called.
+ */
+export async function createSourceTools(runId: string, config: AppConfig = getConfig()): Promise<SourceTools> {
+  const db = await getDatabase();
+  return new SourceTools({
+    runId,
+    recorder: new UsageRecorder(db),
+    cache: new FetchCache(db),
+    firecrawl: config.FIRECRAWL_API_KEY ? new FirecrawlClient({ apiKey: config.FIRECRAWL_API_KEY }) : null,
+    tavily: config.TAVILY_API_KEY ? new TavilyClient({ apiKey: config.TAVILY_API_KEY }) : null,
+    sec: config.SEC_EDGAR_USER_AGENT ? new SecClient({ userAgent: config.SEC_EDGAR_USER_AGENT }) : null,
+  });
+}
+
+export { SourceTools, describeSourceUsed, AllProvidersFailedError } from "@/lib/sources/tools";
+export { toSource, wrapUntrusted, contentHash } from "@/lib/sources/untrusted";
+export { extractSection } from "@/lib/sources/sec";
