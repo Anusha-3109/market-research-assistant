@@ -1,0 +1,147 @@
+"use client";
+
+import { Check, Loader2, Square } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { AskPanel } from "@/components/markavi/ask-panel";
+import { ReportView, SourcesList } from "@/components/markavi/report-view";
+import { DeepDiveReviewCard, MarketReviewCard, SaveCard } from "@/components/markavi/review-cards";
+import { StatusBadge } from "@/components/markavi/status-badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { SaveRequest } from "@/lib/agent/common";
+import type { DeepDiveReviewRequest } from "@/lib/agent/deep-dive";
+import type { MarketReviewRequest } from "@/lib/agent/market";
+import { api, ApiError, type RunState } from "@/lib/client/api";
+
+const POLL_MS = 1500;
+
+/** One run: progress while it works, the review and save cards when it pauses, then the report. */
+export function RunView({ runId }: { runId: string }) {
+  const warning = useSearchParams().get("warning");
+  const [state, setState] = useState<RunState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setState(await api.run(runId));
+      setError(null);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "The run could not be loaded.");
+    }
+  }, [runId]);
+
+  // Poll while the run works; stop when it waits for you or has ended.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let alive = true;
+    const tick = async () => {
+      await load();
+      if (alive) timer = setTimeout(tick, POLL_MS);
+    };
+    if (!state || state.status === "running" || busy) tick();
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.status, busy, load]);
+
+  async function decide(decision: unknown) {
+    setBusy(true);
+    try {
+      await api.resume(runId, decision);
+      await load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Your decision could not be sent.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function stop() {
+    setBusy(true);
+    try {
+      await api.stop(runId);
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (error && !state) return <p role="alert" className="text-sm text-destructive">{error}</p>;
+  if (!state) return <p className="text-sm text-muted-foreground">Loading…</p>;
+
+  const pending = state.pending;
+  const working = state.status === "running";
+  const title = state.report?.title ?? (state.mode === "market" ? "Market for a product" : "Incumbent deep-dive");
+
+  return (
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">{title}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <StatusBadge status={state.status} saved={state.saved} />
+            <span>
+              Model cost ${state.usage.costUsd.toFixed(3)}
+              {state.usage.costIncomplete ? " (at least)" : ""} · search credits {state.usage.credits} · {Math.round(state.usage.latencyMs / 1000)} s active
+            </span>
+          </p>
+        </div>
+        {working && (
+          <Button variant="outline" size="sm" onClick={stop} disabled={busy}>
+            <Square className="size-3.5" aria-hidden="true" /> Stop
+          </Button>
+        )}
+      </header>
+
+      {warning && <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">{warning}</p>}
+      {state.error && <p role="alert" className="rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{state.error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+      {(working || state.progress.lines.length > 0) && !state.report && (
+        <ul aria-live="polite" className="space-y-1 text-sm text-muted-foreground">
+          {state.progress.lines.map((l) => (
+            <li key={l.label} className="flex items-center gap-2">
+              <Check className="size-3.5 text-emerald-600" aria-hidden="true" />
+              {l.label}
+              {l.count > 1 ? ` (${l.count})` : ""}
+            </li>
+          ))}
+          {working && (
+            <li className="flex items-center gap-2">
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Working…
+            </li>
+          )}
+        </ul>
+      )}
+
+      {pending?.kind === "review" && (pending as MarketReviewRequest).mode === "market" && <MarketReviewCard request={pending as MarketReviewRequest} decide={decide} busy={busy} />}
+      {pending?.kind === "review" && (pending as DeepDiveReviewRequest).mode === "deep_dive" && <DeepDiveReviewCard request={pending as DeepDiveReviewRequest} decide={decide} busy={busy} />}
+      {pending?.kind === "save" && <SaveCard request={pending as SaveRequest} decide={decide} busy={busy} />}
+
+      {state.report && (
+        <Tabs defaultValue="report">
+          <TabsList>
+            <TabsTrigger value="report">Report</TabsTrigger>
+            <TabsTrigger value="ask">Ask</TabsTrigger>
+            <TabsTrigger value="sources">Sources ({state.report.sources.length})</TabsTrigger>
+          </TabsList>
+          <TabsContent value="report" className="rounded-xl border bg-card px-5 py-2">
+            <ReportView report={state.report} />
+          </TabsContent>
+          <TabsContent value="ask">
+            <AskPanel runId={runId} />
+          </TabsContent>
+          <TabsContent value="sources" className="rounded-xl border bg-card p-5">
+            <SourcesList report={state.report} />
+          </TabsContent>
+        </Tabs>
+      )}
+
+      {!working && !pending && !state.report && state.status !== "failed" && <p className="text-sm text-muted-foreground">This run ended without a report.</p>}
+    </div>
+  );
+}

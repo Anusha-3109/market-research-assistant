@@ -18,6 +18,7 @@ import { OpenRouterCaller } from "@/lib/agent/model";
 import { ResearchRunner } from "@/lib/agent/runner";
 import { FakeSources } from "@/lib/agent/test-fakes";
 import { getConfig, prepareTracing } from "@/lib/config";
+import { openDatabase } from "@/lib/db";
 import type { MarketReport } from "@/lib/report/schema";
 import { htmlToText } from "@/lib/sources/html";
 
@@ -34,6 +35,7 @@ async function main() {
   const result = { url: "https://voxdrive.test/", title: "VoxDrive in-car assistant", snippet: "VoxDrive: in-car voice assistant for car makers in Germany", published: null };
   const runner = new ResearchRunner({
     checkpointer: new MemorySaver(),
+    db: await openDatabase(":memory:"), // a temporary database: the check leaves nothing in your app's list
     makeDeps: async (runId, { recorder, budget }) => ({
       sources: new BudgetedSources(
         new FakeSources({ searches: { germany: [result], deutschland: [result] }, pages: { "https://voxdrive.test/": page, "https://voxdrive.test/impressum": page } }, recorder, runId),

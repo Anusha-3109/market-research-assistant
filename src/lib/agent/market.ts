@@ -591,7 +591,8 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       if ((error as Error).name !== "LimitReachedError") throw error;
       // Keep the companies already checked; list the rest as not checked.
       limitHit = (error as Error).message;
-      for (const c of remaining) drop(c, "Not checked: the run reached a limit first.");
+      const why = (error as { limit?: string }).limit === "stopped" ? "Not checked: you stopped the run first." : "Not checked: the run reached a limit first.";
+      for (const c of remaining) drop(c, why);
     }
     return { competitors, priceHints: hints, prices, pending: [], evidence: evidence.snapshot(), ...(limitHit ? { limitHit } : {}) };
   });

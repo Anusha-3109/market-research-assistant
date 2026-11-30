@@ -33,12 +33,31 @@ const LIMIT_TEXT: Record<LimitName, (limits: RunLimits) => string> = {
 
 export class LimitReachedError extends Error {
   constructor(
-    public readonly limit: LimitName,
+    /** A run limit, or "stopped" when the user pressed Stop. */
+    public readonly limit: LimitName | "stopped",
     limits: RunLimits,
   ) {
-    super(`The run stopped at ${LIMIT_TEXT[limit](limits)}. What was found so far is kept.`);
+    super(
+      limit === "stopped"
+        ? "The run was stopped at your request. What was found so far is kept."
+        : `The run stopped at ${LIMIT_TEXT[limit](limits)}. What was found so far is kept.`,
+    );
     this.name = "LimitReachedError";
   }
+}
+
+/** Asks a running run to stop after its current step (the Stop button). */
+export async function requestStop(db: Client, runId: string): Promise<void> {
+  await db.execute({
+    sql: `INSERT INTO run_controls (run_id, stop_requested, updated_at) VALUES (?, 1, ?)
+          ON CONFLICT (run_id) DO UPDATE SET stop_requested = 1, updated_at = excluded.updated_at`,
+    args: [runId, new Date().toISOString()],
+  });
+}
+
+export async function stopRequested(db: Client, runId: string): Promise<boolean> {
+  const { rows } = await db.execute({ sql: `SELECT stop_requested FROM run_controls WHERE run_id = ?`, args: [runId] });
+  return Number(rows[0]?.stop_requested ?? 0) === 1;
 }
 
 export interface RunSpend {
@@ -85,6 +104,8 @@ export class RunBudget {
 
   /** Throws LimitReachedError if one more step of this kind would pass a limit. */
   async check(next: "search" | "page_read" | "model"): Promise<void> {
+    // The Stop button is checked like a limit, so a stopped run ends the same clean way.
+    if (await stopRequested(this.db, this.runId)) throw new LimitReachedError("stopped", this.limits);
     const s = await this.spend();
     const l = this.limits;
     if (s.activeMs >= l.activeMs) throw new LimitReachedError("activeMs", l);

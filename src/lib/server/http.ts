@@ -1,0 +1,54 @@
+import { z } from "zod";
+import { QuestionError } from "@/lib/agent/ask";
+import { LimitReachedError } from "@/lib/agent/budget";
+import { RunNotFoundError, RunStateError } from "@/lib/agent/runner";
+import { InputError } from "@/lib/agent/validate-input";
+import { describeError } from "@/lib/usage/recorder";
+
+/** Turns an error into an HTTP answer with a message a person can act on. Never returns a stack or a key. */
+export function errorResponse(error: unknown): Response {
+  if (error instanceof InputError) return Response.json({ error: "Please check your input.", problems: error.problems }, { status: 400 });
+  if (error instanceof QuestionError) return Response.json({ error: error.message }, { status: 400 });
+  if (error instanceof z.ZodError) return Response.json({ error: "The request was not understood.", problems: error.issues.map((i) => i.message) }, { status: 400 });
+  if (error instanceof RunNotFoundError) return Response.json({ error: "This run does not exist." }, { status: 404 });
+  if (error instanceof RunStateError) return Response.json({ error: error.message }, { status: 409 });
+  if (error instanceof LimitReachedError) return Response.json({ error: "The question limit for this report has been reached." }, { status: 429 });
+  console.error("API error:", describeError(error));
+  return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+}
+
+/** Reads a JSON body, at most 20 KB. */
+export async function readJson(request: Request): Promise<unknown> {
+  const text = await request.text();
+  if (text.length > 20_000) throw new z.ZodError([{ code: "custom", message: "The request is too large.", path: [] }]);
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch {
+    throw new z.ZodError([{ code: "custom", message: "The request is not valid JSON.", path: [] }]);
+  }
+}
+
+// ---------------------------------------------------------- request shapes
+
+export const startSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("market"), input: z.object({ product: z.string(), country: z.string() }) }),
+  z.object({ mode: z.literal("deep_dive"), input: z.object({ company: z.string(), market: z.string() }) }),
+]);
+
+const short = z.string().max(200);
+const relationshipType = z.enum(["competitor", "partner", "supplier", "customer"]);
+
+/** The user's decision at a pause: a review (either mode) or the approval to save. */
+export const decisionSchema = z.union([
+  z.object({ save: z.boolean(), title: short.optional() }).strict(),
+  z
+    .object({
+      action: z.enum(["approve", "cancel"]),
+      remove: z.array(z.union([short, z.number().int().min(0).max(200)])).max(50).optional(),
+      add: z.array(z.union([z.object({ name: short, website: short.nullable().optional() }), short])).max(10).optional(),
+      relabel: z.array(z.object({ index: z.number().int().min(0).max(200), type: relationshipType })).max(50).optional(),
+    })
+    .strict(),
+]);
+
+export const askSchema = z.object({ question: z.string() });

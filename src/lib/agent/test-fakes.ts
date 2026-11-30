@@ -70,9 +70,9 @@ export class FakeSources implements Sources {
     await this.recorder.save({ runId: this.runId, step, kind, provider }, { credits: 1, costSource: "unknown" }, 5);
   }
 
-  async search(query: string) {
+  async search(query: string, opts?: { kind?: "web" | "news" }) {
     this.searched.push(query);
-    await this.record("search", "search");
+    await this.record(`${opts?.kind ?? "web"}_search`, "search"); // the same step names as the real sources
     const key = Object.keys(this.data.searches ?? {}).find((k) => query.toLowerCase().includes(k.toLowerCase()));
     return fetched(key !== undefined ? this.data.searches![key] : []); // "" is a valid key: it matches every query
   }

@@ -2,7 +2,7 @@
 
 **Market knowledge for founders who know how to build, with a source for every fact.**
 
-> Status: rebuild in progress (Next.js). Steps 1–5 of the build plan are done.
+> Status: rebuild in progress (Next.js). Steps 1–6 of the build plan are done.
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -93,6 +93,29 @@ estimated from OpenRouter's listed token prices and marked as an estimate; if
 neither is available it is marked unknown and the run's total is shown as a
 minimum.
 
+## Using the app
+
+`npm run dev`, then open http://localhost:3000.
+
+1. **Start:** choose *Market for a product* (product and country) or *Incumbent
+   deep-dive* (a listed company with its ticker, and its market). Input that is not a
+   name, or looks like instructions, is refused with a plain message.
+2. **While it runs:** progress in plain words, the cost so far, and a **Stop** button.
+   The run works on the server, so you can open other reports meanwhile. Stop ends it
+   after its current step; what was found is kept and you are still asked before saving.
+3. **Your review:** keep or remove companies, add one (market); remove, relabel or add
+   companies (deep-dive). Each comes with the quote that supports it.
+4. **Approval to save:** what was found, and everything the checks left out or
+   changed, with the reason. Edit the title, then save or discard.
+5. **The report:** numbered sources [1] [2] with their quotes on hover and an "own
+   website" or "official filing" badge; analysis and estimates are labelled.
+6. **Ask:** follow-up questions answered only from the report's facts, with numbered
+   sources; a question the report cannot answer gets "not covered". Nothing new is
+   searched. Questions are kept with the report.
+
+Works in light and dark mode and at phone width. There is no sign-in yet (Step 7): run
+it on your own computer only.
+
 ## How a run works
 
 Both modes are LangGraph graphs (`src/lib/agent/`). A run saves its progress after
@@ -179,7 +202,7 @@ about 30 Firecrawl credits.
 3. Source layer: Firecrawl search and page reading, free fallbacks, SEC EDGAR — **done**
 4. Workflows: market report and incumbent deep-dive (LangGraph), with review pauses — **done**
 5. Validation: input checks, numbers checked against quotes and facts, output checks, live prompt-injection check — **done**
-6. Chat and UI: the two modes, streaming answers, review cards
+6. Web app: start screen, live progress, Stop, review and save cards, report with numbered sources, Ask about a report — **done**
 7. Accounts and sessions
 8. Evaluation set (including Cerence and SoundHound cases)
 9. Exports: Markdown, PDF, slides

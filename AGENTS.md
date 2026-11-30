@@ -51,7 +51,10 @@ feature worked, never edit it.
 - `src/lib/net/`: safe downloads (address check at connection time, size and type limits)
 - `src/lib/sources/`: search, news, page reading (Firecrawl, then Tavily, then free sources), SEC EDGAR, Wikipedia; backups, cache, usage (`SourceTools` in tools.ts is the one entry point)
 - `src/lib/agent/`: the two LangGraph workflows (market.ts, deep-dive.ts), shared parts (common.ts: final check, save approval; evidence.ts: IDs and quote checks; budget.ts: run limits; model.ts; prompts.ts) and the run controller (runner.ts), input and output checks (validate-input.ts, validate-output.ts)
-- `src/app/api/`: route handlers
+- `src/app/api/`: route handlers (`runs`: list and start; `runs/[id]`: view with progress; `resume`, `stop`, `ask`)
+- `src/lib/server/`: what the routes use (app.ts: one runner per server process, replaceable in tests; http.ts: request shapes and error answers)
+- `src/lib/agent/ask.ts`: Ask about a report (only its facts, checked answers); `progress.ts`: progress in plain words
+- `src/app/page.tsx`, `src/app/runs/[id]/`, `src/components/markavi/`: the screens (shadcn/ui; AI Elements for the Ask chat)
 - `scripts/check-demo.ts`: `npm run demo:check` shows the checker rejecting a broken report
 - `scripts/sources-demo.ts`: `npm run demo:sources` makes real requests (a few Firecrawl credits)
 - `scripts/check-tavily.ts`: `npm run check:tavily` shows Tavily credits left (spends none)

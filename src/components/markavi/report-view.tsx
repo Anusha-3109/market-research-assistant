@@ -1,0 +1,255 @@
+"use client";
+
+import { Badge } from "@/components/ui/badge";
+import type { Analysis, DeepDiveReport, Fact, MarketReport, Report, Source } from "@/lib/report/schema";
+
+/**
+ * A report, section by section. Every fact shows the number of its source
+ * ([1], [2]: its place in the source list) and its quote on hover; analysis
+ * and estimates are labelled as such.
+ */
+
+function useNumbers(report: Report) {
+  const number = new Map(report.sources.map((s, i) => [s.id, i + 1]));
+  const source = new Map(report.sources.map((s) => [s.id, s]));
+  return { number, source };
+}
+
+function Cite({ fact, report }: { fact: Fact; report: Report }) {
+  const { number, source } = useNumbers(report);
+  return (
+    <>
+      {fact.sourceIds.map((id) => {
+        const s = source.get(id);
+        return s ? (
+          <a key={id} href={s.url} target="_blank" rel="noopener noreferrer" title={`“${fact.quote}” — ${s.title}`} className="ml-0.5 align-super text-[11px] text-blue-700 hover:underline dark:text-blue-400">
+            [{number.get(id)}]
+          </a>
+        ) : null;
+      })}
+    </>
+  );
+}
+
+function Section({ title, children, empty }: { title: string; children: React.ReactNode; empty?: boolean }) {
+  return (
+    <section className="py-3">
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+      {empty ? <p className="text-sm text-muted-foreground">Nothing found.</p> : children}
+    </section>
+  );
+}
+
+function AnalysisList({ items, report }: { items: Analysis[]; report: Report }) {
+  const { number } = useNumbers(report);
+  const factSource = new Map<string, string[]>();
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      if (o.kind === "fact") factSource.set(String(o.id), o.sourceIds as string[]);
+      Object.values(o).forEach(walk);
+    }
+  };
+  walk(report.body);
+  return (
+    <ul className="space-y-2">
+      {items.map((a) => {
+        const refs = [...new Set(a.basedOn.flatMap((id) => factSource.get(id) ?? []).map((s) => number.get(s)))].filter(Boolean);
+        return (
+          <li key={a.id} className="flex items-start gap-2 text-sm">
+            <Badge variant="outline" className="mt-0.5 shrink-0 text-[10px]">
+              analysis
+            </Badge>
+            <span>
+              {a.text}
+              {refs.length > 0 && <span className="ml-1 text-[11px] text-muted-foreground">rests on {refs.map((n) => `[${n}]`).join(" ")}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function SourcesList({ report }: { report: Report }) {
+  return (
+    <ol className="space-y-2 text-sm">
+      {report.sources.map((s: Source, i) => (
+        <li key={s.id} className="flex gap-2">
+          <span className="w-6 shrink-0 text-muted-foreground">[{i + 1}]</span>
+          <span className="min-w-0">
+            <a href={s.url} target="_blank" rel="noopener noreferrer" className="break-words hover:underline">
+              {s.title}
+            </a>
+            <span className="ml-2 text-xs text-muted-foreground">{s.site}</span>
+            {s.official && (
+              <Badge variant="secondary" className="ml-2 text-[10px]">
+                {s.type === "sec_filing" || s.type === "earnings_release" ? "official filing" : "own website"}
+              </Badge>
+            )}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function MarketBody({ report }: { report: MarketReport }) {
+  const b = report.body;
+  const name = (id: string) => b.competitors.find((c) => c.id === id)?.name ?? id;
+  return (
+    <div className="divide-y">
+      <Section title="Overview" empty={b.overview.length === 0}>
+        <AnalysisList items={b.overview.filter((x): x is Analysis => x.kind === "analysis")} report={report} />
+      </Section>
+      <Section title="Competitors" empty={b.competitors.length === 0}>
+        <ul className="space-y-1.5 text-sm">
+          {b.competitors.map((c) => (
+            <li key={c.id}>
+              {c.included ? (
+                <>
+                  <span className="font-medium">{c.name}</span>
+                  {c.sellsInCountry && <Cite fact={c.sellsInCountry} report={report} />}
+                  {c.website && <span className="ml-2 text-xs text-muted-foreground">{new URL(c.website).hostname.replace(/^www\./, "")}</span>}
+                </>
+              ) : (
+                <span className="text-muted-foreground">
+                  <s>{c.name}</s> — {c.droppedReason}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Prices (from each company's own website)" empty={b.prices.length === 0}>
+        <ul className="space-y-1.5 text-sm">
+          {b.prices.map((p, i) => (
+            <li key={i}>
+              {name(p.competitorId)}:{" "}
+              {p.status === "found" ? (
+                <>
+                  {p.plan} · {p.amount} {p.currency} {p.period?.replace("per_", "per ").replace("_", " ")}
+                  {p.fact && <Cite fact={p.fact} report={report} />}
+                </>
+              ) : (
+                <span className="text-muted-foreground">not found on its website</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Market size" empty={b.marketFigures.length === 0}>
+        <ul className="space-y-1.5 text-sm">
+          {b.marketFigures.map((m, i) => (
+            <li key={i} className="flex flex-wrap items-center gap-2">
+              <span>
+                {m.label}: {m.amount ?? "?"} {m.unit}
+                {m.year ? ` (${m.year})` : ""}
+                <Cite fact={m.fact} report={report} />
+              </span>
+              <Badge variant="outline" className="text-[10px]">
+                estimate by others
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Trends" empty={b.trends.length === 0}>
+        <ul className="space-y-1.5 text-sm">
+          {b.trends.map((t) => (
+            <li key={t.id}>
+              {t.claim}
+              <Cite fact={t} report={report} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+      {(["strengths", "weaknesses", "opportunities", "threats"] as const).map((k) => (
+        <Section key={k} title={`SWOT: ${k}`} empty={b.swot[k].length === 0}>
+          <AnalysisList items={b.swot[k]} report={report} />
+        </Section>
+      ))}
+    </div>
+  );
+}
+
+function DeepDiveBody({ report }: { report: DeepDiveReport }) {
+  const b = report.body;
+  const groups = (["competitor", "partner", "supplier", "customer"] as const).map((t) => [t, b.relationships.filter((r) => r.type === t)] as const);
+  return (
+    <div className="divide-y">
+      <Section title={`${b.company.name} (${b.company.ticker})`}>
+        <p className="text-sm text-muted-foreground">Market: {b.company.market}. Figures are as the company reported them to the SEC.</p>
+      </Section>
+      <Section title="Revenue" empty={b.revenue.length === 0}>
+        <ul className="space-y-1.5 text-sm">
+          {b.revenue.map((r) => (
+            <li key={r.fact.id} className="flex flex-wrap items-center gap-2">
+              <span>
+                {r.period}: {r.label} ${r.amount}M<Cite fact={r.fact} report={report} />
+              </span>
+              {r.type === "one_off" && <Badge className="text-[10px]">one-off</Badge>}
+            </li>
+          ))}
+          {b.derived.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center gap-2">
+              <span>
+                {d.claim}: <span className="font-medium">${d.amount}M</span>
+              </span>
+              <Badge variant="outline" className="text-[10px]">
+                worked out: {d.formula}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      {groups.map(([type, list]) => (
+        <Section key={type} title={`${type[0].toUpperCase()}${type.slice(1)}s`} empty={list.length === 0}>
+          <ul className="space-y-1.5 text-sm">
+            {list.map((r) => (
+              <li key={r.fact.id}>
+                <span className="font-medium">{r.company}</span>
+                {r.note ? <span className="text-muted-foreground"> — {r.note}</span> : null}
+                <Cite fact={r.fact} report={report} />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ))}
+      <Section title="Customer wins" empty={b.customerWins.length === 0}>
+        <ul className="space-y-1.5 text-sm">
+          {b.customerWins.map((w) => (
+            <li key={w.fact.id}>
+              {w.customerName ?? <span className="italic">{w.customerDescription} (not named by the source)</span>}: {w.product}
+              <Cite fact={w.fact} report={report} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Events" empty={b.events.length === 0}>
+        <ul className="space-y-1.5 text-sm">
+          {b.events.map((e) => (
+            <li key={e.fact.id}>
+              <span className="text-muted-foreground">{e.date}</span> {e.fact.claim}
+              <Cite fact={e.fact} report={report} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Where a small company could fit" empty={b.openings.smallCompany.length === 0}>
+        <AnalysisList items={b.openings.smallCompany} report={report} />
+      </Section>
+      <Section title="Only for large companies" empty={b.openings.largeCompanyOnly.length === 0}>
+        <AnalysisList items={b.openings.largeCompanyOnly} report={report} />
+      </Section>
+      <Section title="Risks" empty={b.risks.length === 0}>
+        <AnalysisList items={b.risks} report={report} />
+      </Section>
+    </div>
+  );
+}
+
+export function ReportView({ report }: { report: Report }) {
+  return report.mode === "market" ? <MarketBody report={report} /> : <DeepDiveBody report={report} />;
+}

@@ -278,8 +278,8 @@ export function saveNode<S extends CommonState>(deps: AgentDeps, counts: (report
       kind: "save",
       title: state.draft.title,
       counts: counts(state.draft),
-      removed: state.removed,
-      dropped: state.evidence.dropped,
+      removed: [...new Set(state.removed)],
+      dropped: [...new Set(state.evidence.dropped)], // the same note can come from two addresses of one company
       limitHit: state.limitHit,
     });
     if (!decision?.save) return { saved: false } as Partial<S>;
