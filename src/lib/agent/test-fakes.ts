@@ -74,7 +74,7 @@ export class FakeSources implements Sources {
     this.searched.push(query);
     await this.record("search", "search");
     const key = Object.keys(this.data.searches ?? {}).find((k) => query.toLowerCase().includes(k.toLowerCase()));
-    return fetched(key ? this.data.searches![key] : []);
+    return fetched(key !== undefined ? this.data.searches![key] : []); // "" is a valid key: it matches every query
   }
 
   async readPage(url: string) {

@@ -291,11 +291,10 @@ describe("deep-dive workflow", () => {
     expect((second.pending as { removed: string[] }).removed.join(" ")).toMatch(/Fixed: Customer "Toyota" is not named in its quote/);
   });
 
-  it("explains a company given without a ticker", async () => {
-    const { runner } = makeRunner();
-    const view = await runner.start("deep_dive", { company: "Cerence Inc", market: "voice" });
-    expect(view.status).toBe("failed");
-    expect(view.error).toMatch(/stock ticker/);
+  it("refuses a company given without a ticker before anything runs", async () => {
+    const { runner, models } = makeRunner();
+    await expect(runner.start("deep_dive", { company: "Cerence Inc", market: "voice" })).rejects.toThrow(/stock ticker/);
+    expect(models.size).toBe(0); // no run was created, no model was asked
   });
 });
 

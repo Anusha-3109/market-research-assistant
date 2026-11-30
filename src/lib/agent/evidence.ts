@@ -99,6 +99,30 @@ export function amountInQuote(amount: number, quote: string): boolean {
   });
 }
 
+/** The numbers in a text: "$49.5M" → 49.5, "1,909 million" → 1909, "12%" → 12, "2026" → 2026. */
+export function numbersIn(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(/\d[\d.,]*/g)) {
+    const raw = m[0].replace(/[.,]+$/, "");
+    const before = text[m.index! - 1] ?? "";
+    const rest = text.slice(m.index! + m[0].length);
+    // Part of a name or code ("i2x", "Q1FY26", "2x2"): not a quantity. Unit letters
+    // right after a number ("49.5M", "2bn", "5 Mio") still count as a quantity.
+    if (/[a-z]/i.test(before)) continue;
+    if (/^[a-z]/i.test(rest) && !/^(m|mn|b|bn|k|million|billion|thousand|mio|mrd)\b/i.test(rest)) continue;
+    const english = Number(raw.replace(/,/g, ""));
+    const german = Number(raw.replace(/\./g, "").replace(",", "."));
+    const value = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw) || /^\d+,\d{1,2}$/.test(raw) ? german : english;
+    if (Number.isFinite(value)) out.push(value);
+  }
+  return out;
+}
+
+/** True when every number in the claim is in the quote. */
+export function numbersSupported(claim: string, quote: string): boolean {
+  return numbersIn(claim).every((n) => amountInQuote(n, quote));
+}
+
 export function hostOf(url: string): string {
   try {
     return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
@@ -203,6 +227,20 @@ export class Evidence {
     }
     const validDate = asOf && /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? asOf : null;
     return { kind: "fact", id: `F${++this.ids.F}`, claim: claim.trim(), sourceIds: [sourceId], quote: matched, asOf: validDate };
+  }
+
+  /**
+   * A fact whose claim the model wrote: like fact(), and every number in the
+   * claim must also be in the quote, so the model cannot add a figure.
+   */
+  claimFact(claim: string, sourceId: string, quote: string, asOf: string | null = null): Fact | null {
+    const fact = this.fact(claim, sourceId, quote, asOf);
+    if (fact && !numbersSupported(claim, fact.quote)) {
+      const extra = numbersIn(claim).filter((n) => !amountInQuote(n, fact.quote));
+      this.dropped.push(`"${claim}": its quote does not contain ${extra.join(", ")}, so it was left out.`);
+      return null;
+    }
+    return fact;
   }
 
   analysis(text: string, basedOn: string[]): Analysis {

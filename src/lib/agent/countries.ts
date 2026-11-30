@@ -45,6 +45,57 @@ const TLD: Record<string, string> = {
   uae: "ae",
 };
 
+/** Country names the app knows, in English, used as the canonical spelling. */
+const COUNTRIES = [
+  "Argentina", "Australia", "Austria", "Belgium", "Brazil", "Bulgaria", "Canada", "Chile", "China", "Colombia", "Croatia",
+  "Czech Republic", "Denmark", "Egypt", "Estonia", "Finland", "France", "Germany", "Greece", "Hong Kong", "Hungary",
+  "India", "Indonesia", "Ireland", "Israel", "Italy", "Japan", "Kenya", "Latvia", "Lithuania", "Luxembourg", "Malaysia",
+  "Mexico", "Morocco", "Netherlands", "New Zealand", "Nigeria", "Norway", "Pakistan", "Peru", "Philippines", "Poland",
+  "Portugal", "Romania", "Saudi Arabia", "Serbia", "Singapore", "Slovakia", "Slovenia", "South Africa", "South Korea",
+  "Spain", "Sweden", "Switzerland", "Taiwan", "Thailand", "Turkey", "Ukraine", "United Arab Emirates", "United Kingdom",
+  "United States", "Vietnam",
+];
+
+/** Other ways people write a country: local names, short forms. */
+const ALIASES: Record<string, string> = {
+  deutschland: "Germany",
+  österreich: "Austria",
+  osterreich: "Austria",
+  schweiz: "Switzerland",
+  suisse: "Switzerland",
+  nederland: "Netherlands",
+  "the netherlands": "Netherlands",
+  holland: "Netherlands",
+  españa: "Spain",
+  espana: "Spain",
+  italia: "Italy",
+  "great britain": "United Kingdom",
+  britain: "United Kingdom",
+  england: "United Kingdom",
+  uk: "United Kingdom",
+  usa: "United States",
+  us: "United States",
+  "united states of america": "United States",
+  america: "United States",
+  uae: "United Arab Emirates",
+  czechia: "Czech Republic",
+  "republic of korea": "South Korea",
+  korea: "South Korea",
+  türkiye: "Turkey",
+  turkiye: "Turkey",
+  polska: "Poland",
+  sverige: "Sweden",
+  danmark: "Denmark",
+  norge: "Norway",
+  suomi: "Finland",
+};
+
+/** The English name of a country as the user typed it ("Deutschland" → "Germany"), or null if unknown. */
+export function canonicalCountry(text: string): string | null {
+  const key = text.trim().toLowerCase().replace(/\s+/g, " ");
+  return COUNTRIES.find((c) => c.toLowerCase() === key) ?? ALIASES[key] ?? null;
+}
+
 export function countryTld(country: string): string | null {
   return TLD[country.trim().toLowerCase()] ?? null;
 }

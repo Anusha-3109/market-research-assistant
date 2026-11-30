@@ -753,13 +753,16 @@ ${r.snippet}`,
     const marketFigures = [...state.marketFigures];
     for (const f of answer.figures) {
       const sourceId = sourceFor(f.resultRef);
-      const fact = sourceId ? evidence.fact(`${f.label}${f.amount !== null ? `: ${f.amount} ${f.unit}` : ""}`, sourceId, f.quote) : null;
-      if (fact) marketFigures.push({ label: f.label, amount: f.amount, unit: f.unit, year: f.year, estimate: true, fact });
+      // The label and the amount are the model's words: their numbers must be in the quote.
+      const fact = sourceId ? evidence.claimFact(`${f.label}${f.amount !== null ? `: ${f.amount} ${f.unit}` : ""}`, sourceId, f.quote) : null;
+      // A year the quote does not state is left empty rather than guessed.
+      const year = f.year !== null && fact && amountInQuote(f.year, fact.quote) ? f.year : null;
+      if (fact) marketFigures.push({ label: f.label, amount: f.amount, unit: f.unit, year, estimate: true, fact });
     }
     const trends = [...state.trends];
     for (const t of answer.trends) {
       const sourceId = sourceFor(t.resultRef);
-      const fact = sourceId ? evidence.fact(t.claim, sourceId, t.quote) : null;
+      const fact = sourceId ? evidence.claimFact(t.claim, sourceId, t.quote) : null;
       if (fact) trends.push(fact);
     }
     return { marketFigures, trends, evidence: evidence.snapshot() };

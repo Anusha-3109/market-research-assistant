@@ -5,6 +5,7 @@ import type { ModelCaller } from "@/lib/agent/model";
 import { LimitReachedError, type RunBudget } from "@/lib/agent/budget";
 import type { EvidenceSnapshot } from "@/lib/agent/evidence";
 import { system } from "@/lib/agent/prompts";
+import { checkOutput, factsWithNumbers, unsupportedAnalysisNumbers } from "@/lib/agent/validate-output";
 import { checkReport, collectItems, type Issue } from "@/lib/report/check";
 import type { Report } from "@/lib/report/schema";
 import type { ReportStore } from "@/lib/report/store";
@@ -180,6 +181,17 @@ export async function repairBeforeRemoval(draft: Report, model: ModelCaller): Pr
       }
     }
   }
+  // An analysis point quoting a figure its facts do not contain: link the facts that do, if any.
+  for (const { item } of collectItems(report.body)) {
+    if (item.kind !== "analysis") continue;
+    const missing = unsupportedAnalysisNumbers(item, report);
+    if (missing.length === 0) continue;
+    const ids = factsWithNumbers(missing, report);
+    if (ids.length > 0) {
+      item.basedOn = [...new Set([...item.basedOn, ...ids])];
+      fixed.push(`Analysis "${item.text.slice(0, 80)}" mentions ${missing.join(", ")}; the facts stating it (${ids.join(", ")}) were added.`);
+    }
+  }
   return { report, fixed };
 }
 
@@ -192,6 +204,13 @@ export function checkAndRepair(draft: Report): { report: Report; removed: string
   const report = structuredClone(draft) as Report;
   const removed: string[] = [];
 
+  // Output checks first: what may not be shown at all (Step 5, validate-output.ts).
+  const output = checkOutput(report, report.createdAt.slice(0, 10));
+  removed.push(...output.cleaned);
+  for (const problem of [...output.remove].sort((a, b) => b.path.localeCompare(a.path, undefined, { numeric: true }))) {
+    if (removeAt(report as unknown as Record<string, unknown>, problem.path)) removed.push(problem.message);
+  }
+
   for (let round = 0; round < 10; round++) {
     // Analysis may only rest on facts and derived values that exist.
     const known = new Set(
@@ -202,6 +221,16 @@ export function checkAndRepair(draft: Report): { report: Report; removed: string
     for (const { item } of collectItems(report.body)) {
       if (item.kind === "analysis") item.basedOn = item.basedOn.filter((id) => known.has(id));
       if (item.kind === "derived") item.inputs = item.inputs.filter((id) => known.has(id));
+    }
+    // Analysis that still quotes a figure none of its facts contains is removed.
+    const unsupported = collectItems(report.body)
+      .filter((x) => x.item.kind === "analysis" && unsupportedAnalysisNumbers(x.item, report).length > 0)
+      .sort((a, b) => b.path.localeCompare(a.path, undefined, { numeric: true }));
+    for (const { item, path } of unsupported) {
+      const numbers = item.kind === "analysis" ? unsupportedAnalysisNumbers(item, report) : [];
+      if (removeAt(report as unknown as Record<string, unknown>, path)) {
+        removed.push(`"${("text" in item ? item.text : "").slice(0, 80)}" (it mentions ${numbers.join(", ")}, which none of its facts states)`);
+      }
     }
     // Sources no fact cites are left out.
     const cited = new Set(collectItems(report.body).flatMap((x) => (x.item.kind === "fact" ? x.item.sourceIds : [])));

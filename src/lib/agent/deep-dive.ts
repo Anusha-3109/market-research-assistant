@@ -1,7 +1,7 @@
 import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { z } from "zod";
 import { checkAndRepair, guarded, repairBeforeRemoval, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
-import { emptyEvidence, Evidence, type EvidenceSnapshot } from "@/lib/agent/evidence";
+import { amountInQuote, emptyEvidence, Evidence, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
 import type { DeepDiveReport, Fact, Report } from "@/lib/report/schema";
 import { extractSection, type CompanyRef, type ReportedFigure } from "@/lib/sources/sec";
@@ -224,6 +224,11 @@ export function buildDeepDiveGraph(deps: AgentDeps, checkpointer?: BaseCheckpoin
       );
       for (const item of answer.items) {
         if (!totals.some((t) => t.fact.asOf === item.quarterEnd)) continue;
+        // The amount is the model's reading: it must be in the quote.
+        if (!amountInQuote(item.amountUsdMillions, item.quote)) {
+          evidence.note(`"${item.label}": its amount (${item.amountUsdMillions}M) is not in its quote, so it was left out.`);
+          continue;
+        }
         const fact = evidence.fact(
           `${item.label}: $${round1(item.amountUsdMillions)}M in the quarter ending ${item.quarterEnd}`,
           item.sourceRef,
@@ -358,7 +363,7 @@ ${r.snippet}`,
     for (const w of answer.customerWins) {
       const sourceId = refToSource(w.sourceRef);
       const fact = sourceId
-        ? evidence.fact(`${w.customerName ?? w.customerDescription} chose ${name}'s ${w.product}`, sourceId, w.quote, w.date)
+        ? evidence.claimFact(`${w.customerName ?? w.customerDescription} chose ${name}'s ${w.product}`, sourceId, w.quote, w.date)
         : null;
       if (fact) {
         customerWins.push({
@@ -374,7 +379,7 @@ ${r.snippet}`,
     for (const e of answer.events) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) continue;
       const sourceId = refToSource(e.sourceRef);
-      const fact = sourceId ? evidence.fact(e.claim, sourceId, e.quote, e.date) : null;
+      const fact = sourceId ? evidence.claimFact(e.claim, sourceId, e.quote, e.date) : null;
       if (fact) events.push({ date: e.date, type: e.type, fact });
     }
     return { relationships: found, customerWins, events, evidence: evidence.snapshot() };

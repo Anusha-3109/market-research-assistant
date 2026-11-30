@@ -8,6 +8,7 @@ import { BudgetedSources, type AgentDeps, type SaveDecision, type SaveRequest } 
 import { buildDeepDiveGraph, type DeepDiveReviewDecision, type DeepDiveReviewRequest } from "@/lib/agent/deep-dive";
 import { buildMarketGraph, type MarketReviewDecision, type MarketReviewRequest } from "@/lib/agent/market";
 import { OpenRouterCaller, type ModelCaller } from "@/lib/agent/model";
+import { checkDeepDiveInput, checkMarketInput } from "@/lib/agent/validate-input";
 import { getConfig, prepareTracing } from "@/lib/config";
 import { getDatabase } from "@/lib/db";
 import type { Report, ReportMode } from "@/lib/report/schema";
@@ -37,6 +38,8 @@ export interface RunView {
   limitHit: string | null;
   usage: RunTotals;
   error: string | null;
+  /** Things the user should know about the input, e.g. a country the checks do not know. */
+  warnings: string[];
 }
 
 export type MarketInput = { product: string; country: string };
@@ -88,10 +91,12 @@ export class ResearchRunner {
   async start(mode: "market", input: MarketInput): Promise<RunView>;
   async start(mode: "deep_dive", input: DeepDiveInput): Promise<RunView>;
   async start(mode: ReportMode, input: MarketInput | DeepDiveInput): Promise<RunView> {
+    // Checked before anything runs: an invalid input throws InputError with plain messages.
+    const checked = mode === "market" ? checkMarketInput(input as MarketInput) : checkDeepDiveInput(input as DeepDiveInput);
     const runId = `run-${randomUUID()}`;
     const { store } = await this.parts(runId);
-    await store.createRun(runId, mode, input as Record<string, string>);
-    return this.advance(runId, mode, { runId, input });
+    await store.createRun(runId, mode, checked.value as Record<string, string>);
+    return this.advance(runId, mode, { runId, input: checked.value });
   }
 
   /** Continues a paused run with the user's decision. */
@@ -121,6 +126,7 @@ export class ResearchRunner {
       limitHit: values.limitHit ?? null,
       usage: await recorder.totals(runId),
       error: null,
+      warnings: inputWarnings(run.mode, run.input),
     };
   }
 
@@ -147,5 +153,14 @@ export class ResearchRunner {
     const values = snapshot.values as { saved?: boolean; cancelled?: boolean };
     await store.setRunStatus(runId, waiting ? "waiting_review" : values.saved ? "done" : "stopped");
     return this.view(runId);
+  }
+}
+
+/** The warnings for a run's (already checked) input, worked out again when the run is shown. */
+function inputWarnings(mode: ReportMode, input: Record<string, string>): string[] {
+  try {
+    return mode === "market" ? checkMarketInput(input).warnings : checkDeepDiveInput(input).warnings;
+  } catch {
+    return [];
   }
 }

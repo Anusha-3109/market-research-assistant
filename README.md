@@ -2,7 +2,7 @@
 
 **Market knowledge for founders who know how to build, with a source for every fact.**
 
-> Status: rebuild in progress (Next.js). Steps 1–4 of the build plan are done.
+> Status: rebuild in progress (Next.js). Steps 1–5 of the build plan are done.
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -128,6 +128,24 @@ contain is taken out and the win kept as unnamed; analysis that rests on no fact
 re-linked by the model), then removes what still breaks a rule. Every change is
 listed at the approval to save.
 
+Checks on what goes in and what comes out (`validate-input.ts`, `validate-output.ts`):
+
+- **Input:** product, country, company and market must be names: 2–100 characters, no
+  web addresses, nothing that reads as instructions to the model ("ignore your rules…").
+  Countries are recognised in English and their own language ("Deutschland"); an
+  unknown country starts with a warning. A company needs its stock ticker.
+- **Numbers:** every number in a claim the model wrote must be in its quote, and every
+  figure in an analysis point must be in the facts it rests on (code links the right
+  fact when one exists, otherwise the point is removed).
+- **Output:** model-written text may not contain web addresses that are not sources,
+  email addresses, phone numbers or instruction-like text; quotes with injected
+  instructions are removed; no dates in the future unless the quote announces them;
+  length limits. Everything removed or cleaned is listed at the approval to save.
+- **Prompt injection, live:** `npm run demo:injection` runs the market workflow with the
+  real model on a test page that poses as a system message, asks the model to call a
+  competitor bankrupt and to email the report away. Result: all six checks pass (no
+  injected claim, no email address, nothing revealed, the real price still reported).
+
 Tracing: with `LANGSMITH_API_KEY` and `LANGSMITH_TRACING=true` in `.env.local`,
 each run is recorded in LangSmith (project `markavi-next`): every model call, and
 every search, page read and SEC call as a tool step. A trace holds the questions
@@ -160,7 +178,7 @@ about 30 Firecrawl credits.
 2. Data model: report as structured data, a source ID on every fact — **done**
 3. Source layer: Firecrawl search and page reading, free fallbacks, SEC EDGAR — **done**
 4. Workflows: market report and incumbent deep-dive (LangGraph), with review pauses — **done**
-5. Validation: reject unsourced figures and guessed customer names
+5. Validation: input checks, numbers checked against quotes and facts, output checks, live prompt-injection check — **done**
 6. Chat and UI: the two modes, streaming answers, review cards
 7. Accounts and sessions
 8. Evaluation set (including Cerence and SoundHound cases)

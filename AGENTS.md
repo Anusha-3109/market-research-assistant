@@ -50,12 +50,13 @@ feature worked, never edit it.
 - `src/lib/report/`: report shape (schema.ts), rule checker (check.ts), storage (store.ts), sample reports (fixtures.ts)
 - `src/lib/net/`: safe downloads (address check at connection time, size and type limits)
 - `src/lib/sources/`: search, news, page reading (Firecrawl, then Tavily, then free sources), SEC EDGAR, Wikipedia; backups, cache, usage (`SourceTools` in tools.ts is the one entry point)
-- `src/lib/agent/`: the two LangGraph workflows (market.ts, deep-dive.ts), shared parts (common.ts: final check, save approval; evidence.ts: IDs and quote checks; budget.ts: run limits; model.ts; prompts.ts) and the run controller (runner.ts)
+- `src/lib/agent/`: the two LangGraph workflows (market.ts, deep-dive.ts), shared parts (common.ts: final check, save approval; evidence.ts: IDs and quote checks; budget.ts: run limits; model.ts; prompts.ts) and the run controller (runner.ts), input and output checks (validate-input.ts, validate-output.ts)
 - `src/app/api/`: route handlers
 - `scripts/check-demo.ts`: `npm run demo:check` shows the checker rejecting a broken report
 - `scripts/sources-demo.ts`: `npm run demo:sources` makes real requests (a few Firecrawl credits)
 - `scripts/check-tavily.ts`: `npm run check:tavily` shows Tavily credits left (spends none)
 - `scripts/check-tracing.ts`: `npm run check:tracing` sends one LangSmith test trace and reads it back
+- `scripts/injection-check.ts`: `npm run demo:injection` checks prompt injection with the real model (about $0.002)
 - `scripts/research-demo.ts`: `npm run demo:research` runs both workflows for real (add `-- --auto` to approve every pause)
 
 ## How work is done
