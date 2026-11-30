@@ -2,7 +2,7 @@
 
 **Market knowledge for founders who know how to build, with a source for every fact.**
 
-> Status: rebuild in progress (Next.js). Steps 1–3 of the build plan are done.
+> Status: rebuild in progress (Next.js). Steps 1–4 of the build plan are done.
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -93,12 +93,73 @@ estimated from OpenRouter's listed token prices and marked as an estimate; if
 neither is available it is marked unknown and the run's total is shown as a
 minimum.
 
+## How a run works
+
+Both modes are LangGraph graphs (`src/lib/agent/`). A run saves its progress after
+every step (SQLite checkpoints in `data/checkpoints.db`), so it can pause for the
+user and continue later, also after a restart.
+
+- **Market for a product:** plan searches (two fixed ones plus the model's) → find
+  candidates in the results and in up to two comparison articles ("best …"), ranked
+  by how many sources mention them → check each company on its
+  website for this country (preferring the country's domain, e.g. a .de site) →
+  **your review** → read prices first-hand, and when a price sits behind a form
+  (postcode, sign-up) search the company's own site for a page that states it →
+  market figures and trends → write the analysis → final check → **your approval to save**.
+- **Incumbent deep-dive:** company by ticker (SEC) → reported revenue (SEC XBRL) and
+  one-off items from earnings releases; recurring revenue worked out by code →
+  competitors from the 10-K, customers and partners from releases and news →
+  **your review** → openings for a small company, and risks → final check →
+  **your approval to save**.
+
+Checks done by code, not left to the prompt: every quote must be found in the text
+it came from; a price must state its amount in its quote and may not be a discount;
+a customer is named only if the quote names it; a quote about data hosting
+("data stays in the EU") is not accepted as proof that a company sells in a country, but a
+version of its site for that country (an address such as /de/ or .de) is, and so is the
+company's address in its legal notice (Impressum); a quote about selling in a country must
+name that country; a price found on a blog or FAQ page of a company's site must belong to
+that company, not to a competitor the page compares it with; IDs are given out by code; a
+run stops at its limits (20 searches, 22 pages read, 40 model calls, $0.30, 5 minutes of
+active time; failed attempts do not count) and keeps what it found.
+
+The final check first repairs what it can (a customer name its quote does not
+contain is taken out and the win kept as unnamed; analysis that rests on no fact is
+re-linked by the model), then removes what still breaks a rule. Every change is
+listed at the approval to save.
+
+Tracing: with `LANGSMITH_API_KEY` and `LANGSMITH_TRACING=true` in `.env.local`,
+each run is recorded in LangSmith (project `markavi-next`): every model call, and
+every search, page read and SEC call as a tool step. A trace holds the questions
+and the text of the pages read. For an account in LangSmith's EU region also set
+`LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com`. `npm run check:tracing` sends one
+test trace and reads it back.
+
+Known limitations of the workflows:
+
+- A company whose site never names the country and has no legal notice at its usual
+  address (e.g. Jamie, a German company with an English site) is left out; add it at the
+  review, where your own knowledge counts.
+- Up to eight companies are checked per run; comparison articles help, but a well-known
+  player can still be missed. Add it at the review.
+- Results still vary a little between runs: the model's own extra searches and its
+  reading of pages differ. Two fixed searches and ranking by results reduce this.
+- A price is found behind a form only if the company states it on another page of
+  its own site; filling in the form itself is not done.
+- A company's country site is found from search results or by trying its name on
+  the country's domain (name.de); a company using another address is missed
+  unless you add it at the review.
+
+Try it: `npm run demo:research` (asks you at each pause) or
+`npm run demo:research -- --auto`. A run costs about $0.01 of model calls and up to
+about 30 Firecrawl credits.
+
 ## Build plan
 
 1. Scaffold, settings check, OpenRouter, usage record, health check — **done**
 2. Data model: report as structured data, a source ID on every fact — **done**
 3. Source layer: Firecrawl search and page reading, free fallbacks, SEC EDGAR — **done**
-4. Workflows: market report and incumbent deep-dive (LangGraph), with review pauses
+4. Workflows: market report and incumbent deep-dive (LangGraph), with review pauses — **done**
 5. Validation: reject unsourced figures and guessed customer names
 6. Chat and UI: the two modes, streaming answers, review cards
 7. Accounts and sessions

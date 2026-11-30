@@ -96,8 +96,8 @@ async function main() {
     });
   }
 
-  await step("4. JavaScript-heavy pricing page (HelloFresh plans)", async () => {
-    const url = "https://www.hellofresh.de/plans";
+  await step("4. JavaScript-heavy pricing page (Otter.ai pricing)", async () => {
+    const url = "https://otter.ai/pricing";
     const price = /\d+[,.]\d{2}\s?€|€\s?\d+[,.]\d{2}/;
     const viaTools = await tools.readPage(url).catch((e: Error) => e);
     if (viaTools instanceof Error) line(`Main path failed: ${viaTools.message}`);

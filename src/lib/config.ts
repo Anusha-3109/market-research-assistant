@@ -24,6 +24,9 @@ const configSchema = z.object({
   TAVILY_API_KEY: optionalString,
   SEC_EDGAR_USER_AGENT: optionalString,
   LANGSMITH_API_KEY: optionalString,
+  LANGSMITH_TRACING: optionalString,
+  LANGSMITH_PROJECT: z.preprocess(emptyToUndefined, z.string().default("markavi-next")),
+  LANGSMITH_ENDPOINT: optionalString,
   DATABASE_URL: z.preprocess(
     emptyToUndefined,
     z.string().default("file:./data/markavi.db"),
@@ -73,6 +76,20 @@ export function requireSetting<K extends keyof AppConfig>(
     throw new MissingSettingError(key);
   }
   return value as NonNullable<AppConfig[K]>;
+}
+
+/**
+ * Tracing to LangSmith is on only when LANGSMITH_TRACING=true and a key is
+ * set. LangChain reads these variables itself, so a request for tracing
+ * without a key is switched off here, instead of failing in the background.
+ * A trace holds the questions, the pages read and the answers.
+ */
+export function prepareTracing(config: AppConfig, env: Record<string, string | undefined> = process.env): boolean {
+  const wanted = config.LANGSMITH_TRACING?.toLowerCase() === "true";
+  const on = wanted && Boolean(config.LANGSMITH_API_KEY);
+  env.LANGSMITH_TRACING = on ? "true" : "false";
+  if (on) env.LANGSMITH_PROJECT = config.LANGSMITH_PROJECT;
+  return on;
 }
 
 let cached: AppConfig | undefined;

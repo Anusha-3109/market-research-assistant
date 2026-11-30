@@ -1,0 +1,46 @@
+import type { z } from "zod";
+import { getConfig, type AppConfig } from "@/lib/config";
+import { createChatModel } from "@/lib/llm";
+import type { RunBudget } from "@/lib/agent/budget";
+import { getModelPrice, usageFromMessage } from "@/lib/usage/cost";
+import type { UsageRecorder } from "@/lib/usage/recorder";
+
+/**
+ * How the workflows ask the model for a structured answer. One interface, so
+ * tests can replace the model with scripted answers.
+ */
+export interface ModelCaller {
+  structured<S extends z.ZodType>(step: string, schema: S, system: string, user: string): Promise<z.infer<S>>;
+}
+
+/** The real model through OpenRouter: checks the budget, records usage, returns checked JSON. */
+export class OpenRouterCaller implements ModelCaller {
+  constructor(
+    private readonly runId: string,
+    private readonly recorder: UsageRecorder,
+    private readonly budget: RunBudget,
+    private readonly config: AppConfig = getConfig(),
+  ) {}
+
+  async structured<S extends z.ZodType>(step: string, schema: S, system: string, user: string): Promise<z.infer<S>> {
+    await this.budget.check("model");
+    const model = createChatModel({ temperature: 0 }, this.config).withStructuredOutput(schema as never, {
+      name: step.replace(/[^a-zA-Z0-9_]/g, "_"),
+      includeRaw: true,
+    });
+    const { result } = await this.recorder.track(
+      { runId: this.runId, step, kind: "model", provider: "openrouter", model: this.config.OPENROUTER_MODEL },
+      () =>
+        model.invoke([
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ]) as Promise<{ raw: Parameters<typeof usageFromMessage>[0]; parsed: unknown }>,
+      async ({ raw }) => usageFromMessage(raw, await getModelPrice(this.config.OPENROUTER_MODEL, this.config.OPENROUTER_BASE_URL)),
+    );
+    const parsed = schema.safeParse(result.parsed);
+    if (!parsed.success) {
+      throw new Error(`The model's answer for "${step}" did not match the expected shape: ${parsed.error.issues[0]?.message ?? "unknown"}`);
+    }
+    return parsed.data;
+  }
+}

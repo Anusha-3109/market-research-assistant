@@ -11,15 +11,20 @@
     "typecheck": "tsc --noEmit",
     "demo:check": "tsx --env-file-if-exists=.env.local scripts/check-demo.ts",
     "demo:sources": "tsx --env-file-if-exists=.env.local scripts/sources-demo.ts",
-    "check:tavily": "tsx --env-file-if-exists=.env.local scripts/check-tavily.ts"
+    "check:tavily": "tsx --env-file-if-exists=.env.local scripts/check-tavily.ts",
+    "demo:research": "tsx --env-file-if-exists=.env.local scripts/research-demo.ts",
+    "check:tracing": "tsx --env-file-if-exists=.env.local scripts/check-tracing.ts"
   },
   "dependencies": {
     "@langchain/core": "^1.5.1",
+    "@langchain/langgraph": "^1.7.5",
+    "@langchain/langgraph-checkpoint-sqlite": "^1.1.1",
     "@langchain/openai": "^1.8.5",
     "@libsql/client": "^0.18.0",
     "cheerio": "^1.2.0",
     "fast-xml-parser": "^5.12.1",
     "langchain": "^1.6.8",
+    "langsmith": "^0.14.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",

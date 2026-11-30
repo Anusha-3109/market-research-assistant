@@ -5,7 +5,7 @@ import { FetchCache } from "@/lib/sources/cache";
 import { FirecrawlClient } from "@/lib/sources/firecrawl";
 import { TavilyClient } from "@/lib/sources/tavily";
 import { recordedFetch, type Recorded } from "@/lib/sources/test-helpers";
-import { describeSourceUsed, SourceTools } from "@/lib/sources/tools";
+import { describeSourceUsed, SourceTools, resetOutOfCredits } from "@/lib/sources/tools";
 import { UsageRecorder } from "@/lib/usage/recorder";
 
 const TAVILY = "https://api.tavily.test";
@@ -13,6 +13,9 @@ const FIRECRAWL = "https://api.firecrawl.test/v2";
 
 const tavily = (routes: Recorded[], calls: string[] = []) =>
   new TavilyClient({ apiKey: "tvly-test", baseUrl: TAVILY, fetchImpl: recordedFetch(routes, calls) });
+
+
+beforeEach(() => resetOutOfCredits());
 
 describe("TavilyClient", () => {
   it("searches the web with basic depth and reports credits", async () => {

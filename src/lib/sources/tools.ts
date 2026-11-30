@@ -21,6 +21,15 @@ import type { UsageKind } from "@/lib/usage/types";
  * the cache; and it records every attempt (also failed ones) in the usage log.
  */
 
+/** A service that says it is out of credits is skipped for an hour instead of being asked again on every call. */
+const OUT_OF_CREDITS_PAUSE_MS = 60 * 60 * 1000;
+const outOfCredits = new Map<ProviderName, number>();
+
+/** For tests: forget which services were out of credits. */
+export function resetOutOfCredits(): void {
+  outOfCredits.clear();
+}
+
 export interface Fallback {
   provider: ProviderName;
   failure: ProviderFailure;
@@ -126,9 +135,15 @@ export class SourceTools {
     return this.withFallback(`${opts.kind} search`, "search", cacheKey("search", { query, ...opts, limit }), TTL.search, attempts);
   }
 
-  async readPage(url: string): Promise<Fetched<PageContent>> {
+  /**
+   * Reads a page. `preferDirect` tries the free direct download first: for addresses
+   * that may not exist (a guessed /impressum), so a missing page costs no credits.
+   */
+  async readPage(url: string, opts: { preferDirect?: boolean } = {}): Promise<Fetched<PageContent>> {
     const { firecrawl, tavily, fetchImpl } = this.deps;
     const attempts: Attempt<PageContent>[] = [];
+    const direct: Attempt<PageContent> = { provider: "plain_reader", run: async () => ({ value: await plainRead(url, fetchImpl), credits: 0 }) };
+    if (opts.preferDirect) attempts.push(direct);
     if (firecrawl) {
       attempts.push({
         provider: "firecrawl",
@@ -147,7 +162,7 @@ export class SourceTools {
         },
       });
     }
-    attempts.push({ provider: "plain_reader", run: async () => ({ value: await plainRead(url, fetchImpl), credits: 0 }) });
+    if (!opts.preferDirect) attempts.push(direct);
     return this.withFallback("page reading", "page_read", cacheKey("page", url), TTL.page, attempts);
   }
 
@@ -216,6 +231,11 @@ export class SourceTools {
 
     const fallbacks: Fallback[] = [];
     for (const attempt of attempts) {
+      const until = outOfCredits.get(attempt.provider);
+      if (until && until > Date.now()) {
+        fallbacks.push({ provider: attempt.provider, failure: "out_of_credits", message: "skipped: it said it was out of credits less than an hour ago" });
+        continue;
+      }
       try {
         const { result } = await recorder.track(
           { runId, step, kind, provider: attempt.provider },
@@ -233,6 +253,7 @@ export class SourceTools {
             ? { provider: error.provider, failure: error.failure, message: error.message }
             : { provider: attempt.provider, failure: "unavailable", message: error instanceof Error ? error.message : String(error) };
         fallbacks.push(failure);
+        if (failure.failure === "out_of_credits") outOfCredits.set(attempt.provider, Date.now() + OUT_OF_CREDITS_PAUSE_MS);
         // A blocked address is blocked for every tool; trying the next one would not help.
         if (failure.failure === "blocked") break;
       }

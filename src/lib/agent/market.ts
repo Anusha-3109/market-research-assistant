@@ -1,0 +1,879 @@
+import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver } from "@langchain/langgraph";
+import { z } from "zod";
+import { checkAndRepair, guarded, repairBeforeRemoval, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
+import { countryTld, onCountryDomain } from "@/lib/agent/countries";
+import { amountInQuote, emptyEvidence, Evidence, hostOf, sameSite, siteOf, type EvidenceSnapshot } from "@/lib/agent/evidence";
+import { formatResults, system } from "@/lib/agent/prompts";
+import type { MarketReport, Report } from "@/lib/report/schema";
+import type { PageContent } from "@/lib/sources/types";
+import { wrapUntrusted } from "@/lib/sources/untrusted";
+
+/**
+ * Workflow 1, "Market for a product": find who really competes in a country,
+ * verify each company on its own website, pause for the user's review, read
+ * prices first-hand, add market figures and trends, write the analysis,
+ * check the report, and save it only with the user's approval.
+ */
+
+type Competitor = MarketReport["body"]["competitors"][number];
+type Price = MarketReport["body"]["prices"][number];
+type Body = MarketReport["body"];
+
+export interface Candidate {
+  name: string;
+  website: string | null;
+}
+
+/** Per competitor: where its prices may be. Kept apart from the report's competitor entry. */
+interface PriceHint {
+  competitorId: string;
+  pricingUrl: string | null;
+}
+
+const MAX_VERIFIED = 8;
+/** Comparison articles read to find candidates, and how much of each is given to the model. */
+const MAX_ARTICLES = 2;
+const ARTICLE_CHARS = 8_000;
+const COMPARISON = /\b(best|top \d+|\d+ best|vergleich|comparison|compared|alternatives|beste|im test|ranking|meilleurs|mejores)\b/i;
+/** How many competitors without a price get a search of their own site for price pages. */
+const MAX_SITE_SEARCHES = 3;
+/** "Price" in the languages most often met, so a site search finds price pages in any of them. */
+const PRICE_WORDS = "(price OR Preis OR prix OR precio OR prijs OR prezzo OR pris OR cena)";
+const NOT_LISTED =
+  /(wikipedia|linkedin|facebook|instagram|youtube|twitter|x\.com|amazon\.|ebay\.|trustpilot|reddit|glassdoor|crunchbase|bloomberg|sourceforge|g2\.com|capterra|getapp|softwareadvice|producthunt|alternativeto|saasworthy|apps\.apple|play\.google|chrome\.google)/i;
+
+export const MarketState = Annotation.Root({
+  runId: Annotation<string>,
+  input: Annotation<{ product: string; country: string }>,
+  queries: Annotation<string[]>({ reducer: (_, b) => b, default: () => [] }),
+  pending: Annotation<Candidate[]>({ reducer: (_, b) => b, default: () => [] }),
+  competitors: Annotation<Competitor[]>({ reducer: (_, b) => b, default: () => [] }),
+  priceHints: Annotation<PriceHint[]>({ reducer: (_, b) => b, default: () => [] }),
+  prices: Annotation<Price[]>({ reducer: (_, b) => b, default: () => [] }),
+  marketFigures: Annotation<Body["marketFigures"]>({ reducer: (_, b) => b, default: () => [] }),
+  trends: Annotation<Body["trends"]>({ reducer: (_, b) => b, default: () => [] }),
+  overview: Annotation<Body["overview"]>({ reducer: (_, b) => b, default: () => [] }),
+  swot: Annotation<Body["swot"]>({
+    reducer: (_, b) => b,
+    default: () => ({ strengths: [], weaknesses: [], opportunities: [], threats: [] }),
+  }),
+  evidence: Annotation<EvidenceSnapshot>({ reducer: (_, b) => b, default: emptyEvidence }),
+  limitHit: Annotation<string | null>({ reducer: (_, b) => b, default: () => null }),
+  removed: Annotation<string[]>({ reducer: (_, b) => b, default: () => [] }),
+  draft: Annotation<Report | null>({ reducer: (_, b) => b, default: () => null }),
+  cancelled: Annotation<boolean>({ reducer: (_, b) => b, default: () => false }),
+  saved: Annotation<boolean>({ reducer: (_, b) => b, default: () => false }),
+});
+
+export type MarketStateType = typeof MarketState.State;
+type S = MarketStateType & CommonState;
+
+export interface MarketReviewRequest {
+  kind: "review";
+  mode: "market";
+  product: string;
+  country: string;
+  competitors: {
+    id: string;
+    name: string;
+    website: string | null;
+    included: boolean;
+    reason: string | null;
+    evidence: string[];
+  }[];
+  limitHit: string | null;
+}
+
+export interface MarketReviewDecision {
+  action: "approve" | "cancel";
+  remove?: string[];
+  add?: { name: string; website?: string | null }[];
+}
+
+// ------------------------------------------------------- model answers
+
+const planSchema = z.object({ queries: z.array(z.string().min(3)).min(2).max(5) });
+
+const candidatesSchema = z.object({
+  companies: z
+    .array(z.object({ name: z.string().min(1), website: z.string().nullable(), resultRefs: z.array(z.string()).min(1) }))
+    .max(12),
+});
+
+const claimSchema = z.object({ answer: z.enum(["yes", "no", "unclear"]), quote: z.string() });
+
+const priceItem = z.object({
+  plan: z.string().min(1),
+  amount: z.number().nonnegative(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  period: z.enum(["one_time", "per_week", "per_month", "per_year", "per_unit", "other"]),
+  quote: z.string(),
+});
+
+const verifySchema = z.object({
+  sellsProduct: claimSchema,
+  sellsInCountry: claimSchema,
+  reasonIfNot: z.string().nullable(),
+  pricingUrl: z.string().nullable(),
+  prices: z.array(priceItem).max(6),
+});
+
+const pricesSchema = z.object({ prices: z.array(priceItem).max(6) });
+
+const marketSchema = z.object({
+  figures: z
+    .array(
+      z.object({
+        label: z.string().min(1),
+        amount: z.number().nullable(),
+        unit: z.string().min(1),
+        year: z.number().int().nullable(),
+        resultRef: z.string(),
+        quote: z.string(),
+      }),
+    )
+    .max(5),
+  trends: z.array(z.object({ claim: z.string().min(1), resultRef: z.string(), quote: z.string() })).max(5),
+});
+
+const analysisList = z.array(z.object({ text: z.string().min(1), basedOn: z.array(z.string()) })).max(4);
+const writeSchema = z.object({
+  overview: analysisList,
+  strengths: analysisList,
+  weaknesses: analysisList,
+  opportunities: analysisList,
+  threats: analysisList,
+});
+
+/**
+ * Merges the model's list by company ("Otter.ai Inc" and "Otter.ai" are one) and
+ * ranks it by how many search results mention each company, then by the first
+ * result that does. The order no longer depends on how the model listed them.
+ */
+export function rankCandidates(
+  companies: { name: string; website: string | null; resultRefs: string[] }[],
+  validRefs: string[],
+): Candidate[] {
+  const merged = new Map<string, { name: string; website: string | null; refs: Set<string> }>();
+  for (const c of companies) {
+    const key = brandKey(c.name);
+    if (!key) continue;
+    const refs = c.resultRefs.filter((r) => validRefs.includes(r));
+    if (refs.length === 0) continue; // not named by any result: left out
+    const website = c.website && /^https?:\/\//.test(c.website) && !NOT_LISTED.test(c.website) ? c.website : null;
+    const seen = merged.get(key);
+    if (seen) {
+      refs.forEach((r) => seen.refs.add(r));
+      seen.website ??= website;
+    } else merged.set(key, { name: plainName(c.name.trim()), website, refs: new Set(refs) });
+  }
+  const first = (refs: Set<string>) => Math.min(...[...refs].map((r) => validRefs.indexOf(r)));
+  return [...merged.values()]
+    .sort((a, b) => b.refs.size - a.refs.size || first(a.refs) - first(b.refs))
+    .map(({ name, website }) => ({ name, website }));
+}
+
+/** Pages whose address says they are about prices; prices there belong to the site's company. */
+const PRICING_PAGE = /(pricing|prices|preise|price|plans|tarif|kosten|abonnement|subscription)/i;
+
+/** Plan words that say nothing about whose product a price is for. */
+const GENERIC_PLAN = /^(free|basic|starter|start|plus|pro|premium|business|team|teams|enterprise|standard|personal|individual|monthly|annual|yearly|per|ab|from|the|plan|tarif|einzel|kostenlos|gratis)$/i;
+
+/**
+ * True when a price on a page found by site search belongs to this company:
+ * its name appears in the quote or shortly before it on the page, and the plan
+ * is not named after another product ("Otter Pro" on a tl;dv blog post).
+ */
+export function priceBelongsTo(company: string, plan: string, quote: string, pageText: string): boolean {
+  const key = brandKey(company);
+  const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const firstWord = plan.trim().split(/\s+/)[0] ?? "";
+  if (firstWord && !GENERIC_PLAN.test(firstWord) && !squash(firstWord).includes(key) && !key.includes(squash(firstWord))) {
+    if (/^[A-Z]/.test(firstWord)) return false; // a plan named after something else
+  }
+  if (squash(quote).includes(key)) return true;
+  const at = pageText.indexOf(quote.trim().slice(0, 30));
+  if (at === -1) return false;
+  return squash(pageText.slice(Math.max(0, at - 300), at)).includes(key);
+}
+
+/** Names of countries in English and in their own language, for checking that a quote is about the country. */
+const COUNTRY_WORDS: Record<string, string[]> = {
+  germany: ["germany", "german", "deutschland", "deutsch", "deutsche", "deutschen"],
+  austria: ["austria", "austrian", "österreich", "österreichisch"],
+  switzerland: ["switzerland", "swiss", "schweiz", "suisse", "svizzera"],
+  france: ["france", "french", "français", "française"],
+  netherlands: ["netherlands", "dutch", "nederland", "holland"],
+  "united kingdom": ["united kingdom", "uk", "britain", "british", "england"],
+  spain: ["spain", "spanish", "españa", "español"],
+  italy: ["italy", "italian", "italia", "italiano"],
+  "united states": ["united states", "usa", "u.s.", "america", "american"],
+};
+
+/** True when a quote names the country (in English or its own language). */
+export function namesCountry(quote: string, country: string): boolean {
+  const key = country.trim().toLowerCase();
+  const words = COUNTRY_WORDS[key] ?? COUNTRY_WORDS[Object.keys(COUNTRY_WORDS).find((k) => COUNTRY_WORDS[k].includes(key)) ?? ""] ?? [key];
+  const q = quote.toLowerCase();
+  return words.some((w) => new RegExp(`(^|[^\\p{L}])${w.replace(/[.]/g, "\\.")}`, "u").test(q));
+}
+
+/** Words about where data is kept, which say nothing about where a product is sold. */
+const HOSTING = /(hosting|hosted|server|rechenzentr|data stays|data is stored|stored in|data cent|daten bleiben|gespeichert|dsgvo|gdpr|h[ée]bergement|sauvegard|stockage|iso ?27001)/i;
+/** Words that do say something about selling, customers or where a company is. */
+const SELLING = /(customers?|kunden|clients|available in|erhältlich|verfügbar|buy|kaufen|bestellen|pricing|preise|tarif|€|made in|built in|based in|aus deutschland|sitz in|office|büro|standort)/i;
+
+/** True when a quote is about data hosting only, e.g. "Data stays in the EU". */
+export function onlyAboutHosting(quote: string): boolean {
+  return HOSTING.test(quote) && !SELLING.test(quote);
+}
+
+/**
+ * The company's main site for an address: "https://help.otter.ai/hc/en-us" →
+ * "https://otter.ai/". "www." and the country's own domain are kept as they are.
+ */
+export function mainSite(url: string): string {
+  const u = new URL(url);
+  const host = u.hostname.toLowerCase();
+  const root = siteOf(url);
+  return host === root || host === `www.${root}` ? `${u.origin}/` : `${u.protocol}//${root}/`;
+}
+
+/**
+ * The address of a site's legal notice (Impressum, imprint, mentions légales),
+ * found among the page's links and on the same site. Null when there is none.
+ */
+export function legalNoticeUrl(pageText: string, pageUrl: string): string | null {
+  const links = [...pageText.matchAll(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => ({ label: m[1], url: m[2] }));
+  const legal = /(impressum|imprint|legal[- ]?notice|mentions[- ]l[ée]gales|aviso[- ]legal|colofon|note[- ]legali)/i;
+  const hit = links.find((l) => (legal.test(l.label) || legal.test(l.url)) && sameSite(l.url, pageUrl));
+  return hit ? hit.url : null;
+}
+
+/** True when an address is a version of a site for the country: a country domain (x.de) or path (/de/, /de-de/). */
+export function countryVersion(url: string, country: string): boolean {
+  if (onCountryDomain(url, country)) return true;
+  const tld = countryTld(country);
+  if (!tld || tld.includes(".")) return false;
+  try {
+    const first = new URL(url).pathname.split("/").filter(Boolean)[0]?.toLowerCase() ?? "";
+    return first === tld || first.startsWith(`${tld}-`) || first.startsWith(`${tld}_`);
+  } catch {
+    return false;
+  }
+}
+
+/** A company name without legal suffixes: "Sembly AI GmbH" → "Sembly AI". */
+export function plainName(name: string): string {
+  return name.replace(/\b(se|ag|gmbh|inc|ltd|llc|plc|group|co)\b\.?/gi, "").replace(/\s+/g, " ").trim() || name;
+}
+
+/** Lower-case letters and digits of the plain name, for matching addresses: "Sembly AI" → "semblyai". */
+export function brandKey(name: string): string {
+  return plainName(name).toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/** The name part of a site's address: "https://www.protokolla.de/preise" → "protokolla". */
+export function brandLabel(url: string): string {
+  return siteOf(url).split(".")[0].replace(/[^a-z0-9]/g, "");
+}
+
+/** Words that mark a discount, voucher or saving rather than a price. */
+const DISCOUNT = /(rabatt|discount|gutschein|voucher|coupon|\bspare\b|\bsparen\b|\bsave\b|% off|\boff your\b|ermäßigung|réduction|remise|descuento)/i;
+
+/** A price fact, only if its quote states the amount and is not a discount (code checks, not prompt rules). */
+function priceFact(evidence: Evidence, company: string, p: z.infer<typeof priceItem>, sourceId: string) {
+  if (DISCOUNT.test(p.quote) || DISCOUNT.test(p.plan)) {
+    evidence.note(`"${company}: ${p.plan}": its quote describes a discount or voucher, not a price, so it was left out.`);
+    return null;
+  }
+  if (!amountInQuote(p.amount, p.quote)) {
+    evidence.note(`"${company}: ${p.plan} costs ${p.amount} ${p.currency}": the amount is not in its quote, so it was left out.`);
+    return null;
+  }
+  return evidence.fact(`${company}: ${p.plan} costs ${p.amount} ${p.currency}`, sourceId, p.quote);
+}
+
+// ------------------------------------------------------------ the graph
+
+export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointSaver) {
+  const now = deps.now ?? (() => new Date());
+
+  const plan = guarded<S>(async (state) => {
+    const { product, country } = state.input;
+    const answer = await deps.model.structured(
+      "plan_searches",
+      planSchema,
+      system(
+        "Write 3 to 5 web search queries that find companies selling this product to customers in this country. Include the country name or language where it helps. Return only the queries.",
+      ),
+      `Product: ${product}\nCountry: ${country}`,
+    );
+    // Two fixed searches in every run, so runs for the same input start from the same results.
+    // "best …" finds comparison articles, which name the well-known players as well as local ones.
+    const queries = [`${product} ${country}`, `best ${product} ${country}`];
+    for (const q of answer.queries) {
+      if (queries.length >= 5) break;
+      if (!queries.some((x) => x.toLowerCase() === q.toLowerCase())) queries.push(q);
+    }
+    return { queries };
+  });
+
+  const findCandidates = guarded<S>(async (state) => {
+    const { product, country } = state.input;
+    const results: { ref: string; title: string; url: string; snippet: string }[] = [];
+    for (const query of state.queries) {
+      try {
+        const found = await deps.sources.search(query, { kind: "web", limit: 8 });
+        for (const r of found.value) {
+          if (!results.some((x) => x.url === r.url)) results.push({ ref: `R${results.length + 1}`, ...r });
+        }
+      } catch (error) {
+        if ((error as Error).name === "LimitReachedError") throw error;
+        // One failed query does not stop the search; the others may still find companies.
+      }
+    }
+    // Comparison articles ("best …", "top 10 …", "Vergleich") name the well-known players
+    // that search snippets often leave out. Read up to two of them.
+    const articles: string[] = [];
+    for (const r of results.filter((x) => COMPARISON.test(x.title) && !NOT_LISTED.test(x.url)).slice(0, MAX_ARTICLES)) {
+      try {
+        const page = (await deps.sources.readPage(r.url)).value;
+        articles.push(wrapUntrusted(r.ref, { ...page, text: page.text.slice(0, ARTICLE_CHARS) }));
+      } catch (error) {
+        if ((error as Error).name === "LimitReachedError") break;
+        // An article that cannot be read is skipped; its snippet is still used.
+      }
+    }
+    const answer = await deps.model.structured(
+      "find_candidates",
+      candidatesSchema,
+      system(
+        `From these search results and articles, list companies that appear to sell "${product}" to customers in ${country}. ` +
+          "Only companies a result or article names; include well-known international companies an article names, not only local ones. " +
+          "Give each company's own website if shown, else null, and the IDs (R…) of every result or article that mentions the company. " +
+          "Do not list directories, marketplaces, review sites or news sites themselves.",
+      ),
+      [formatResults(results), ...articles].join("\n\n"),
+    );
+    return { pending: rankCandidates(answer.companies, results.map((r) => r.ref)).slice(0, MAX_VERIFIED) };
+  });
+
+  /**
+   * The company's website for this country, from a search for the company and
+   * the country. Order of preference: a site named exactly after the brand on
+   * the country's domain (protokolla.de), then one named after the brand on
+   * any domain (protokolla.com), then one whose address contains the name
+   * (protokollagroup.com). Null when none is found.
+   */
+  const countrySite = async (name: string, country: string): Promise<string | null> => {
+    const plain = plainName(name);
+    const brand = brandKey(name);
+    if (brand.length < 3) return null;
+    const found = await deps.sources.search(`${plain} ${country}`, { kind: "web", limit: 5 });
+    const usable = found.value.filter((r) => !NOT_LISTED.test(r.url));
+    const exact = usable.filter((r) => brandLabel(r.url) === brand);
+    const hit =
+      exact.find((r) => onCountryDomain(r.url, country)) ??
+      exact[0] ??
+      usable.find((r) => hostOf(r.url).replace(/[^a-z0-9]/g, "").includes(brand));
+    return hit ? mainSite(hit.url) : null;
+  };
+
+  /** Reads a website and asks the model whether the company sells the product in the country. */
+  /**
+   * The "sells to customers in this country" fact, checked by code:
+   * 1. a quote that is only about hosting or data storage is refused, and the
+   *    model gets one more chance to find a quote that shows selling there;
+   * 2. failing that, a version of the site for the country (an address such as
+   *    tucan.ai/de/ or protokolla.de) counts, with the address as its evidence.
+   */
+  const countryFact = async (
+    candidate: Candidate,
+    page: PageContent,
+    sourceId: string,
+    claim: z.infer<typeof claimSchema>,
+    evidence: Evidence,
+    input: { product: string; country: string },
+  ) => {
+    const { country } = input;
+    const text = `${candidate.name} sells to customers in ${country}`;
+    let quote = claim.answer === "yes" ? claim.quote : null;
+    // A usable quote names the country and is about more than data hosting.
+    const usable = (q: string) => namesCountry(q, country) && !onlyAboutHosting(q);
+    if (quote && !usable(quote)) {
+      const why = onlyAboutHosting(quote) ? "is about data hosting, not selling there" : `does not mention ${country}`;
+      evidence.note(`"${text}": the quote ("${quote.slice(0, 60)}") ${why}, so a better quote was asked for.`);
+      const again = await deps.model.structured(
+        "verify_country_again",
+        claimSchema,
+        system(
+          `Your quote for whether ${candidate.name} sells to customers in ${country} ${why}. ` +
+            `Give another quote from the page that names ${country} and shows customers there can buy it, or answer no. Servers, hosting or data storage do not count.`,
+        ),
+        wrapUntrusted(sourceId, page),
+      );
+      quote = again.answer === "yes" && usable(again.quote) ? again.quote : null;
+    }
+    const fromQuote = quote ? evidence.fact(text, sourceId, quote) : null;
+    if (fromQuote) return fromQuote;
+    const address = page.finalUrl || page.url;
+    if (countryVersion(address, country)) {
+      // Written by code from the address itself, so there is no page text to search.
+      return evidence.fact(`${candidate.name} has a version of its website for ${country}`, sourceId, `Website address: ${address}`, null, true);
+    }
+    // 3. The legal notice (Impressum, imprint) gives the company's registered address.
+    // The link is often in the page footer, which page reading leaves out, so the
+    // usual addresses are tried too (one at a time, until one can be read).
+    const origin = new URL(address).origin;
+    const tries = [legalNoticeUrl(page.text, address), `${origin}/impressum`, `${origin}/imprint`].filter(
+      (u, i, all): u is string => Boolean(u) && all.indexOf(u) === i,
+    );
+    let legal: PageContent | null = null;
+    for (const url of tries) {
+      try {
+        // Guessed addresses may not exist: try the free direct download first.
+        const read = (await deps.sources.readPage(url, { preferDirect: url !== tries[0] || !legalNoticeUrl(page.text, address) })).value;
+        if (sameSite(read.finalUrl || read.url, address) && read.text.trim().length > 50) {
+          legal = read;
+          break;
+        }
+      } catch (error) {
+        if ((error as Error).name === "LimitReachedError") throw error;
+        // Not there: try the next address.
+      }
+    }
+    if (!legal) return null;
+    const legalId = evidence.addSource(
+      { url: legal.finalUrl || legal.url, title: legal.title || `${candidate.name} legal notice`, text: legal.text },
+      { type: "company_site", official: true },
+    );
+    const based = await deps.model.structured(
+      "verify_country_legal",
+      claimSchema,
+      system(
+        `This is the legal notice of ${candidate.name}. Is the company registered or based in ${country}? ` +
+          `Answer yes only with a quote of the address line or registration that shows ${country} (in the page's own language), else no.`,
+      ),
+      wrapUntrusted(legalId, legal),
+    );
+    return based.answer === "yes" && namesCountry(based.quote, country)
+      ? evidence.fact(`${candidate.name} is based in ${country} (legal notice)`, legalId, based.quote)
+      : null;
+  };
+
+  const checkSite = async (candidate: Candidate, website: string, evidence: Evidence, input: { product: string; country: string }) => {
+    const { product, country } = input;
+    let page;
+    try {
+      page = (await deps.sources.readPage(website)).value;
+    } catch (error) {
+      if ((error as Error).name === "LimitReachedError") throw error;
+      return null;
+    }
+    const official = sameSite(page.finalUrl || page.url, website);
+    const sourceId = evidence.addSource(
+      { url: page.finalUrl || page.url, title: page.title || candidate.name, text: page.text },
+      { type: "company_site", official },
+    );
+    const answer = await deps.model.structured(
+      "verify_competitor",
+      verifySchema,
+      system(
+        `Decide from this company's own website whether ${candidate.name} sells "${product}", and whether it sells to customers in ${country}. ` +
+          "Answer yes only with a quote from the page that shows it. " +
+          `For sellsProduct the quote must show "${product}" itself: a related but different product (for example a general chatbot when the product is an AI meeting assistant) is no. ` +
+          `For sellsInCountry the quote must show that customers in ${country} can buy it: for example a version of the site for ${country}, prices in its currency, "available in ${country}", customers or an office there. ` +
+          `Servers, data hosting or data storage in ${country} alone are not enough, and neither is a company based in another country. ` +
+          "If the page shows prices for this product, list them with quotes. A price is what a customer pays for the product; discounts, vouchers, savings and shipping fees are not prices, so leave them out. " +
+          "If the page links to a pricing or plans page on the same site, give that URL as pricingUrl.",
+      ),
+      wrapUntrusted(sourceId, page),
+    );
+    const sellsProduct =
+      answer.sellsProduct.answer === "yes" ? evidence.fact(`${candidate.name} sells ${product}`, sourceId, answer.sellsProduct.quote) : null;
+    const sellsInCountry = await countryFact(candidate, page, sourceId, answer.sellsInCountry, evidence, input);
+    // The page must mention the company, so a guessed address that belongs to someone else is not accepted.
+    const mentionsCompany = page.text.toLowerCase().replace(/[^a-z0-9]/g, "").includes(brandKey(candidate.name));
+    return { page, website, official, sourceId, answer, sellsProduct, sellsInCountry, mentionsCompany };
+  };
+
+  const verify = guarded<S>(async (state) => {
+    const { product, country } = state.input;
+    const evidence = new Evidence(state.evidence, now);
+    const competitors = [...state.competitors];
+    const hints = [...state.priceHints];
+    const prices = [...state.prices];
+    const remaining = [...state.pending];
+    let nextId = competitors.length;
+
+    const drop = (c: Candidate, reason: string) =>
+      competitors.push({
+        id: `C${++nextId}`,
+        name: c.name,
+        website: c.website,
+        included: false,
+        droppedReason: reason,
+        sellsProduct: null,
+        sellsInCountry: null,
+      });
+
+    let limitHit: string | null = null;
+    try {
+      while (remaining.length > 0) {
+        const candidate = remaining[0];
+        // Prefer the company's site for this country (e.g. protokolla.de, not a global or corporate site).
+        let website = await countrySite(candidate.name, country);
+        website ??= candidate.website;
+        if (!website) {
+          const found = await deps.sources.search(`${candidate.name} official website`, { kind: "web", limit: 3 });
+          website = found.value.find((r) => !NOT_LISTED.test(r.url))?.url ?? null;
+        }
+        if (!website) {
+          drop(candidate, "No website could be found for this company.");
+          remaining.shift();
+          continue;
+        }
+        let checked = await checkSite(candidate, website, evidence, state.input);
+        // On a global site (protokolla.com) the country may not show. Try the country's own domain once (protokolla.de).
+        const passes = (c: NonNullable<typeof checked>) => Boolean(c.sellsProduct && c.sellsInCountry && c.official);
+        const guess = countryTld(country) ? `https://${brandLabel(website)}.${countryTld(country)}/` : null;
+        if ((!checked || !passes(checked)) && guess && !onCountryDomain(website, country) && brandLabel(website).length >= 3) {
+          const second = await checkSite(candidate, guess, evidence, state.input);
+          // A guessed address must also mention the company, so a site owned by someone else is not accepted.
+          if (second && passes(second) && second.mentionsCompany) checked = second;
+        }
+        if (!checked) {
+          drop({ ...candidate, website }, "Its website could not be read.");
+          remaining.shift();
+          continue;
+        }
+        const { page, official, sourceId, answer, sellsProduct, sellsInCountry } = checked;
+        website = checked.website;
+        const included = passes(checked);
+        const id = `C${++nextId}`;
+        competitors.push({
+          id,
+          name: candidate.name,
+          website: page.finalUrl || website,
+          included,
+          droppedReason: included
+            ? null
+            : !official
+              ? "The page that was read is not the company's own website."
+              : answer.reasonIfNot?.trim() ||
+                (!sellsProduct
+                  ? `Its website does not show that it sells ${product}.`
+                  : `Its website does not show that it sells in ${country}.`),
+          sellsProduct: included ? sellsProduct : null,
+          sellsInCountry: included ? sellsInCountry : null,
+        });
+        if (included) {
+          for (const p of answer.prices) {
+            const fact = priceFact(evidence, candidate.name, p, sourceId);
+            if (fact)
+              prices.push({
+                competitorId: id,
+                plan: p.plan,
+                status: "found",
+                amount: p.amount,
+                currency: p.currency,
+                period: p.period,
+                fact,
+              });
+          }
+          const pricingUrl = answer.pricingUrl && sameSite(answer.pricingUrl, website) ? answer.pricingUrl : null;
+          hints.push({ competitorId: id, pricingUrl });
+        }
+        remaining.shift();
+      }
+    } catch (error) {
+      if ((error as Error).name !== "LimitReachedError") throw error;
+      // Keep the companies already checked; list the rest as not checked.
+      limitHit = (error as Error).message;
+      for (const c of remaining) drop(c, "Not checked: the run reached a limit first.");
+    }
+    return { competitors, priceHints: hints, prices, pending: [], evidence: evidence.snapshot(), ...(limitHit ? { limitHit } : {}) };
+  });
+
+  const review = async (state: S): Promise<Partial<S>> => {
+    if (state.cancelled) return {};
+    const decision = interrupt<MarketReviewRequest, MarketReviewDecision>({
+      kind: "review",
+      mode: "market",
+      product: state.input.product,
+      country: state.input.country,
+      competitors: state.competitors.map((c) => ({
+        id: c.id,
+        name: c.name,
+        website: c.website,
+        included: c.included,
+        reason: c.droppedReason,
+        evidence: [c.sellsProduct?.quote, c.sellsInCountry?.quote].filter((q): q is string => Boolean(q)),
+      })),
+      limitHit: state.limitHit,
+    });
+    if (decision?.action === "cancel") return { cancelled: true };
+    const remove = new Set(decision?.remove ?? []);
+    const competitors = state.competitors.map((c) =>
+      remove.has(c.id) && c.included
+        ? { ...c, included: false, droppedReason: "Removed at your review.", sellsProduct: null, sellsInCountry: null }
+        : c,
+    );
+    return {
+      competitors,
+      prices: state.prices.filter((p) => !remove.has(p.competitorId)),
+      priceHints: state.priceHints.filter((h) => !remove.has(h.competitorId)),
+      pending: (decision?.add ?? [])
+        .filter((a) => a.name?.trim())
+        .map((a) => ({ name: a.name.trim(), website: a.website?.trim() || null })),
+    };
+  };
+
+  const readPrices = guarded<S>(async (state) => {
+    const evidence = new Evidence(state.evidence, now);
+    const prices = [...state.prices];
+    let limitHit: string | null = null;
+    let siteSearches = 0;
+    const found = (id: string) => prices.some((p) => p.competitorId === id && p.status === "found");
+    const alreadyRead = new Set(state.evidence.sources.map((s) => s.url));
+
+    /**
+     * Reads one page of the competitor's own site and keeps the prices it states.
+     * `checkOwner` is for pages found by searching the site (blog posts, FAQs): such a
+     * page can compare other companies' prices, so each price must belong to this company.
+     */
+    const readPricePage = async (competitor: Competitor, url: string, checkOwner = false) => {
+      const page = (await deps.sources.readPage(url)).value;
+      alreadyRead.add(url);
+      if (!competitor.website || !sameSite(page.finalUrl || page.url, competitor.website)) return;
+      const sourceId = evidence.addSource(
+        { url: page.finalUrl || page.url, title: page.title || `${competitor.name} prices`, text: page.text },
+        { type: "company_site", official: true },
+      );
+      const answer = await deps.model.structured(
+        "read_prices",
+        pricesSchema,
+        system(
+          `List the prices this page shows for ${competitor.name}'s own "${state.input.product}", each with a quote. If it shows none, return an empty list. ` +
+            "If the page compares other companies' prices, leave those out. " +
+            "A price is what a customer pays for the product; discounts, vouchers, savings and shipping fees are not prices, so leave them out.",
+        ),
+        wrapUntrusted(sourceId, page),
+      );
+      for (const p of answer.prices) {
+        if (checkOwner && !priceBelongsTo(competitor.name, p.plan, p.quote, page.text)) {
+          evidence.note(`"${competitor.name}: ${p.plan}": the price on ${hostOf(url)} may belong to another company, so it was left out.`);
+          continue;
+        }
+        const fact = priceFact(evidence, competitor.name, p, sourceId);
+        if (fact) prices.push({ competitorId: competitor.id, plan: p.plan, status: "found", amount: p.amount, currency: p.currency, period: p.period, fact });
+      }
+    };
+
+    for (const competitor of state.competitors.filter((c) => c.included)) {
+      if (found(competitor.id) || limitHit) continue;
+      try {
+        // 1. The pricing page the competitor's home page links to.
+        const hint = state.priceHints.find((h) => h.competitorId === competitor.id);
+        if (hint?.pricingUrl && !alreadyRead.has(hint.pricingUrl)) await readPricePage(competitor, hint.pricingUrl);
+        // 2. Prices behind a form (postcode, sign-up) often also appear on other pages of the
+        //    same site (plans, FAQ, "how much does it cost"). Search only that site, read up to two.
+        if (!found(competitor.id) && competitor.website && siteSearches < MAX_SITE_SEARCHES) {
+          siteSearches++;
+          const host = hostOf(competitor.website);
+          const results = await deps.sources.search(`site:${host} ${state.input.product} ${PRICE_WORDS}`, { kind: "web", limit: 5 });
+          const pages = results.value.filter((r) => sameSite(r.url, competitor.website!) && !alreadyRead.has(r.url)).slice(0, 2);
+          for (const r of pages) {
+            if (found(competitor.id)) break;
+            await readPricePage(competitor, r.url, !PRICING_PAGE.test(r.url));
+          }
+        }
+      } catch (error) {
+        if ((error as Error).name === "LimitReachedError") limitHit = (error as Error).message;
+        // Any other failure: this competitor's prices are reported as not found.
+      }
+      if (!prices.some((p) => p.competitorId === competitor.id && p.status === "found")) {
+        prices.push({
+          competitorId: competitor.id,
+          plan: "Prices",
+          status: "not_found",
+          amount: null,
+          currency: null,
+          period: null,
+          fact: null,
+        });
+      }
+    }
+    return { prices, evidence: evidence.snapshot(), ...(limitHit ? { limitHit } : {}) };
+  });
+
+  const marketResearch = guarded<S>(async (state) => {
+    const { product, country } = state.input;
+    const evidence = new Evidence(state.evidence, now);
+    const results: { ref: string; title: string; url: string; snippet: string; published: string | null; kind: "web" | "news" }[] = [];
+    const searches: [string, "web" | "news"][] = [
+      [`${product} market size ${country}`, "web"],
+      [`${product} ${country} market trend`, "news"],
+    ];
+    for (const [query, kind] of searches) {
+      try {
+        const found = await deps.sources.search(query, { kind, limit: 5 });
+        for (const r of found.value) {
+          if (!results.some((x) => x.url === r.url)) results.push({ ref: `R${results.length + 1}`, ...r, kind });
+        }
+      } catch (error) {
+        if ((error as Error).name === "LimitReachedError") throw error;
+      }
+    }
+    if (results.length === 0) return {};
+    const answer = await deps.model.structured(
+      "market_figures",
+      marketSchema,
+      system(
+        `From these results, take market size figures and recent trends for "${product}" in ${country}. ` +
+          "Each needs a quote from the result's snippet. Market sizes are estimates published by others; copy the number and unit as written.",
+      ),
+      formatResults(results),
+    );
+    const sourceFor = (ref: string) => {
+      const r = results.find((x) => x.ref === ref);
+      return r
+        ? evidence.addSource(
+            {
+              url: r.url,
+              title: r.title,
+              text: `${r.title}
+${r.snippet}`,
+            },
+            { type: r.kind === "news" ? "news" : "web_page", official: false, publishedAt: r.published },
+          )
+        : null;
+    };
+    const marketFigures = [...state.marketFigures];
+    for (const f of answer.figures) {
+      const sourceId = sourceFor(f.resultRef);
+      const fact = sourceId ? evidence.fact(`${f.label}${f.amount !== null ? `: ${f.amount} ${f.unit}` : ""}`, sourceId, f.quote) : null;
+      if (fact) marketFigures.push({ label: f.label, amount: f.amount, unit: f.unit, year: f.year, estimate: true, fact });
+    }
+    const trends = [...state.trends];
+    for (const t of answer.trends) {
+      const sourceId = sourceFor(t.resultRef);
+      const fact = sourceId ? evidence.fact(t.claim, sourceId, t.quote) : null;
+      if (fact) trends.push(fact);
+    }
+    return { marketFigures, trends, evidence: evidence.snapshot() };
+  });
+
+  const write = guarded<S>(async (state) => {
+    const evidence = new Evidence(state.evidence, now);
+    const facts = [
+      ...state.competitors.flatMap((c) => [c.sellsProduct, c.sellsInCountry]),
+      ...state.prices.map((p) => p.fact),
+      ...state.marketFigures.map((m) => m.fact),
+      ...state.trends,
+    ].filter((f): f is NonNullable<typeof f> => Boolean(f));
+    if (facts.length === 0) return {};
+    const notFound = state.prices
+      .filter((p) => p.status === "not_found")
+      .map((p) => state.competitors.find((c) => c.id === p.competitorId)?.name);
+    const answer = await deps.model.structured(
+      "write_analysis",
+      writeSchema,
+      system(
+        "Write a short market overview (1 to 3 points) and a SWOT for a founder entering this market. " +
+          "Each point is your analysis, so it must name in basedOn the fact IDs (F1, F2, …) it rests on. Use only the facts given. " +
+          "Strengths and weaknesses describe the existing competitors; opportunities and threats describe the market for a new entrant.",
+      ),
+      `Product: ${state.input.product}\nCountry: ${state.input.country}\n\nFacts:\n${facts.map((f) => `${f.id}: ${f.claim}`).join("\n")}` +
+        (notFound.length ? `\n\nNo prices could be read for: ${notFound.join(", ")}` : ""),
+    );
+    const list = (items: { text: string; basedOn: string[] }[]) => items.map((i) => evidence.analysis(i.text, i.basedOn));
+    return {
+      overview: list(answer.overview),
+      swot: {
+        strengths: list(answer.strengths),
+        weaknesses: list(answer.weaknesses),
+        opportunities: list(answer.opportunities),
+        threats: list(answer.threats),
+      },
+      evidence: evidence.snapshot(),
+    };
+  });
+
+  const finalize = async (state: S): Promise<Partial<S>> => {
+    if (state.cancelled) return {};
+    const draft: MarketReport = {
+      schemaVersion: 1,
+      mode: "market",
+      runId: state.runId,
+      title: `${state.input.product} in ${state.input.country}`,
+      createdAt: now()
+        .toISOString()
+        .replace(/\.\d{3}Z$/, "Z"),
+      input: state.input,
+      sources: state.evidence.sources,
+      body: {
+        overview: state.overview,
+        competitors: state.competitors,
+        prices: state.prices,
+        marketFigures: state.marketFigures,
+        trends: state.trends,
+        swot: state.swot,
+      },
+    };
+    // First fix what can be fixed (with one model call at most), then remove what still breaks a rule.
+    let repaired: { report: Report; fixed: string[] } = { report: draft, fixed: [] };
+    if (!state.limitHit) {
+      try {
+        repaired = await repairBeforeRemoval(draft, deps.model);
+      } catch (error) {
+        if ((error as Error).name !== "LimitReachedError") throw error;
+      }
+    }
+    const { report, removed } = checkAndRepair(repaired.report);
+    return { draft: report, removed: [...repaired.fixed.map((f) => `Fixed: ${f}`), ...removed] };
+  };
+
+  const counts = (r: Report) => {
+    const b = (r as MarketReport).body;
+    return {
+      competitors: b.competitors.filter((c) => c.included).length,
+      dropped: b.competitors.filter((c) => !c.included).length,
+      pricesFound: b.prices.filter((p) => p.status === "found").length,
+      marketFigures: b.marketFigures.length,
+      trends: b.trends.length,
+      sources: r.sources.length,
+    };
+  };
+
+  const graph = new StateGraph(MarketState)
+    .addNode("plan", plan)
+    .addNode("find_candidates", findCandidates)
+    .addNode("verify", verify)
+    .addNode("review", review)
+    .addNode("read_prices", readPrices)
+    .addNode("market_research", marketResearch)
+    .addNode("write", write)
+    .addNode("finalize", finalize)
+    .addNode("save", saveNode<S>(deps, counts))
+    .addEdge(START, "plan")
+    .addEdge("plan", "find_candidates")
+    .addEdge("find_candidates", "verify")
+    .addEdge("verify", "review")
+    .addConditionalEdges("review", (s: S) => (s.cancelled ? END : s.pending.length > 0 && !s.limitHit ? "verify" : "read_prices"), [
+      END,
+      "verify",
+      "read_prices",
+    ])
+    .addEdge("read_prices", "market_research")
+    .addEdge("market_research", "write")
+    .addEdge("write", "finalize")
+    .addEdge("finalize", "save")
+    .addEdge("save", END);
+
+  return graph.compile({ checkpointer });
+}
+
+/** For logs: "protokolla.test" from a URL. */
+export const siteLabel = hostOf;

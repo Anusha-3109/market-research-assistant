@@ -1,0 +1,297 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_LIMITS, LimitReachedError, RunBudget } from "@/lib/agent/budget";
+import { checkAndRepair, repairBeforeRemoval } from "@/lib/agent/common";
+import { ScriptedModel } from "@/lib/agent/test-fakes";
+import { amountInQuote, emptyEvidence, Evidence, matchQuote, quoteFound, sameSite, siteOf } from "@/lib/agent/evidence";
+import { openDatabase } from "@/lib/db";
+import { checkReport } from "@/lib/report/check";
+import { cerenceDeepDive } from "@/lib/report/fixtures";
+import { UsageRecorder } from "@/lib/usage/recorder";
+
+describe("quoteFound", () => {
+  const page = "## Plans\n**Team-Tarif für 5 Nutzer:** 49,99 €\nVerfügbar in [ganz Deutschland](https://x.test).";
+  it.each([
+    ["Team-Tarif für 5 Nutzer: 49,99 €", true],
+    ["verfügbar in ganz deutschland", true],
+    ["“Team-Tarif für 5 Nutzer …  ganz Deutschland”", true],
+    ["Verfügbar in ganz Österreich", false],
+    ["49", false], // too short to mean anything
+  ])("%s → %s", (quote, found) => {
+    expect(quoteFound(quote, page)).toBe(found);
+  });
+});
+
+describe("sites", () => {
+  it("treats subdomains of one site as the same site", () => {
+    expect(siteOf("https://investors.cerence.com/news")).toBe("cerence.com");
+    expect(siteOf("https://shop.example.co.uk/")).toBe("example.co.uk");
+    expect(sameSite("https://www.protokolla.test/preise", "https://protokolla.test/")).toBe(true);
+    expect(sameSite("https://protokolla-review.test/", "https://protokolla.test/")).toBe(false);
+  });
+});
+
+describe("Evidence", () => {
+  it("gives out IDs, keeps one source per URL and drops facts whose quote is not in the text", () => {
+    const e = new Evidence(emptyEvidence(), () => new Date("2026-11-30T12:00:00Z"));
+    const s1 = e.addSource(
+      { url: "https://a.test/", title: "A", text: "Alpha sells an AI meeting assistant." },
+      { type: "company_site", official: true },
+    );
+    const again = e.addSource({ url: "https://a.test/", title: "A", text: "More text." }, { type: "company_site", official: true });
+    expect([s1, again]).toEqual(["S1", "S1"]);
+    expect(e.fact("Alpha sells an AI meeting assistant", s1, "sells an AI meeting assistant")?.id).toBe("F1");
+    expect(e.fact("Alpha is cheap", s1, "the cheapest in town")).toBeNull();
+    expect(e.fact("Unknown source", "S9", "x")).toBeNull();
+    expect(e.snapshot().dropped).toHaveLength(2);
+    expect(e.snapshot().ids).toMatchObject({ S: 1, F: 1 });
+  });
+});
+
+describe("checkAndRepair", () => {
+  it("leaves a valid report unchanged", () => {
+    const { report, removed } = checkAndRepair(cerenceDeepDive());
+    expect(removed).toEqual([]);
+    expect(report).toEqual(cerenceDeepDive());
+  });
+
+  it("removes broken entries and dangling references, so the result passes the checker", () => {
+    const broken = cerenceDeepDive();
+    broken.body.revenue[0].fact.sourceIds = []; // F1 has no source → the line goes
+    broken.body.customerWins[1].customerName = "Toyota"; // guessed name → the win goes
+    const { report, removed } = checkAndRepair(broken);
+    expect(checkReport(report).ok).toBe(true);
+    expect((report as typeof broken).body.revenue.map((r) => r.fact.id)).toEqual(["F2", "F3"]);
+    // D1 used F1; it keeps only F2. The risk A3 keeps its other references.
+    expect((report as typeof broken).body.derived[0].inputs).toEqual(["F2"]);
+    expect(removed.join(" | ")).toMatch(/Q1 FY2026 revenue was \$115\.1M.*no source/);
+    expect(removed.join(" | ")).toMatch(/major Japanese automaker.*quote does not name it/);
+  });
+});
+
+describe("RunBudget", () => {
+  it("counts paid searches, pages, model calls, cost and time from the usage record", async () => {
+    const db = await openDatabase(":memory:");
+    const recorder = new UsageRecorder(db);
+    const budget = new RunBudget(db, "r1", { ...DEFAULT_LIMITS, searches: 2, costUsd: 0.01 });
+    const save = (kind: "search" | "page_read" | "model", provider: string, cost = 0) =>
+      recorder.save({ runId: "r1", step: "x", kind, provider }, { costUsd: cost, costSource: "reported" }, 1000);
+    await save("search", "firecrawl");
+    await save("search", "sec_edgar"); // free: not counted
+    await save("search", "firecrawl (cache)"); // cache hit: not counted
+    await save("model", "openrouter", 0.004);
+    expect(await budget.spend()).toEqual({ searches: 1, pageReads: 0, modelCalls: 1, costUsd: 0.004, activeMs: 4000 });
+    await budget.check("search");
+    await save("search", "tavily");
+    await expect(budget.check("search")).rejects.toThrow(LimitReachedError);
+    await expect(budget.check("page_read")).resolves.toBeUndefined();
+    await save("model", "openrouter", 0.007);
+    await expect(budget.check("model")).rejects.toThrow(/cost limit \(\$0\.01\)/);
+  });
+});
+
+describe("amountInQuote", () => {
+  it.each([
+    [49.99, "Team-Tarif: 49,99 € pro Monat", true],
+    [49.99, "Team plan: €49.99 a month", true],
+    [1200.5, "Total 1.200,50 EUR", true],
+    [1200.5, "Total $1,200.50", true],
+    [5.99, "Jetzt registrieren und bis zu 120€ Rabatt für 2 Monate erhalten", false],
+    [120, "bis zu 120€ Rabatt", true],
+  ])("%s in %s → %s", (amount, quote, found) => {
+    expect(amountInQuote(amount, quote)).toBe(found);
+  });
+});
+
+describe("rankCandidates", () => {
+  it("merges names of one company, ranks by results mentioning it, and drops companies no result names", async () => {
+    const { rankCandidates } = await import("@/lib/agent/market");
+    const ranked = rankCandidates(
+      [
+        { name: "Fireflies", website: null, resultRefs: ["R4"] },
+        { name: "Otter.ai Inc", website: "https://otter.ai/", resultRefs: ["R2", "R3"] },
+        { name: "Otter.ai", website: null, resultRefs: ["R5"] },
+        { name: "Invented Co", website: null, resultRefs: ["R99"] },
+        { name: "Sembly", website: null, resultRefs: ["R1"] },
+      ],
+      ["R1", "R2", "R3", "R4", "R5"],
+    );
+    expect(ranked).toEqual([
+      { name: "Otter.ai", website: "https://otter.ai/" }, // 3 results
+      { name: "Sembly", website: null }, // 1 result, first in the list
+      { name: "Fireflies", website: null }, // 1 result, later
+    ]);
+  });
+});
+
+describe("repairBeforeRemoval", () => {
+  it("makes no model call when nothing needs repair", async () => {
+    const model = new ScriptedModel({});
+    const { report, fixed } = await repairBeforeRemoval(cerenceDeepDive(), model);
+    expect(fixed).toEqual([]);
+    expect(model.calls).toEqual([]);
+    expect(report).toEqual(cerenceDeepDive());
+  });
+
+  it("re-links analysis the model can support, and leaves the rest for removal", async () => {
+    const draft = cerenceDeepDive();
+    draft.body.risks[0].basedOn = ["F99"]; // points at nothing
+    draft.body.openings.smallCompany[0].basedOn = []; // points at nothing
+    const model = new ScriptedModel({
+      repair_analysis: () => ({
+        links: [
+          { id: "A3", basedOn: ["F2", "F42"] }, // F42 does not exist: ignored
+          { id: "A1", basedOn: [] }, // no supporting fact
+        ],
+      }),
+    });
+    const { report, fixed } = await repairBeforeRemoval(draft, model);
+    expect(model.calls[0].user).toMatch(/A1: Evaluation tools/);
+    expect(fixed).toEqual([expect.stringMatching(/was linked to the facts it rests on \(F2\)/)]);
+    const final = checkAndRepair(report);
+    expect((final.report as typeof draft).body.risks[0].basedOn).toEqual(["F2"]);
+    expect((final.report as typeof draft).body.openings.smallCompany).toEqual([]);
+    expect(final.removed.join(" ")).toMatch(/Evaluation tools/);
+  });
+});
+
+describe("quotes against real page text", () => {
+  it("ignores spacing, since pages often run sentences together", () => {
+    expect(quoteFound("Memoro schreibt das Protokoll. Fertige Protokolle in Minuten", "Memoro schreibt das Protokoll.Fertige Protokolle in Minuten.")).toBe(true);
+    expect(quoteFound("Memoro schreibt das Gedicht", "Memoro schreibt das Protokoll.")).toBe(false);
+  });
+
+  it("accepts a quote taken from the page title, which the model is shown", () => {
+    const e = new Evidence(emptyEvidence());
+    const s = e.addSource({ url: "https://demo.test/", title: "Demodesk: AI Meeting Assistant for Sales Teams", text: "Book a demo." }, { type: "company_site", official: true });
+    expect(e.fact("Demodesk sells an AI meeting assistant", s, "AI Meeting Assistant for Sales Teams")).not.toBeNull();
+  });
+});
+
+describe("country checks", () => {
+  it.each([
+    ["Data stays in the EU", true],
+    ["Maximale Datensicherheit durch Hosting in Deutschland oder on-premises.", true],
+    ["Parishébergement, sauvegardes à Francfort", true],
+    ["Built in Germany, GDPR-native, ISO 27001 certified.", false], // says where the company is
+    ["Für Teams in ganz Deutschland", false],
+    ["Über 1.000 Kunden in Deutschland nutzen Sally", false],
+  ])("onlyAboutHosting(%s) = %s", async (quote, expected) => {
+    const { onlyAboutHosting } = await import("@/lib/agent/market");
+    expect(onlyAboutHosting(quote)).toBe(expected);
+  });
+
+  it.each([
+    ["https://www.tucan.ai/de/", true],
+    ["https://www.tucan.ai/de-de/preise", true],
+    ["https://protokolla.de/", true],
+    ["https://www.meetjamie.ai/", false],
+    ["https://www.example.com/en/", false],
+    ["https://www.example.com/design/", false],
+  ])("countryVersion(%s, Germany) = %s", async (url, expected) => {
+    const { countryVersion } = await import("@/lib/agent/market");
+    expect(countryVersion(url, "Germany")).toBe(expected);
+  });
+});
+
+describe("matchQuote", () => {
+  const memoro = "# Einfach sprechen. Memoro schreibt das Protokoll.\n\nKonzentrieren Sie sich aufs Gespräch. Fertige Protokolle in Minuten statt Stunden.";
+
+  it("keeps a quote found as written", () => {
+    expect(matchQuote("Memoro schreibt das Protokoll.", memoro)).toBe("Memoro schreibt das Protokoll.");
+  });
+
+  it("accepts sentences that are on the page in order but apart, and marks the gap with …", () => {
+    expect(matchQuote("Memoro schreibt das Protokoll. Fertige Protokolle in Minuten…", memoro)).toBe(
+      "Memoro schreibt das Protokoll. … Fertige Protokolle in Minuten",
+    );
+  });
+
+  it("keeps only the opening part that is on the page, marked with …", () => {
+    expect(matchQuote("Memoro schreibt das Protokoll. Kostenlos für immer.", memoro)).toBe("Memoro schreibt das Protokoll. …");
+    expect(matchQuote("Fertige Protokolle in Minuten. Memoro schreibt das Protokoll.", memoro)).toBe("Fertige Protokolle in Minuten. …");
+  });
+
+  it("refuses a quote whose opening is not on the page, or is too short to mean anything", () => {
+    expect(matchQuote("Kostenlos für immer. Memoro schreibt das Protokoll.", memoro)).toBeNull();
+    expect(matchQuote("Einfach sprechen. Kostenlos für immer.", memoro)).toBeNull(); // "Einfach sprechen." is under 25 characters
+  });
+
+  it("keeps the opening of a quote that runs on into words not on the page", () => {
+    const tldv = "- **Made in Germany**\nBuilt and run by a team based in Germany, with privacy designed into the product from day one.";
+    expect(matchQuote("Made in Germany Built and run by a team based in Germany, with servers in Frankfurt and support in German.", tldv)).toBe(
+      "Made in Germany Built and run by a team based in Germany …",
+    );
+  });
+});
+
+describe("legalNoticeUrl", () => {
+  it("finds the Impressum or imprint link on the same site", async () => {
+    const { legalNoticeUrl } = await import("@/lib/agent/market");
+    const text = "[Pricing](https://jamio.test/pricing) [Impressum](https://jamio.test/impressum) [Partner imprint](https://other.test/imprint)";
+    expect(legalNoticeUrl(text, "https://jamio.test/")).toBe("https://jamio.test/impressum");
+    expect(legalNoticeUrl("[Legal notice](https://www.jamio.test/en/legal-notice)", "https://jamio.test/")).toBe("https://www.jamio.test/en/legal-notice");
+    expect(legalNoticeUrl("[Imprint](https://other.test/imprint)", "https://jamio.test/")).toBeNull();
+    expect(legalNoticeUrl("No links here.", "https://jamio.test/")).toBeNull();
+  });
+});
+
+describe("namesCountry", () => {
+  it.each([
+    ["Made in Germany. Built by a team based in Germany.", true],
+    ["Für Teams in ganz Deutschland", true],
+    ["20095 Hamburg, Deutschland", true],
+    ["Trusted by 50,000+ teams across 100+ countries", false],
+    ["Werden Sie Teil der wachsenden Zahl führender Unternehmen", false],
+  ])("%s → %s", async (quote, expected) => {
+    const { namesCountry } = await import("@/lib/agent/market");
+    expect(namesCountry(quote, "Germany")).toBe(expected);
+  });
+});
+
+describe("priceBelongsTo (pages found by searching the company's site)", () => {
+  // A tl;dv blog post that compares other companies' prices.
+  const blog =
+    "## Pricing compared\nTactiq Pro is the cheapest tier on this list, sitting at $8 a month.\n" +
+    "Otter Pro costs $8.33 a month and remains the go-to for live transcription.\n" +
+    "tl;dv Pro wins on sheer feature density: at $18 a month it hands you video recording.";
+
+  it.each([
+    ["tl;dv Pro", "tl;dv Pro wins on sheer feature density: at $18 a month", true],
+    ["Otter Pro", "Otter Pro costs $8.33 a month", false],
+    ["Tactiq Pro", "Tactiq Pro is the cheapest tier on this list, sitting at $8 a month.", false],
+  ])("plan %s → %s", async (plan, quote, expected) => {
+    const { priceBelongsTo } = await import("@/lib/agent/market");
+    expect(priceBelongsTo("tl;dv", plan, quote, blog)).toBe(expected);
+  });
+
+  it("accepts an FAQ price when the company is named just before it", async () => {
+    const { priceBelongsTo } = await import("@/lib/agent/market");
+    expect(priceBelongsTo("Protokolla", "Per user", "Ab 4,99 € pro Nutzer und Monat", "Was kostet Protokolla?\nAb 4,99 € pro Nutzer und Monat.")).toBe(true);
+    expect(priceBelongsTo("Protokolla", "Per user", "Ab 4,99 € pro Nutzer und Monat", "Was kostet ein Meeting-Tool?\nAb 4,99 € pro Nutzer und Monat.")).toBe(false);
+  });
+});
+
+describe("mainSite", () => {
+  it.each([
+    ["https://help.otter.ai/hc/en-us", "https://otter.ai/"],
+    ["https://www.tucan.ai/de/", "https://www.tucan.ai/"],
+    ["https://marleyspoon.de/menu?x=1", "https://marleyspoon.de/"],
+    ["https://blog.example.co.uk/post", "https://example.co.uk/"],
+  ])("%s → %s", async (url, expected) => {
+    const { mainSite } = await import("@/lib/agent/market");
+    expect(mainSite(url)).toBe(expected);
+  });
+});
+
+describe("RunBudget counts what was done, not failed attempts", () => {
+  it("does not count a page read that failed on every service", async () => {
+    const db = await openDatabase(":memory:");
+    const recorder = new UsageRecorder(db);
+    const budget = new RunBudget(db, "r2");
+    const step = { runId: "r2", step: "page_reading", kind: "page_read" as const };
+    await recorder.save({ ...step, provider: "firecrawl" }, {}, 100, new Error("HTTP 404"));
+    await recorder.save({ ...step, provider: "plain_reader" }, {}, 100, new Error("HTTP 404"));
+    await recorder.save({ ...step, provider: "firecrawl" }, { credits: 1, costSource: "unknown" }, 100);
+    expect((await budget.spend()).pageReads).toBe(1);
+  });
+});

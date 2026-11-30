@@ -7,7 +7,7 @@ import { FirecrawlClient } from "@/lib/sources/firecrawl";
 import { plainRead } from "@/lib/sources/free";
 import { SecClient } from "@/lib/sources/sec";
 import { recordedFetch, type Recorded } from "@/lib/sources/test-helpers";
-import { AllProvidersFailedError, describeSourceUsed, SourceTools } from "@/lib/sources/tools";
+import { AllProvidersFailedError, describeSourceUsed, SourceTools, resetOutOfCredits } from "@/lib/sources/tools";
 import { contentHash, toSource, wrapUntrusted } from "@/lib/sources/untrusted";
 import { UsageRecorder } from "@/lib/usage/recorder";
 
@@ -37,6 +37,9 @@ async function usageRows() {
   const { rows } = await db.execute("SELECT step, kind, provider, credits, status FROM usage_events ORDER BY created_at, rowid");
   return rows.map((r) => [r.step, r.kind, r.provider, r.credits, r.status]);
 }
+
+
+beforeEach(() => resetOutOfCredits());
 
 describe("SourceTools.search", () => {
   it("uses Firecrawl when it works, and records its credits", async () => {
@@ -186,5 +189,28 @@ describe("untrusted content", () => {
       contentHash: contentHash("hello"),
       sec: null,
     });
+  });
+});
+
+describe("credits and guessed addresses", () => {
+  it("skips a service that said it is out of credits, instead of asking it again", async () => {
+    const calls: string[] = [];
+    const t = tools([{ match: `${FIRECRAWL}/scrape`, status: 402, body: { success: false } }], [
+      { match: "https://shop.test/", body: "<title>Shop</title><p>Ab 9,99 € pro Monat</p>" },
+    ], calls);
+    await t.readPage("https://shop.test/a");
+    const second = await t.readPage("https://shop.test/b");
+    expect(calls.filter((c) => c.startsWith(FIRECRAWL))).toHaveLength(1); // asked once only
+    expect(second.fallbacks[0]).toMatchObject({ provider: "firecrawl", failure: "out_of_credits", message: expect.stringMatching(/skipped/) });
+  });
+
+  it("tries the free direct download first for an address that may not exist", async () => {
+    const calls: string[] = [];
+    const t = tools([{ match: `${FIRECRAWL}/scrape`, body: { success: true, data: { markdown: "x", metadata: { statusCode: 200 } } } }], [
+      { match: "https://shop.test/impressum", body: "<title>Impressum</title><p>Shop GmbH, 10115 Berlin, Deutschland</p>" },
+    ], calls);
+    const result = await t.readPage("https://shop.test/impressum", { preferDirect: true });
+    expect(result.provider).toBe("plain_reader");
+    expect(calls.some((c) => c.startsWith(FIRECRAWL))).toBe(false); // no credits spent
   });
 });

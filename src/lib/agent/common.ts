@@ -1,0 +1,262 @@
+import { interrupt } from "@langchain/langgraph";
+import { traceable } from "langsmith/traceable";
+import { z } from "zod";
+import type { ModelCaller } from "@/lib/agent/model";
+import { LimitReachedError, type RunBudget } from "@/lib/agent/budget";
+import type { EvidenceSnapshot } from "@/lib/agent/evidence";
+import { system } from "@/lib/agent/prompts";
+import { checkReport, collectItems, type Issue } from "@/lib/report/check";
+import type { Report } from "@/lib/report/schema";
+import type { ReportStore } from "@/lib/report/store";
+import type { Fetched } from "@/lib/sources/tools";
+import type { CompanyRef, FilingRef, ReportedFigure } from "@/lib/sources/sec";
+import type { PageContent, SearchResult } from "@/lib/sources/types";
+
+/** What the workflows need from the source layer (SourceTools provides it). */
+export interface Sources {
+  search(query: string, opts: { kind: "web" | "news"; limit?: number; country?: string }): Promise<Fetched<SearchResult[]>>;
+  readPage(url: string, opts?: { preferDirect?: boolean }): Promise<Fetched<PageContent>>;
+  secCompany(ticker: string): Promise<Fetched<CompanyRef>>;
+  secFilings(cik: string, forms?: string[], limit?: number): Promise<Fetched<FilingRef[]>>;
+  secPressReleases(filing: FilingRef): Promise<Fetched<string[]>>;
+  secDocument(url: string): Promise<Fetched<PageContent>>;
+  secRevenue(cik: string): Promise<Fetched<ReportedFigure[]>>;
+}
+
+/**
+ * Records a source call as a "tool" step in the LangSmith trace (when tracing is
+ * on), next to the model calls LangChain records itself. Without tracing it
+ * only runs the call.
+ */
+function asTool<A extends unknown[], R>(name: string, call: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
+  return traceable(call, { name, run_type: "tool" }) as unknown as (...args: A) => Promise<R>;
+}
+
+/**
+ * Wraps the sources so every search and page read is checked against the
+ * run's limits first, and every source call appears in the trace.
+ */
+export class BudgetedSources implements Sources {
+  constructor(
+    private readonly inner: Sources,
+    private readonly budget: RunBudget,
+  ) {}
+  search = asTool("search", async (query: string, opts: { kind: "web" | "news"; limit?: number; country?: string }) => {
+    await this.budget.check("search");
+    return this.inner.search(query, opts);
+  });
+  readPage = asTool("read_page", async (url: string, opts?: { preferDirect?: boolean }) => {
+    await this.budget.check("page_read");
+    return this.inner.readPage(url, opts);
+  });
+  secCompany = asTool("sec_company", (ticker: string) => this.inner.secCompany(ticker));
+  secFilings = asTool("sec_filings", (cik: string, forms?: string[], limit?: number) => this.inner.secFilings(cik, forms, limit));
+  secPressReleases = asTool("sec_press_releases", (filing: FilingRef) => this.inner.secPressReleases(filing));
+  secDocument = asTool("sec_document", (url: string) => this.inner.secDocument(url));
+  secRevenue = asTool("sec_revenue", (cik: string) => this.inner.secRevenue(cik));
+}
+
+export interface AgentDeps {
+  runId: string;
+  sources: Sources;
+  model: ModelCaller;
+  store: ReportStore;
+  now?: () => Date;
+}
+
+/** Fields every workflow state has. */
+export interface CommonState {
+  evidence: EvidenceSnapshot;
+  /** Set when a run limit stopped the research; later research steps are skipped. */
+  limitHit: string | null;
+  /** Items removed by the final check, in plain words. */
+  removed: string[];
+  draft: Report | null;
+  cancelled: boolean;
+  saved: boolean;
+}
+
+/**
+ * Runs a research step unless a limit has already been reached. When a limit
+ * is reached inside the step, the step ends and the run goes on to the final
+ * check with what it has, instead of failing.
+ */
+export function guarded<S extends CommonState>(step: (state: S) => Promise<Partial<S>>): (state: S) => Promise<Partial<S>> {
+  return async (state) => {
+    if (state.limitHit || state.cancelled) return {};
+    try {
+      return await step(state);
+    } catch (error) {
+      if (error instanceof LimitReachedError) return { limitHit: error.message } as Partial<S>;
+      throw error;
+    }
+  };
+}
+
+// ------------------------------------------------- the final check
+
+function pathParts(path: string): (string | number)[] {
+  return path
+    .replace(/\[(\d+)\]/g, ".$1")
+    .split(".")
+    .filter((p) => p !== "")
+    .map((p) => (/^\d+$/.test(p) ? Number(p) : p));
+}
+
+/** Removes the list entry an issue points at (the deepest list index in its path). */
+function removeAt(report: Record<string, unknown>, path: string): string | null {
+  const parts = pathParts(path);
+  const lastIndex = parts
+    .map((p, i) => (typeof p === "number" ? i : -1))
+    .filter((i) => i >= 0)
+    .pop();
+  if (lastIndex === undefined) return null;
+  let container: unknown = report;
+  for (const key of parts.slice(0, lastIndex)) container = (container as Record<string | number, unknown>)?.[key];
+  if (!Array.isArray(container)) return null;
+  const index = parts[lastIndex] as number;
+  const [removed] = container.splice(index, 1);
+  const r = removed as Record<string, unknown> | undefined;
+  return String(r?.claim ?? r?.text ?? r?.name ?? r?.company ?? r?.plan ?? r?.label ?? r?.customerDescription ?? "an item");
+}
+
+const normalise = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
+
+const relinkSchema = z.object({
+  links: z.array(z.object({ id: z.string(), basedOn: z.array(z.string()) })),
+});
+
+/**
+ * Fixes what can be fixed before anything is removed:
+ *
+ * - a customer name its quote does not contain is taken out by code, and the
+ *   win is kept as an unnamed customer (never a guessed name);
+ * - analysis that rests on no existing fact is shown to the model once, with
+ *   the list of facts, to name the facts it rests on.
+ *
+ * Returns the repaired draft and a plain-words note for each change.
+ * checkAndRepair then removes whatever still breaks a rule.
+ */
+export async function repairBeforeRemoval(draft: Report, model: ModelCaller): Promise<{ report: Report; fixed: string[] }> {
+  const report = structuredClone(draft) as Report;
+  const fixed: string[] = [];
+
+  if (report.mode === "deep_dive") {
+    for (const win of report.body.customerWins) {
+      if (win.customerName && !normalise(win.fact.quote).includes(normalise(win.customerName))) {
+        fixed.push(`Customer "${win.customerName}" is not named in its quote, so the name was taken out and the win kept as unnamed.`);
+        if (normalise(win.customerDescription) === normalise(win.customerName)) {
+          win.customerDescription = "A customer (the source does not name it)";
+        }
+        win.customerName = null;
+      }
+    }
+  }
+
+  const items = collectItems(report.body);
+  const known = new Map(items.filter((x) => x.item.kind !== "analysis").map((x) => [x.item.id, x.item]));
+  const orphans = items
+    .map((x) => x.item)
+    .filter((item): item is Extract<typeof item, { kind: "analysis" }> => item.kind === "analysis")
+    .filter((a) => a.basedOn.filter((id) => known.has(id)).length === 0);
+
+  if (orphans.length > 0 && known.size > 0) {
+    const facts = [...known.values()].map((f) => `${f.id}: ${"claim" in f ? f.claim : ""}`).join("\n");
+    const answer = await model.structured(
+      "repair_analysis",
+      relinkSchema,
+      system(
+        "Each analysis point below must name the facts it rests on. For each point, give the IDs of the facts from the list that support it. " +
+          "If no fact in the list supports it, return an empty list for that point; it will then be removed.",
+      ),
+      `Facts:\n${facts}\n\nAnalysis points:\n${orphans.map((a) => `${a.id}: ${a.text}`).join("\n")}`,
+    );
+    for (const a of orphans) {
+      const link = answer.links.find((l) => l.id === a.id);
+      const ids = (link?.basedOn ?? []).filter((id) => known.has(id));
+      if (ids.length > 0) {
+        a.basedOn = ids;
+        fixed.push(`Analysis "${a.text.slice(0, 80)}" was linked to the facts it rests on (${ids.join(", ")}).`);
+      }
+    }
+  }
+  return { report, fixed };
+}
+
+/**
+ * Checks the draft and repairs what code can repair: references to missing
+ * facts are dropped from analysis items, and entries that still break a rule
+ * are removed and listed. Returns a report that passes the checker.
+ */
+export function checkAndRepair(draft: Report): { report: Report; removed: string[] } {
+  const report = structuredClone(draft) as Report;
+  const removed: string[] = [];
+
+  for (let round = 0; round < 10; round++) {
+    // Analysis may only rest on facts and derived values that exist.
+    const known = new Set(
+      collectItems(report.body)
+        .filter((x) => x.item.kind !== "analysis")
+        .map((x) => x.item.id),
+    );
+    for (const { item } of collectItems(report.body)) {
+      if (item.kind === "analysis") item.basedOn = item.basedOn.filter((id) => known.has(id));
+      if (item.kind === "derived") item.inputs = item.inputs.filter((id) => known.has(id));
+    }
+    // Sources no fact cites are left out.
+    const cited = new Set(collectItems(report.body).flatMap((x) => (x.item.kind === "fact" ? x.item.sourceIds : [])));
+    report.sources = report.sources.filter((s) => cited.has(s.id));
+
+    const result = checkReport(report);
+    if (result.ok) return { report: result.report, removed };
+    const issues: Issue[] = result.issues;
+    // Remove from the end so earlier indexes stay valid.
+    const sorted = [...issues].sort((a, b) => b.path.localeCompare(a.path, undefined, { numeric: true }));
+    let changed = false;
+    for (const issue of sorted) {
+      const what = removeAt(report as unknown as Record<string, unknown>, issue.path);
+      if (what) {
+        removed.push(`${what} (${issue.message})`);
+        changed = true;
+      }
+    }
+    if (!changed) throw new Error(`The report could not be repaired: ${issues.map((i) => i.message).join("; ")}`);
+  }
+  throw new Error("The report could not be repaired after 10 rounds.");
+}
+
+// ------------------------------------------------ approval to save
+
+export interface SaveRequest {
+  kind: "save";
+  title: string;
+  counts: Record<string, number>;
+  removed: string[];
+  dropped: string[];
+  limitHit: string | null;
+}
+
+export interface SaveDecision {
+  save: boolean;
+  title?: string;
+}
+
+/** Pauses for the user's approval, then saves (or not). */
+export function saveNode<S extends CommonState>(deps: AgentDeps, counts: (report: Report) => Record<string, number>) {
+  return async (state: S): Promise<Partial<S>> => {
+    if (state.cancelled || !state.draft) return {};
+    const decision = interrupt<SaveRequest, SaveDecision>({
+      kind: "save",
+      title: state.draft.title,
+      counts: counts(state.draft),
+      removed: state.removed,
+      dropped: state.evidence.dropped,
+      limitHit: state.limitHit,
+    });
+    if (!decision?.save) return { saved: false } as Partial<S>;
+    const title = decision.title?.trim() || state.draft.title;
+    const report = { ...state.draft, title };
+    await deps.store.saveReport(report);
+    return { saved: true, draft: report } as Partial<S>;
+  };
+}

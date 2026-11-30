@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig, MissingSettingError, requireSetting } from "@/lib/config";
+import { loadConfig, MissingSettingError, prepareTracing, requireSetting } from "@/lib/config";
 
 describe("loadConfig", () => {
   it("fills in defaults when only the key is set", () => {
@@ -32,5 +32,24 @@ describe("requireSetting", () => {
     expect(() => requireSetting(config, "OPENROUTER_API_KEY")).toThrow(
       /OPENROUTER_API_KEY is not set.*language model/,
     );
+  });
+});
+
+describe("prepareTracing", () => {
+  it("turns tracing on only with both the switch and a key", () => {
+    const env: Record<string, string | undefined> = {};
+    expect(prepareTracing(loadConfig({ LANGSMITH_TRACING: "true", LANGSMITH_API_KEY: "lsv2_test" }), env)).toBe(true);
+    expect(env).toMatchObject({ LANGSMITH_TRACING: "true", LANGSMITH_PROJECT: "markavi-next" });
+  });
+
+  it("switches tracing off when the key is missing, instead of failing in the background", () => {
+    const env: Record<string, string | undefined> = { LANGSMITH_TRACING: "true" };
+    expect(prepareTracing(loadConfig({ LANGSMITH_TRACING: "true" }), env)).toBe(false);
+    expect(env.LANGSMITH_TRACING).toBe("false");
+  });
+
+  it("stays off when the switch is not set, even with a key", () => {
+    const env: Record<string, string | undefined> = {};
+    expect(prepareTracing(loadConfig({ LANGSMITH_API_KEY: "lsv2_test" }), env)).toBe(false);
   });
 });
