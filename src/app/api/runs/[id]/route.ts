@@ -1,11 +1,14 @@
 import { getApp } from "@/lib/server/app";
+import { requireOwnedRun, requireUser } from "@/lib/server/auth";
 import { errorResponse } from "@/lib/server/http";
 
 /** A run: its status, what it waits for, its progress in plain words, and its report. */
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const { runner } = getApp();
+    const user = await requireUser(request);
+    const { runner, db } = getApp();
+    await requireOwnedRun(await db(), id, user.id);
     const [view, progress] = await Promise.all([runner.view(id), runner.progress(id)]);
     return Response.json({ ...view, progress, working: runner.isActive(id) });
   } catch (error) {

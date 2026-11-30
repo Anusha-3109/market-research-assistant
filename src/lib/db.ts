@@ -71,6 +71,47 @@ const SCHEMA = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
+  // Accounts (Step 7). Passwords are stored only as scrypt hashes; sessions only as hashes of their token.
+  `CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users (id),
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id)`,
+  // Password reset links: only a hash of the token; used once, for 30 minutes.
+  `CREATE TABLE IF NOT EXISTS password_resets (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users (id),
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
+  )`,
+  // Reset requests, for the limits per email and per address (kept one day).
+  `CREATE TABLE IF NOT EXISTS reset_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    ip TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS reset_requests_time ON reset_requests (created_at)`,
+  `CREATE TABLE IF NOT EXISTS sign_in_attempts (
+    key TEXT PRIMARY KEY,
+    failures INTEGER NOT NULL,
+    locked_until TEXT,
+    updated_at TEXT NOT NULL
+  )`,
+];
+
+/** Changes to tables that already exist in older databases. Each runs once; a column that exists is skipped. */
+const MIGRATIONS: { table: string; column: string; sql: string }[] = [
+  { table: "runs", column: "user_id", sql: `ALTER TABLE runs ADD COLUMN user_id TEXT` },
 ];
 
 export async function openDatabase(url: string, authToken?: string): Promise<Client> {
@@ -81,6 +122,11 @@ export async function openDatabase(url: string, authToken?: string): Promise<Cli
   for (const statement of SCHEMA) {
     await client.execute(statement);
   }
+  for (const m of MIGRATIONS) {
+    const { rows } = await client.execute(`PRAGMA table_info(${m.table})`);
+    if (!rows.some((r) => r.name === m.column)) await client.execute(m.sql);
+  }
+  await client.execute(`CREATE INDEX IF NOT EXISTS runs_user ON runs (user_id, created_at)`);
   return client;
 }
 

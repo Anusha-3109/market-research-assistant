@@ -1,5 +1,7 @@
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { QuestionError } from "@/lib/agent/ask";
+import { AuthError } from "@/lib/auth/accounts";
 import { LimitReachedError } from "@/lib/agent/budget";
 import { RunNotFoundError, RunStateError } from "@/lib/agent/runner";
 import { InputError } from "@/lib/agent/validate-input";
@@ -7,6 +9,9 @@ import { describeError } from "@/lib/usage/recorder";
 
 /** Turns an error into an HTTP answer with a message a person can act on. Never returns a stack or a key. */
 export function errorResponse(error: unknown): Response {
+  // Next's own signals (e.g. "render this at request time, not at build") are not errors: let them through.
+  unstable_rethrow(error);
+  if (error instanceof AuthError) return Response.json({ error: error.message, ...(error.problems.length ? { problems: error.problems } : {}) }, { status: error.status });
   if (error instanceof InputError) return Response.json({ error: "Please check your input.", problems: error.problems }, { status: 400 });
   if (error instanceof QuestionError) return Response.json({ error: error.message }, { status: 400 });
   if (error instanceof z.ZodError) return Response.json({ error: "The request was not understood.", problems: error.issues.map((i) => i.message) }, { status: 400 });
@@ -52,3 +57,11 @@ export const decisionSchema = z.union([
 ]);
 
 export const askSchema = z.object({ question: z.string() });
+
+const field = z.string().max(300);
+export const signUpSchema = z.object({ email: field, password: field, inviteCode: field.optional() }).strict();
+export const signInSchema = z.object({ email: field, password: field }).strict();
+export const changePasswordSchema = z.object({ currentPassword: field, newPassword: field }).strict();
+export const forgotPasswordSchema = z.object({ email: field }).strict();
+export const resetPasswordSchema = z.object({ token: field, password: field }).strict();
+export const deleteAccountSchema = z.object({ password: field, confirm: z.literal("DELETE") }).strict();

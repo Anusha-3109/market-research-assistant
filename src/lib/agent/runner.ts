@@ -155,11 +155,11 @@ export class ResearchRunner {
    * Starts a run and returns at once; the run works in the background until it
    * pauses for the user. The page follows it with view() and progress().
    */
-  async startInBackground(mode: ReportMode, input: MarketInput | DeepDiveInput): Promise<{ runId: string; warnings: string[] }> {
+  async startInBackground(mode: ReportMode, input: MarketInput | DeepDiveInput, userId: string | null = null): Promise<{ runId: string; warnings: string[] }> {
     const checked = mode === "market" ? checkMarketInput(input as MarketInput) : checkDeepDiveInput(input as DeepDiveInput);
     const runId = `run-${randomUUID()}`;
     const { store } = await this.parts(runId);
-    await store.createRun(runId, mode, checked.value as Record<string, string>);
+    await store.createRun(runId, mode, checked.value as Record<string, string>, userId);
     this.inBackground(runId, () => this.advance(runId, mode, { runId, input: checked.value }));
     return { runId, warnings: checked.warnings };
   }
@@ -194,13 +194,14 @@ export class ResearchRunner {
     }
   }
 
-  /** All runs, newest first, with their report titles. */
-  async list(): Promise<RunSummary[]> {
+  /** One account's runs, newest first, with their report titles. */
+  async list(userId: string): Promise<RunSummary[]> {
     const db = this.options.db ?? (await getDatabase());
-    const { rows } = await db.execute(
-      `SELECT r.id, r.mode, r.input_json, r.status, r.created_at, json_extract(p.report_json, '$.title') AS title
-       FROM runs r LEFT JOIN reports p ON p.run_id = r.id ORDER BY r.created_at DESC LIMIT 100`,
-    );
+    const { rows } = await db.execute({
+      sql: `SELECT r.id, r.mode, r.input_json, r.status, r.created_at, json_extract(p.report_json, '$.title') AS title
+            FROM runs r LEFT JOIN reports p ON p.run_id = r.id WHERE r.user_id = ? ORDER BY r.created_at DESC LIMIT 100`,
+      args: [userId],
+    });
     return rows.map((row) => {
       const input = JSON.parse(String(row.input_json)) as Record<string, string>;
       return {

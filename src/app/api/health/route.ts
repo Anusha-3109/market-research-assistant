@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
 import { getConfig, MissingSettingError } from "@/lib/config";
 import { getDatabase } from "@/lib/db";
+import { requireUser } from "@/lib/server/auth";
+import { errorResponse } from "@/lib/server/http";
 import { createChatModel } from "@/lib/llm";
 import { getModelPrice, usageFromMessage } from "@/lib/usage/cost";
 import { describeError, UsageRecorder } from "@/lib/usage/recorder";
@@ -10,7 +12,13 @@ import { describeError, UsageRecorder } from "@/lib/usage/recorder";
  * Checks the whole chain with one short model call: settings, OpenRouter,
  * the database and the usage record. Returns the reply and its usage row.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  // It spends a little money, so only a signed-in account may call it.
+  try {
+    await requireUser(request);
+  } catch (error) {
+    return errorResponse(error);
+  }
   // Always run at request time: never prerender a model call (or a
   // "key missing" answer) into the build.
   await connection();

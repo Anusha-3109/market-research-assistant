@@ -2,10 +2,11 @@
 
 import { ArrowRight, Building2, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { limitNotice, type LimitNotice } from "@/lib/auth/limits";
 import { api, ApiError } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +43,15 @@ export function StartForm() {
   const [values, setValues] = useState<Record<string, string>>({});
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [limit, setLimit] = useState<LimitNotice | null>(null);
   const config = MODES[mode];
+
+  useEffect(() => {
+    api.account().then(
+      (info) => setLimit(limitNotice(info.today, info.limits, new Date())),
+      () => undefined, // no notice if the account cannot be read; the server still checks the limit
+    );
+  }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -56,7 +65,14 @@ export function StartForm() {
       const { runId, warnings } = await api.start(request);
       router.push(`/runs/${runId}${warnings.length ? `?warning=${encodeURIComponent(warnings[0])}` : ""}`);
     } catch (error) {
-      setProblems(error instanceof ApiError && error.problems.length ? error.problems : [(error as Error).message]);
+      if (error instanceof ApiError && error.status === 429) {
+        const account = await api.account().catch(() => null);
+        const notice = account && limitNotice(account.today, account.limits, new Date());
+        if (notice) setLimit(notice);
+        else setProblems([error.message]);
+      } else {
+        setProblems(error instanceof ApiError && error.problems.length ? error.problems : [(error as Error).message]);
+      }
       setBusy(false);
     }
   }
@@ -107,6 +123,12 @@ export function StartForm() {
             </div>
           ))}
         </div>
+        {limit && (
+          <div role="status" className="mt-3 rounded-lg border bg-muted/60 px-3 py-2.5 text-sm">
+            <p className="font-medium">{limit.title}</p>
+            <p className="mt-0.5 text-muted-foreground">{limit.detail}</p>
+          </div>
+        )}
         {problems.length > 0 && (
           <ul role="alert" className="mt-3 space-y-1 text-sm text-destructive">
             {problems.map((p) => (
@@ -116,7 +138,7 @@ export function StartForm() {
         )}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">{config.note}</span>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy || limit !== null}>
             {busy ? "Starting…" : config.button}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Button>

@@ -38,11 +38,12 @@ export class ReportStore {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async createRun(id: string, mode: ReportMode, input: Record<string, string>): Promise<Run> {
+  /** userId: the account the run belongs to (none for runs made by scripts and tests). */
+  async createRun(id: string, mode: ReportMode, input: Record<string, string>, userId: string | null = null): Promise<Run> {
     const at = this.now().toISOString();
     await this.db.execute({
-      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at) VALUES (?, ?, ?, 'running', ?, ?)`,
-      args: [id, mode, JSON.stringify(input), at, at],
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES (?, ?, ?, 'running', ?, ?, ?)`,
+      args: [id, mode, JSON.stringify(input), at, at, userId],
     });
     return { id, mode, input, status: "running", createdAt: at, updatedAt: at };
   }

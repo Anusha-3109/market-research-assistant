@@ -23,8 +23,21 @@ async function call<T>(url: string, init?: { method?: string; body?: unknown }):
     cache: "no-store",
   });
   const data = (await response.json().catch(() => ({}))) as { error?: string; problems?: string[] };
+  if (response.status === 401 && !url.startsWith("/api/auth/") && typeof window !== "undefined" && window.location.pathname !== "/sign-in") {
+    // The session ended (signed out elsewhere, or expired): sign in again and come back here.
+    // A full page load on purpose: this helper has no router, and nothing of the old session should stay in memory.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+  }
   if (!response.ok) throw new ApiError(data.error ?? "Something went wrong.", response.status, data.problems ?? []);
   return data as T;
+}
+
+export interface AccountInfo {
+  user: { id: string; email: string; createdAt: string };
+  sessions: number;
+  today: { runs: number; costUsd: number };
+  limits: { runs: number; costUsd: number };
 }
 
 export type RunState = RunView & { progress: Progress; working: boolean };
@@ -40,5 +53,14 @@ export const api = {
   resume: (id: string, decision: unknown) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/resume`, { method: "POST", body: decision }),
   stop: (id: string) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/stop`, { method: "POST", body: {} }),
   answers: (id: string) => call<{ answers: AskAnswer[] }>(`/api/runs/${encodeURIComponent(id)}/ask`).then((r) => r.answers),
+  signIn: (email: string, password: string) => call<{ user: AccountInfo["user"] }>("/api/auth/sign-in", { method: "POST", body: { email, password } }),
+  signUp: (email: string, password: string, inviteCode: string) =>
+    call<{ user: AccountInfo["user"] }>("/api/auth/sign-up", { method: "POST", body: { email, password, inviteCode } }),
+  signOut: (everywhere = false) => call<{ ok: true }>("/api/auth/sign-out", { method: "POST", body: everywhere ? { everywhere } : {} }),
+  forgotPassword: (email: string) => call<{ message: string }>("/api/auth/forgot-password", { method: "POST", body: { email } }),
+  resetPassword: (token: string, password: string) => call<{ user: AccountInfo["user"] }>("/api/auth/reset-password", { method: "POST", body: { token, password } }),
+  account: () => call<AccountInfo>("/api/account"),
+  changePassword: (currentPassword: string, newPassword: string) => call<{ ok: true }>("/api/account", { method: "PATCH", body: { currentPassword, newPassword } }),
+  deleteAccount: (password: string, confirm: string) => call<{ ok: true }>("/api/account", { method: "DELETE", body: { password, confirm } }),
   ask: (id: string, question: string) => call<AskAnswer>(`/api/runs/${encodeURIComponent(id)}/ask`, { method: "POST", body: { question } }),
 };

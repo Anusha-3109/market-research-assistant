@@ -6,9 +6,11 @@ import { BudgetedSources } from "@/lib/agent/common";
 import type { MarketReviewRequest } from "@/lib/agent/market";
 import { ResearchRunner } from "@/lib/agent/runner";
 import { FakeSources, ScriptedModel, type FakeData, type Script } from "@/lib/agent/test-fakes";
+import { Accounts } from "@/lib/auth/accounts";
+import { LogMailer } from "@/lib/auth/email";
 import { openDatabase } from "@/lib/db";
 import type { MarketReport } from "@/lib/report/schema";
-import { setAppForTests } from "@/lib/server/app";
+import { setAppForTests, type AppSettings } from "@/lib/server/app";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
 import { POST as resume } from "./[id]/resume/route";
 import { GET as getRun } from "./[id]/route";
@@ -53,11 +55,17 @@ const script: Script = {
 };
 
 let db: Client;
+let token: string;
+let settings: AppSettings;
 let gate: { wait: Promise<void>; open: () => void } | null = null;
 
 beforeEach(async () => {
   db = await openDatabase(":memory:");
   gate = null;
+  settings = { dailyRuns: 10, dailyCostUsd: 1, appUrl: "http://localhost:3000" };
+  const accounts = new Accounts(db);
+  const owner = await accounts.signUp("owner@example.com", "correct horse battery", undefined);
+  token = (await accounts.createSession(owner.id)).token;
   const models = new Map<string, ScriptedModel>();
   setAppForTests({
     runner: new ResearchRunner({
@@ -75,15 +83,19 @@ beforeEach(async () => {
     }),
     db: async () => db,
     askModel: async () => new ScriptedModel(script),
+    settings: () => settings,
+    mailer: () => new LogMailer(() => undefined),
   });
 });
 afterEach(() => setAppForTests(undefined));
 
-const post = (body: unknown) => new Request("http://local/api", { method: "POST", body: JSON.stringify(body) });
+const cookie = (t = token) => ({ cookie: `markavi_session=${t}` });
+const post = (body: unknown, t = token) => new Request("http://local/api", { method: "POST", body: JSON.stringify(body), headers: cookie(t) });
+const get = (t = token) => new Request("http://local/api", { headers: cookie(t) });
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
 async function runState(id: string) {
-  return (await (await getRun(new Request("http://local"), ctx(id))).json()) as {
+  return (await (await getRun(get(), ctx(id))).json()) as {
     status: string;
     pending: { kind: string } | null;
     report: MarketReport | null;
@@ -115,12 +127,12 @@ describe("POST /api/runs", () => {
     expect(response.status).toBe(400);
     const body = (await response.json()) as { problems: string[] };
     expect(body.problems).toEqual([expect.stringMatching(/looks like instructions/), expect.stringMatching(/Country is missing/)]);
-    expect((await (await listRuns()).json()).runs).toEqual([]);
+    expect((await (await listRuns(get())).json()).runs).toEqual([]);
   });
 
   it("refuses a request it does not understand", async () => {
     expect((await start(post({ mode: "something" }))).status).toBe(400);
-    expect((await start(new Request("http://local", { method: "POST", body: "{not json" }))).status).toBe(400);
+    expect((await start(new Request("http://local", { method: "POST", body: "{not json", headers: cookie() }))).status).toBe(400);
   });
 
   it("returns a warning for a country the checks do not know", async () => {
@@ -144,7 +156,7 @@ describe("a run in the web app", () => {
     expect((await resume(post({ save: true, title: "Meeting tools, Germany" }), ctx(id))).status).toBe(202);
     const done = await until(id, (s) => s.status === "done");
     expect(done.report?.title).toBe("Meeting tools, Germany");
-    const runs = (await (await listRuns()).json()).runs;
+    const runs = (await (await listRuns(get())).json()).runs;
     expect(runs[0]).toMatchObject({ runId: id, status: "done", title: "Meeting tools, Germany", saved: true });
   });
 
@@ -156,7 +168,7 @@ describe("a run in the web app", () => {
     await resume(post({ save: false }), ctx(id));
     await until(id, (s) => s.status === "stopped");
     expect((await resume(post({ action: "approve" }), ctx(id))).status).toBe(409);
-    expect((await getRun(new Request("http://local"), ctx("run-missing"))).status).toBe(404);
+    expect((await getRun(get(), ctx("run-missing"))).status).toBe(404);
     expect((await resume(post({ action: "approve", extra: 1 }), ctx(id))).status).toBe(400); // unknown fields refused
   });
 });
@@ -196,7 +208,7 @@ describe("Ask about this report", () => {
     const answer = (await response.json()) as { answer: string; citations: { n: number; url: string; official: boolean }[] };
     expect(answer.answer).toBe("Protokolla's team plan costs €49.99 a month [1].");
     expect(answer.citations[0]).toMatchObject({ n: 1, url: "https://protokolla.test/", official: true });
-    const history = (await (await getAnswers(new Request("http://local"), ctx(id))).json()).answers;
+    const history = (await (await getAnswers(get(), ctx(id))).json()).answers;
     expect(history).toHaveLength(1);
   });
 
@@ -239,7 +251,7 @@ describe("Ask about this report", () => {
 
 describe("a run whose saved progress is missing", () => {
   it("is shown as failed with a message, instead of waiting forever", async () => {
-    await db.execute(`INSERT INTO runs (id, mode, input_json, status, created_at, updated_at) VALUES ('run-lost', 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'waiting_review', '2026-11-30T10:00:00Z', '2026-11-30T10:00:00Z')`);
+    await db.execute(`INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES ('run-lost', 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'waiting_review', '2026-11-30T10:00:00Z', '2026-11-30T10:00:00Z', (SELECT id FROM users))`);
     const s = await runState("run-lost");
     expect(s.status).toBe("failed");
     expect(s.error).toMatch(/saved progress is missing/);
@@ -248,10 +260,75 @@ describe("a run whose saved progress is missing", () => {
 
 describe("after a restart", () => {
   it("shows a run nobody is working on as interrupted, with a message", async () => {
-    await db.execute(`INSERT INTO runs (id, mode, input_json, status, created_at, updated_at) VALUES ('run-old', 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'running', '2026-11-30T10:00:00Z', '2026-11-30T10:00:00Z')`);
+    await db.execute(`INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES ('run-old', 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'running', '2026-11-30T10:00:00Z', '2026-11-30T10:00:00Z', (SELECT id FROM users))`);
     const s = await runState("run-old");
     expect(s.status).toBe("failed");
     expect(s.error).toMatch(/restarted while this run was working/);
+  });
+});
+
+describe("accounts and runs", () => {
+  async function otherAccount() {
+    const accounts = new Accounts(db, { inviteCode: "join-markavi-2026" });
+    const other = await accounts.signUp("other@example.com", "a different passphrase", "join-markavi-2026");
+    return (await accounts.createSession(other.id)).token;
+  }
+
+  it("refuses every route without a session, or with an unknown one (401)", async () => {
+    const id = await startMarket();
+    for (const bad of ["", "made-up-token"]) {
+      expect((await listRuns(get(bad))).status).toBe(401);
+      expect((await start(post({ mode: "market", input: { product: "x", country: "Germany" } }, bad))).status).toBe(401);
+      expect((await getRun(get(bad), ctx(id))).status).toBe(401);
+      expect((await resume(post({ action: "approve" }, bad), ctx(id))).status).toBe(401);
+      expect((await stop(post({}, bad), ctx(id))).status).toBe(401);
+      expect((await ask(post({ question: "Prices?" }, bad), ctx(id))).status).toBe(401);
+      expect((await getAnswers(get(bad), ctx(id))).status).toBe(401);
+    }
+  });
+
+  it("answers 'not found' for another account's run, and lists only your own runs", async () => {
+    const id = await startMarket();
+    await until(id, (s) => s.status === "waiting_review");
+    const theirs = await otherAccount();
+    expect((await getRun(get(theirs), ctx(id))).status).toBe(404);
+    expect((await resume(post({ action: "approve" }, theirs), ctx(id))).status).toBe(404);
+    expect((await stop(post({}, theirs), ctx(id))).status).toBe(404);
+    expect((await ask(post({ question: "Prices?" }, theirs), ctx(id))).status).toBe(404);
+    expect((await getAnswers(get(theirs), ctx(id))).status).toBe(404);
+    expect((await (await listRuns(get(theirs))).json()).runs).toEqual([]);
+    expect((await (await listRuns(get())).json()).runs).toHaveLength(1);
+    expect((await runState(id)).status).toBe("waiting_review"); // their tries changed nothing
+  });
+
+  it("refuses a request from another website (403)", async () => {
+    const request = new Request("http://local/api", {
+      method: "POST",
+      body: JSON.stringify({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }),
+      headers: { ...cookie(), origin: "https://evil.test", host: "local" },
+    });
+    expect((await start(request)).status).toBe(403);
+    const same = new Request("http://local/api", { method: "POST", body: JSON.stringify({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }), headers: { ...cookie(), origin: "http://local", host: "local" } });
+    expect((await start(same)).status).toBe(202);
+  });
+
+  it("stops new runs at the daily run limit (429)", async () => {
+    settings = { dailyRuns: 1, dailyCostUsd: 1, appUrl: "http://localhost:3000" };
+    await startMarket();
+    const response = await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }));
+    expect(response.status).toBe(429);
+    expect(((await response.json()) as { error: string }).error).toMatch(/You've used today's 1 research runs\. The limit starts again at midnight UTC/);
+  });
+
+  it("stops new runs and questions at the daily cost limit (429)", async () => {
+    const id = await startMarket();
+    await until(id, (s) => s.status === "waiting_review");
+    await db.execute({
+      sql: `INSERT INTO usage_events (id, run_id, step, kind, provider, cost_usd, cost_source, latency_ms, status, created_at) VALUES ('u1', ?, 'x', 'model', 'openrouter', 1.5, 'reported', 1, 'ok', ?)`,
+      args: [id, new Date().toISOString()],
+    });
+    expect((await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }))).status).toBe(429);
+    expect((await ask(post({ question: "Prices?" }), ctx(id))).status).toBe(429);
   });
 });
 

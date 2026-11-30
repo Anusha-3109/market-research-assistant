@@ -1,11 +1,14 @@
 import type { Decision } from "@/lib/agent/runner";
 import { getApp } from "@/lib/server/app";
+import { requireOwnedRun, requireUserForChange } from "@/lib/server/auth";
 import { decisionSchema, errorResponse, readJson } from "@/lib/server/http";
 
 /** Continues a paused run with your decision (review or approval to save). 202; 409 if it is not paused. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
+    const user = await requireUserForChange(request);
+    await requireOwnedRun(await getApp().db(), id, user.id);
     const raw = decisionSchema.parse(await readJson(request));
     const { runner } = getApp();
     const view = await runner.view(id);

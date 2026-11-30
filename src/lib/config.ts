@@ -32,6 +32,16 @@ const configSchema = z.object({
     z.string().default("file:./data/markavi.db"),
   ),
   DATABASE_AUTH_TOKEN: optionalString,
+  /** Needed to create an account. Without it, only the first account can be created (yours). */
+  INVITE_CODE: optionalString,
+  DAILY_RUN_LIMIT: z.preprocess(emptyToUndefined, z.coerce.number().int().min(0).default(50)),
+  DAILY_COST_LIMIT_USD: z.preprocess(emptyToUndefined, z.coerce.number().min(0).default(1)),
+  /** Password reset emails through Brevo. Without both, the reset link is written to the server log. */
+  BREVO_API_KEY: optionalString,
+  /** The sender address, confirmed in Brevo (Senders, Domains & Dedicated IPs). */
+  EMAIL_FROM: z.preprocess(emptyToUndefined, z.string().email().optional()),
+  /** The app's own address, used in links in emails. Never taken from the request. */
+  APP_URL: z.preprocess(emptyToUndefined, z.string().url().default("http://localhost:3000")),
 });
 
 export type AppConfig = z.infer<typeof configSchema>;
@@ -41,6 +51,7 @@ const SETTING_PURPOSE: Partial<Record<keyof AppConfig, string>> = {
   OPENROUTER_API_KEY: "the language model (https://openrouter.ai/keys)",
   FIRECRAWL_API_KEY: "web search and page reading (https://firecrawl.dev)",
   TAVILY_API_KEY: "the backup for search and page reading (https://tavily.com)",
+  BREVO_API_KEY: "password reset emails (https://app.brevo.com, SMTP & API, API keys)",
   SEC_EDGAR_USER_AGENT:
     "SEC filings; SEC asks for an app name and a contact email, e.g. 'Markavi you@example.com'",
 };

@@ -5,6 +5,7 @@ import { OpenRouterCaller, type ModelCaller } from "@/lib/agent/model";
 import { ResearchRunner } from "@/lib/agent/runner";
 import { getConfig } from "@/lib/config";
 import { getDatabase } from "@/lib/db";
+import { BrevoMailer, LogMailer, type Mailer } from "@/lib/auth/email";
 import { UsageRecorder } from "@/lib/usage/recorder";
 
 /**
@@ -16,6 +17,18 @@ export interface AppServices {
   runner: ResearchRunner;
   db(): Promise<Client>;
   askModel(runId: string): Promise<ModelCaller>;
+  /** Account settings: the invite code and each account's daily limits. */
+  settings(): AppSettings;
+  /** Sends password reset emails (Brevo, or the server log without a key). */
+  mailer(): Mailer;
+}
+
+export interface AppSettings {
+  inviteCode?: string;
+  dailyRuns: number;
+  dailyCostUsd: number;
+  /** The app's own address, for links in emails. */
+  appUrl: string;
 }
 
 function realApp(): AppServices {
@@ -28,6 +41,14 @@ function realApp(): AppServices {
       // Questions have their own small budget, apart from the research run's.
       const budget = new RunBudget(db, askId, { ...DEFAULT_LIMITS, modelCalls: MAX_QUESTIONS_PER_REPORT, costUsd: 0.1 });
       return new OpenRouterCaller(askId, new UsageRecorder(db), budget, getConfig());
+    },
+    settings() {
+      const config = getConfig();
+      return { inviteCode: config.INVITE_CODE, dailyRuns: config.DAILY_RUN_LIMIT, dailyCostUsd: config.DAILY_COST_LIMIT_USD, appUrl: config.APP_URL };
+    },
+    mailer() {
+      const config = getConfig();
+      return config.BREVO_API_KEY && config.EMAIL_FROM ? new BrevoMailer({ apiKey: config.BREVO_API_KEY, from: config.EMAIL_FROM }) : new LogMailer();
     },
   };
 }

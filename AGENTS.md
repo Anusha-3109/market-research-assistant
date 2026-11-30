@@ -31,7 +31,10 @@ feature worked, never edit it.
    credits and cost are saved as each step ends, also when it fails.
 5. **Settings only through `src/lib/config.ts`.** Read keys with
    `requireSetting`, never `process.env` directly. Never log or return a key.
-6. **Ask before consequential actions.** Saving a report and the competitor
+6. **Every route checks the session and ownership.** A new API route calls
+   `requireUser` (or `requireUserForChange` when it changes something) and, for a
+   run, `requireOwnedRun`. Another account's run answers 404.
+7. **Ask before consequential actions.** Saving a report and the competitor
    review pause for the user (human in the loop).
 
 ## Commands
@@ -39,7 +42,7 @@ feature worked, never edit it.
 - `npm run dev` starts the app on http://localhost:3000
 - `npm test` runs the unit tests (Vitest)
 - `npm run lint` and `npm run typecheck` must pass before a step is done
-- `GET /api/health` makes one short model call and returns its usage row
+- `GET /api/health` (signed in) makes one short model call and returns its usage row
 
 ## Layout
 
@@ -52,7 +55,10 @@ feature worked, never edit it.
 - `src/lib/sources/`: search, news, page reading (Firecrawl, then Tavily, then free sources), SEC EDGAR, Wikipedia; backups, cache, usage (`SourceTools` in tools.ts is the one entry point)
 - `src/lib/agent/`: the two LangGraph workflows (market.ts, deep-dive.ts), shared parts (common.ts: final check, save approval; evidence.ts: IDs and quote checks; budget.ts: run limits; model.ts; prompts.ts) and the run controller (runner.ts), input and output checks (validate-input.ts, validate-output.ts)
 - `src/app/api/`: route handlers (`runs`: list and start; `runs/[id]`: view with progress; `resume`, `stop`, `ask`)
-- `src/lib/server/`: what the routes use (app.ts: one runner per server process, replaceable in tests; http.ts: request shapes and error answers)
+- `src/lib/server/`: what the routes use (app.ts: one runner per server process, replaceable in tests; http.ts: request shapes and error answers; auth.ts: session cookie, `requireUser`, `requireOwnedRun`, same-site check)
+- `src/lib/auth/`: accounts (accounts.ts: sign-up, sign-in limits, sessions, reset links, delete, daily limits; password.ts: scrypt; email.ts: Brevo, or the server log without a key; limits.ts: the daily limit notice, shared with the start screen)
+- `src/app/api/auth/`, `src/app/api/account/`: sign-up, sign-in, sign-out, forgot and reset password; account, change password, delete
+- `src/proxy.ts`: pages without a session cookie go to /sign-in (the API checks sessions itself)
 - `src/lib/agent/ask.ts`: Ask about a report (only its facts, checked answers); `progress.ts`: progress in plain words
 - `src/app/page.tsx`, `src/app/runs/[id]/`, `src/components/markavi/`: the screens (shadcn/ui; AI Elements for the Ask chat)
 - `scripts/check-demo.ts`: `npm run demo:check` shows the checker rejecting a broken report
@@ -60,6 +66,8 @@ feature worked, never edit it.
 - `scripts/check-tavily.ts`: `npm run check:tavily` shows Tavily credits left (spends none)
 - `scripts/check-tracing.ts`: `npm run check:tracing` sends one LangSmith test trace and reads it back
 - `scripts/injection-check.ts`: `npm run demo:injection` checks prompt injection with the real model (about $0.002)
+- `scripts/check-email.ts`: `npm run check:email` checks the Brevo key (add `-- you@example.com` to send one test email)
+- `scripts/reset-password.ts`: `npm run reset-password -- you@example.com` gives an account a new random password (owner only, on the server)
 - `scripts/research-demo.ts`: `npm run demo:research` runs both workflows for real (add `-- --auto` to approve every pause)
 
 ## How work is done

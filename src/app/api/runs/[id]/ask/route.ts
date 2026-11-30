@@ -1,12 +1,17 @@
 import { askReport, checkQuestion, listAnswers, MAX_QUESTIONS_PER_REPORT, QuestionError, saveAnswer } from "@/lib/agent/ask";
+import { checkDailyLimits } from "@/lib/auth/accounts";
 import { getApp } from "@/lib/server/app";
+import { accounts, requireOwnedRun, requireUser, requireUserForChange } from "@/lib/server/auth";
 import { askSchema, errorResponse, readJson } from "@/lib/server/http";
 
 /** The questions asked about this run's report so far. */
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    return Response.json({ answers: await listAnswers(await getApp().db(), id) });
+    const user = await requireUser(request);
+    const db = await getApp().db();
+    await requireOwnedRun(db, id, user.id);
+    return Response.json({ answers: await listAnswers(db, id) });
   } catch (error) {
     return errorResponse(error);
   }
@@ -16,8 +21,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
+    const user = await requireUserForChange(request);
+    await requireOwnedRun(await getApp().db(), id, user.id);
     const question = checkQuestion(askSchema.parse(await readJson(request)).question);
     const app = getApp();
+    const { dailyRuns, dailyCostUsd } = app.settings();
+    await checkDailyLimits(await accounts(), user.id, { runs: dailyRuns, costUsd: dailyCostUsd }, { runs: false });
     const view = await app.runner.view(id);
     if (!view.report) throw new QuestionError("This run has no report yet. Questions can be asked once the report is ready.");
     const db = await app.db();
