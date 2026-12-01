@@ -4,6 +4,7 @@ import { Check, Loader2, Square } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AskPanel } from "@/components/markavi/ask-panel";
+import { DownloadMenu } from "@/components/markavi/download-menu";
 import { ReportView, SourcesList } from "@/components/markavi/report-view";
 import { DeepDiveReviewCard, MarketReviewCard, SaveCard } from "@/components/markavi/review-cards";
 import { StatusBadge } from "@/components/markavi/status-badge";
@@ -95,6 +96,7 @@ export function RunView({ runId }: { runId: string }) {
             <Square className="size-3.5" aria-hidden="true" /> Stop
           </Button>
         )}
+        {state.saved && state.report && <DownloadMenu runId={runId} />}
       </header>
 
       {warning && <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">{warning}</p>}

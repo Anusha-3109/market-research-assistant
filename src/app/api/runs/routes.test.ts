@@ -12,6 +12,7 @@ import { openDatabase } from "@/lib/db";
 import type { MarketReport } from "@/lib/report/schema";
 import { setAppForTests, type AppSettings } from "@/lib/server/app";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
+import { GET as exportReport } from "./[id]/export/route";
 import { POST as resume } from "./[id]/resume/route";
 import { GET as getRun } from "./[id]/route";
 import { POST as stop } from "./[id]/stop/route";
@@ -311,6 +312,32 @@ describe("accounts and runs", () => {
     const same = new Request("http://local/api", { method: "POST", body: JSON.stringify({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }), headers: { ...cookie(), origin: "http://local", host: "local" } });
     expect((await start(same)).status).toBe(202);
   });
+
+  it("downloads a saved report as Markdown, PDF or slides, only your own and only once saved", async () => {
+    const id = await startMarket();
+    await until(id, (s) => s.status === "waiting_review");
+    const download = (format: string, t = token) => exportReport(new Request(`http://local/api?format=${format}`, { headers: cookie(t) }), ctx(id));
+    expect((await download("md")).status).toBe(409); // not saved yet
+
+    await resume(post({ action: "approve" }), ctx(id));
+    await until(id, (s) => s.pending?.kind === "save");
+    await resume(post({ save: true, title: "Meeting tools, Germany" }), ctx(id));
+    await until(id, (s) => s.status === "done");
+
+    const md = await download("md");
+    expect(md.status).toBe(200);
+    expect(md.headers.get("content-type")).toMatch(/^text\/markdown/);
+    expect(md.headers.get("content-disposition")).toMatch(/attachment; filename="\d{4}-\d{2}-\d{2}-meeting-tools-germany\.md"/);
+    expect(await md.text()).toContain("Protokolla");
+    const pdf = await download("pdf");
+    expect(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
+    const pptx = await download("pptx");
+    expect(pptx.headers.get("content-type")).toContain("presentationml");
+
+    expect((await download("docx")).status).toBe(400);
+    expect((await download("md", "made-up-token")).status).toBe(401);
+    expect((await download("md", await otherAccount())).status).toBe(404);
+  }, 30_000);
 
   it("stops new runs at the daily run limit (429)", async () => {
     settings = { dailyRuns: 1, dailyCostUsd: 1, appUrl: "http://localhost:3000" };

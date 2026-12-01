@@ -62,6 +62,7 @@ feature worked, never edit it.
 - `src/lib/agent/ask.ts`: Ask about a report (only its facts, checked answers); `progress.ts`: progress in plain words
 - `src/app/page.tsx`, `src/app/runs/[id]/`, `src/components/markavi/`: the screens (shadcn/ui; AI Elements for the Ask chat)
 - `src/app/evaluation/`, `src/components/markavi/evaluation-view.tsx`, `src/lib/eval/results-page.ts`: the Evaluation page (read-only, from the saved files in `eval/`; never runs an evaluation); `top-bar.tsx`: Research, Evaluation, account
+- `src/lib/export/`: downloads of a saved report (outline.ts: the report as sections and lines, shared by all three; markdown.ts; pdf.tsx with @react-pdf/renderer; slides.ts with pptxgenjs); `src/app/api/runs/[id]/export/`: the download route (`?format=md|pdf|pptx`); `download-menu.tsx`: the menu on a saved report
 - `scripts/check-demo.ts`: `npm run demo:check` shows the checker rejecting a broken report
 - `scripts/sources-demo.ts`: `npm run demo:sources` makes real requests (a few Firecrawl credits)
 - `scripts/check-tavily.ts`: `npm run check:tavily` shows Tavily credits left (spends none)

@@ -2,7 +2,7 @@
 
 **Market knowledge for founders who know how to build, with a source for every fact.**
 
-> Status: rebuild in progress (Next.js). Steps 1–8 of the build plan are done, plus an **Evaluation page** in the app.
+> Status: rebuild in progress (Next.js). Steps 1–9 of the build plan are done, plus an **Evaluation page** in the app.
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -119,6 +119,12 @@ minimum.
    rounds: the headline, each case, the judges next to a person's ratings, the three
    agent models and the three judges compared, and before and after. Read-only: it
    never runs an evaluation.
+8. **Download:** a saved report as Markdown, PDF or slides (.pptx, editable in
+   PowerPoint, Keynote or Google Slides). All three are made from the saved report in
+   code, without a model call, so they say exactly what the report page says: every fact
+   with its source number, the source list with links, analysis and estimates labelled,
+   unnamed customers unnamed. A deep-dive deck has a revenue chart with one-off items
+   shown apart. Text from web pages stays plain text in every format.
 
 Works in light and dark mode and at phone width.
 
@@ -365,7 +371,7 @@ and the text read stay in `data/eval/` (not committed); scores go to
 6. Web app: start screen, live progress, Stop, review and save cards, report with numbered sources, Ask about a report — **done**
 7. Accounts and sign-in: sessions, ownership of runs, sign-in limits, daily limits, delete account — **done**
 8. Evaluation set: five checked cases (incl. Cerence and SoundHound), scoring in code, a three-judge panel checked against a person, results — **done**
-9. Exports: Markdown, PDF, slides
+9. Exports: Markdown, PDF, slides — **done**
 10. Deployment
 11. Documentation: security, evaluation results, known limitations
 12. Final review against the Sprint 3 baseline
