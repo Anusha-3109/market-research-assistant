@@ -1,6 +1,6 @@
 import { Check, ChevronDown, X } from "lucide-react";
 import type { CaseRun } from "@/lib/eval/run";
-import { compareModels, compareRounds, type ChangeRow, type EvaluationPage, type JudgeStat, type Round } from "@/lib/eval/results-page";
+import { compareModels, compareRounds, costRange, type ChangeRow, type EvaluationPage, type JudgeStat, type Round } from "@/lib/eval/results-page";
 
 /** The Evaluation page: read-only, from the saved result files. Nothing here runs an evaluation. */
 
@@ -277,6 +277,7 @@ export function EvaluationView({ data }: { data: EvaluationPage | null }) {
   const recall = t.recall === null ? "–" : `${Math.round(t.recall * 100)}%`;
   const judges = final.runs.find((r) => r.scores.figures?.judges?.length)?.scores.figures?.judges ?? [];
   const changes = first ? compareRounds(first.totals, t) : [];
+  const range = costRange(data.models);
 
   return (
     <div className="space-y-5">
@@ -388,7 +389,9 @@ export function EvaluationView({ data }: { data: EvaluationPage | null }) {
           <li>Results vary from run to run, and the deep-dive finds few of SoundHound&apos;s partners and customers.</li>
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">
-          A full evaluation costs about $0.25 and runs from the terminal: <code className="rounded bg-muted px-1">npm run eval:live</code>. Average per run in this round: ${t.avgCostUsd.toFixed(3)}, {t.avgSeconds} s.
+          Model cost per run in this round ({short(final.model)}): ${t.avgCostUsd.toFixed(3)}, {t.avgSeconds} s.
+          {range && ` Across the models compared: $${range.low.cost.toFixed(3)} (${short(range.low.model)}) to $${range.high.cost.toFixed(3)} (${short(range.high.model)}).`}{" "}
+          A full evaluation runs from the terminal: <code className="rounded bg-muted px-1">npm run eval:live</code>.
         </p>
       </Section>
     </div>

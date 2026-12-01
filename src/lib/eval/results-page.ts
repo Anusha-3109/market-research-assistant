@@ -226,6 +226,14 @@ export function compareRounds(first: Totals, final: Totals): ChangeRow[] {
   ];
 }
 
+/** The cheapest and the dearest model per run, from the models compared; null with fewer than two. */
+export function costRange(models: Round[]): { low: { model: string; cost: number }; high: { model: string; cost: number } } | null {
+  if (models.length < 2) return null;
+  const by = [...models].sort((a, b) => a.totals.avgCostUsd - b.totals.avgCostUsd);
+  const pick = (r: Round) => ({ model: r.model, cost: r.totals.avgCostUsd });
+  return { low: pick(by[0]), high: pick(by[by.length - 1]) };
+}
+
 export interface ModelRow {
   label: string;
   /** One value per model, in the order of the models; null when the round has no value. */

@@ -2,7 +2,7 @@
 
 **Market knowledge for founders who know how to build, with a source for every fact.**
 
-> Status: rebuild in progress (Next.js). Steps 1–8 of the build plan are done.
+> Status: rebuild in progress (Next.js). Steps 1–8 of the build plan are done, plus an **Evaluation page** in the app.
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -115,6 +115,10 @@ minimum.
 6. **Ask:** follow-up questions answered only from the report's facts, with numbered
    sources; a question the report cannot answer gets "not covered". Nothing new is
    searched. Questions are kept with the report.
+7. **Evaluation** (top bar): how well Markavi does its job, from the saved evaluation
+   rounds: the headline, each case, the judges next to a person's ratings, the three
+   agent models and the three judges compared, and before and after. Read-only: it
+   never runs an evaluation.
 
 Works in light and dark mode and at phone width.
 
@@ -286,6 +290,41 @@ partly or not relevant. Checked against a person's ratings of 8 figures
 | Ask answered right | 75% | 83% |
 | Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s |
 
+**Three agent models compared** (the same five cases, one full round each, the same
+judges; [gpt-5.4-mini](eval/results/2026-12-01T13-48-34.md),
+[gpt-4o-mini](eval/results/2026-12-01T13-58-29.md)):
+
+| Measure | gpt-4.1-mini (used) | gpt-5.4-mini | gpt-4o-mini |
+|---|---|---|---|
+| Companies found | **40%** | 27% | 33% |
+| Ask answered right | **83%** | 77% | 74% |
+| Relationship labels right | 88% | **100%** | 88% |
+| Prices right | 0% | 50% | 67% |
+| Quotes found again / numbers in their quote | 100% / 99% | 100% / 98% | 100% / 97% |
+| Revenue right, wrong companies, guessed names, failed runs | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 |
+| Model cost / time per run | $0.053 / 127 s | $0.089 / 103 s | **$0.014** / 100 s |
+
+gpt-4.1-mini stays the agent model: it finds the most companies and answers Ask best.
+The evidence rules hold for all three (no wrong company, no guessed name, every quote
+found again), because code checks them, not the model. gpt-4o-mini is about 4×
+cheaper and a fair choice when cost matters most. Prices are checked on only a few
+prices per round and each model ran once, so small differences are not meaningful.
+The prompts were tuned on gpt-4.1-mini and used unchanged for the other two.
+
+**The three judges compared** (50 market figures across all saved rounds):
+
+| | Claude Sonnet 5.5 | Gemini 3.8 Flash | Mistral Large 4 |
+|---|---|---|---|
+| Agrees with the panel | 94% | 100% | 100% |
+| Agrees with the person (8 figures) | 7 of 8 | 8 of 8 | 8 of 8 |
+| Reads the product the same | 96% | 100% | 82% |
+| Reads the place the same | 92% | 100% | 100% |
+| Called "not relevant" | 5 | 2 | 2 |
+
+Sonnet is the strictest judge and Mistral reads the product differently most often;
+neither changes the panel's majority, which agrees with the person on 8 of 8. This is
+why a panel is used, not one judge.
+
 **What changed between rounds, and why.** Round 1 showed that the country check read
 only a site's English home page, so companies with a German or Dutch section
 (/de/, /nl/) were left out, and prices were read in USD. Markavi now reads the
@@ -310,7 +349,9 @@ wrong company, no guessed name, and every fact found again in its source.
 **Run it.** `npm run eval:live` runs every case (about $0.25 and 50–100 Firecrawl
 credits; `-- --case cerence` for one, `-- --repeat 3` to see variation);
 `npm run eval:rescore` scores a saved round again after a key changes;
-`npm run eval:latest -- <name>` puts the latest run of each case on one page. Reports
+`npm run eval:latest -- <name>` puts the latest run of each case on one page. To
+evaluate another agent model, set it for one run:
+`OPENROUTER_MODEL=openai/gpt-4o-mini npm run eval:live` (the judges stay the same). Reports
 and the text read stay in `data/eval/` (not committed); scores go to
 `eval/results/`. A user test script is in [eval/user-test.md](eval/user-test.md).
 

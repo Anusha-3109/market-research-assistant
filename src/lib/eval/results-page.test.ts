@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { compareModels, compareRounds, judgeStats, loadEvaluationPage, roundFiles } from "@/lib/eval/results-page";
+import { compareModels, compareRounds, costRange, judgeStats, loadEvaluationPage, roundFiles } from "@/lib/eval/results-page";
 import type { Totals } from "@/lib/eval/summary";
 
 const dirs: string[] = [];
@@ -134,6 +134,12 @@ describe("models side by side", () => {
     expect(by("Ask answered right").values).toEqual([83, null]);
     expect(by("Runs that failed")).toMatchObject({ shown: ["1 of 5", "0 of 5"], bars: false });
     expect(by("Model cost per run").shown).toEqual(["$0.053", "$0.100"]);
+  });
+
+  it("gives the cheapest and the dearest model per run, and nothing with one model", () => {
+    const round = (model: string, avgCostUsd: number) => ({ name: model, model, runs: [], totals: { avgCostUsd } as Totals });
+    expect(costRange([round("a", 0.053), round("b", 0.089), round("c", 0.014)])).toEqual({ low: { model: "c", cost: 0.014 }, high: { model: "b", cost: 0.089 } });
+    expect(costRange([round("a", 0.053)])).toBeNull();
   });
 });
 
