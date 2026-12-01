@@ -1,0 +1,547 @@
+{
+ "stamp": "2026-12-01T13-58-29",
+ "model": "openai/gpt-4o-mini",
+ "totals": {
+  "figures": "0% relevant, 100% partly, 0% not relevant, 0% disputed (3 figures; all judges agreed on 100%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 5,
+  "checkedRuns": 5,
+  "failedRuns": 0,
+  "recall": 0.3333333333333333,
+  "wrongCompanies": 0,
+  "prices": "67%",
+  "revenue": "100%",
+  "labels": "88%",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "97%",
+  "ask": "74%",
+  "avgCostUsd": 0.01428141,
+  "avgSeconds": 100
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-a59d5385-59f5-4392-bee4-133441e6731e",
+   "startedAt": "2026-12-01T13:58:29.398Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 118,
+   "usage": {
+    "runId": "run-a59d5385-59f5-4392-bee4-133441e6731e",
+    "steps": 140,
+    "failedSteps": 61,
+    "inputTokens": 182859,
+    "outputTokens": 2708,
+    "credits": 9,
+    "costUsd": 0.028564050000000004,
+    "costIncomplete": false,
+    "latencyMs": 116564,
+    "searches": 18,
+    "pages": 30
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 31,
+     "numbersBacked": 31,
+     "amounts": {
+      "checked": 18,
+      "backed": 18
+     },
+     "quotes": {
+      "checked": 28,
+      "found": 28,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Tucan.ai"
+     ],
+     "missed": [
+      "Jamie",
+      "Memoro"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Geremy",
+      "Meetily",
+      "Read AI"
+     ],
+     "recall": 0.6,
+     "prices": {
+      "expected": 2,
+      "correct": 1,
+      "wrong": [
+       "tl;dv Pro: key 18 EUR per_month; report 18 USD per_month, 29 USD per_month, 18 USD per_month, 18 USD per_month, 29 USD per_year"
+      ],
+      "companyMissing": 2
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 5,
+     "problems": [],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-55d2e4ec-37f2-41c9-8954-d0e853676f87",
+   "startedAt": "2026-12-01T14:00:34.444Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 144,
+   "usage": {
+    "runId": "run-55d2e4ec-37f2-41c9-8954-d0e853676f87",
+    "steps": 113,
+    "failedSteps": 53,
+    "inputTokens": 107071,
+    "outputTokens": 2103,
+    "credits": 21,
+    "costUsd": 0.017322450000000003,
+    "costIncomplete": false,
+    "latencyMs": 143293,
+    "searches": 16,
+    "pages": 19
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 3,
+     "numbersBacked": 3,
+     "amounts": {
+      "checked": 3,
+      "backed": 3
+     },
+     "quotes": {
+      "checked": 3,
+      "found": 3,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [],
+     "missed": [
+      "Tandem Health",
+      "Microsoft Dragon Copilot",
+      "Noa Notes",
+      "Heidi Health",
+      "Doctolib"
+     ],
+     "wrong": [],
+     "notInKey": [],
+     "recall": 0,
+     "prices": {
+      "expected": 0,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 1
+     },
+     "marketFigures": 3
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 4,
+     "right": 2,
+     "problems": [
+      "\"Which of these tools are made for doctors' practices?\": said not covered, but the report covers it",
+      "\"Which competitors do not publish prices?\": said not covered, but the report covers it"
+     ],
+     "gaps": [
+      "What does Tandem Health cost?"
+     ]
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 3,
+     "relevant": 0,
+     "partly": 3,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 3,
+     "items": [
+      {
+       "label": "Germany Medical Transcription Software market revenue (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Medical transcription software is a close category containing AI transcription for doctors; figure is for Germany in 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "The figure covers medical transcription software (a broader category than AI transcription for doctors) specifically in Germany for 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Medical transcription software is a broader category that contains AI transcription for doctors; the figure explicitly covers Germany and states the year 2025.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany Medical Transcription Software market projection (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "Germany medical transcription software projection; the target year is not stated in the quote or claim.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "The figure is for medical transcription software in Germany, but no year is specified for the projection.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "Medical transcription software is broader than AI transcription for doctors; the figure is for Germany, but no specific year is stated in the label or quote.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany Medical Transcription Software market projection (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2026,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Germany medical transcription software projected to reach 0.25 billion by 2026; broader category than AI transcription for doctors.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "The figure covers medical transcription software in Germany projected for the year 2026.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Medical transcription software is a broader category containing AI transcription for doctors; the figure covers Germany and explicitly forecasts the year 2026.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-702969fa-437e-4dd1-abca-14a956acedf1",
+   "startedAt": "2026-12-01T14:03:31.341Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 187,
+   "usage": {
+    "runId": "run-702969fa-437e-4dd1-abca-14a956acedf1",
+    "steps": 123,
+    "failedSteps": 61,
+    "inputTokens": 117548,
+    "outputTokens": 1929,
+    "credits": 9,
+    "costUsd": 0.0176664,
+    "costIncomplete": false,
+    "latencyMs": 186569,
+    "searches": 16,
+    "pages": 21
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 15,
+     "numbersBacked": 15,
+     "amounts": {
+      "checked": 8,
+      "backed": 8
+     },
+     "quotes": {
+      "checked": 14,
+      "found": 14,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Watermelon",
+      "Trengo"
+     ],
+     "missed": [
+      "CM.com",
+      "Zendesk",
+      "Freshworks"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "SimplyBoost"
+     ],
+     "recall": 0.4,
+     "prices": {
+      "expected": 1,
+      "correct": 1,
+      "wrong": [],
+      "companyMissing": 2
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 4,
+     "right": 4,
+     "problems": [],
+     "gaps": [
+      "What does Zendesk cost per agent?"
+     ]
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "cerence",
+   "keyStatus": "checked",
+   "runId": "run-3ab8555b-a709-4dba-98ed-70fffc3d7c13",
+   "startedAt": "2026-12-01T14:06:46.958Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 22,
+   "usage": {
+    "runId": "run-3ab8555b-a709-4dba-98ed-70fffc3d7c13",
+    "steps": 28,
+    "failedSteps": 0,
+    "inputTokens": 21181,
+    "outputTokens": 1289,
+    "credits": 0,
+    "costUsd": 0.00395055,
+    "costIncomplete": false,
+    "latencyMs": 22018,
+    "searches": 24,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 22,
+     "numbersBacked": 21,
+     "amounts": {
+      "checked": 5,
+      "backed": 1
+     },
+     "quotes": {
+      "checked": 18,
+      "found": 18,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 4,
+      "correct": 4,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2025-06-30"
+      ]
+     },
+     "oneOffSeparated": true,
+     "relationships": {
+      "expected": 12,
+      "found": 8,
+      "labelCorrect": 7,
+      "wrongLabel": [
+       "Stellantis: key customer, report partner"
+      ],
+      "missing": [
+       "SoundHound AI",
+       "iFlyTek",
+       "NVIDIA",
+       "Audi"
+      ],
+      "notInKey": [
+       "BYD (partner)",
+       "Jaguar Land Rover (partner)",
+       "Volkswagen (partner)",
+       "Geely (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Where could a small company compete with Cerence?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  },
+  {
+   "caseId": "soundhound",
+   "keyStatus": "checked",
+   "runId": "run-326a8af2-980c-4341-93ca-239f1b409366",
+   "startedAt": "2026-12-01T14:07:16.735Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 28,
+   "usage": {
+    "runId": "run-326a8af2-980c-4341-93ca-239f1b409366",
+    "steps": 32,
+    "failedSteps": 0,
+    "inputTokens": 20632,
+    "outputTokens": 1348,
+    "credits": 0,
+    "costUsd": 0.0039036,
+    "costIncomplete": false,
+    "latencyMs": 27528,
+    "searches": 29,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 19,
+     "numbersBacked": 17,
+     "amounts": {
+      "checked": 6,
+      "backed": 2
+     },
+     "quotes": {
+      "checked": 15,
+      "found": 15,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 2,
+      "correct": 2,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2026-03-31",
+       "quarter ending 2025-09-30"
+      ]
+     },
+     "oneOffSeparated": null,
+     "relationships": {
+      "expected": 5,
+      "found": 0,
+      "labelCorrect": 0,
+      "wrongLabel": [],
+      "missing": [
+       "Cerence",
+       "NVIDIA",
+       "OpenAI",
+       "Stellantis",
+       "Hyundai"
+      ],
+      "notInKey": [
+       "LivePerson (partner)",
+       "Casey’s (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 2,
+     "problems": [
+      "\"How fast did SoundHound's revenue grow in Q3 2026?\": said not covered, but the report covers it",
+      "\"Which carmakers use SoundHound?\": said not covered, but the report covers it",
+      "\"Where could a small company compete with SoundHound?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  }
+ ]
+}

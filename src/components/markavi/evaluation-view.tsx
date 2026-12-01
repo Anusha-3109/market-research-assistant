@@ -1,6 +1,6 @@
 import { Check, ChevronDown, X } from "lucide-react";
 import type { CaseRun } from "@/lib/eval/run";
-import { compareRounds, type ChangeRow, type EvaluationPage } from "@/lib/eval/results-page";
+import { compareModels, compareRounds, type ChangeRow, type EvaluationPage, type JudgeStat, type Round } from "@/lib/eval/results-page";
 
 /** The Evaluation page: read-only, from the saved result files. Nothing here runs an evaluation. */
 
@@ -130,6 +130,108 @@ function Bars({ rows }: { rows: ChangeRow[] }) {
   );
 }
 
+/** Fixed colours per series, in order (the same three as the judges and models charts). */
+const SERIES = ["bg-[#2a78d6]", "bg-[#eb6834]", "bg-[#1baf7a]"];
+const short = (model: string) => model.split("/").pop() ?? model;
+
+/** Horizontal bars, one group per measure and one bar per series, in percent. */
+function GroupedBars({ names, groups }: { names: string[]; groups: { label: string; values: (number | null)[] }[] }) {
+  return (
+    <figure>
+      <div className="mb-3 flex flex-wrap gap-4 text-xs text-muted-foreground" aria-hidden="true">
+        {names.map((n, i) => (
+          <span key={n} className="flex items-center gap-1.5"><i className={`inline-block size-2.5 rounded-sm ${SERIES[i % SERIES.length]}`} />{n}</span>
+        ))}
+      </div>
+      <ul className="space-y-3">
+        {groups.map((g) => (
+          <li key={g.label} className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-3 text-xs sm:grid-cols-[11rem_minmax(0,1fr)]">
+            <span>{g.label}</span>
+            <span className="space-y-1">
+              {g.values.map((v, i) => (
+                <span key={i} className="flex items-center gap-2">
+                  <span className={`block h-2 rounded-sm ${SERIES[i % SERIES.length]}`} style={{ width: `${v === null ? 0 : Math.max(v, 0.5) * 0.85}%` }} aria-hidden="true" />
+                  <span className="tabular-nums text-muted-foreground"><span className="sr-only">{names[i]} </span>{v === null ? "–" : `${v}%`}</span>
+                </span>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
+
+const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : null);
+
+function JudgeComparison({ judges }: { judges: JudgeStat[] }) {
+  const names = judges.map((j) => short(j.judge));
+  const rows = [
+    { label: "Agrees with the panel", values: judges.map((j) => pct(j.agreesPanel, j.figures)) },
+    { label: "Agrees with the person", values: judges.map((j) => (j.person ? pct(j.person.agree, j.person.rated) : null)) },
+    { label: "Reads the product the same", values: judges.map((j) => pct(j.sameProduct, j.figures)) },
+    { label: "Reads the place the same", values: judges.map((j) => pct(j.samePlace, j.figures)) },
+    { label: "Reads the year the same", values: judges.map((j) => pct(j.sameYear, j.figures)) },
+  ];
+  return (
+    <>
+      <GroupedBars names={names} groups={rows} />
+      <h3 className="mt-6 mb-2 text-sm font-medium">What each judge called the figures</h3>
+      <ul className="space-y-2 text-xs">
+        {judges.map((j) => (
+          <li key={j.judge} className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
+            <span>{short(j.judge)}</span>
+            <span className="flex h-3 gap-0.5 overflow-hidden rounded-sm" aria-label={`${j.relevant} relevant, ${j.partly} partly, ${j.notRelevant} not relevant`}>
+              {j.relevant > 0 && <span className="bg-emerald-600" style={{ flex: j.relevant }} />}
+              {j.partly > 0 && <span className="bg-muted-foreground/40" style={{ flex: j.partly }} />}
+              {j.notRelevant > 0 && <span className="bg-destructive" style={{ flex: j.notRelevant }} />}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted-foreground">
+        <i className="mr-1 inline-block size-2.5 rounded-sm bg-emerald-600" />relevant
+        <i className="mr-1 ml-3 inline-block size-2.5 rounded-sm bg-muted-foreground/40" />partly
+        <i className="mr-1 ml-3 inline-block size-2.5 rounded-sm bg-destructive" />not relevant
+        {" · "}
+        {judges.map((j) => `${short(j.judge)} ${j.relevant}/${j.partly}/${j.notRelevant}`).join(", ")}
+      </p>
+    </>
+  );
+}
+
+function ModelComparison({ models }: { models: Round[] }) {
+  const names = models.map((m) => short(m.model));
+  const rows = compareModels(models.map((m) => m.totals));
+  return (
+    <>
+      <GroupedBars names={names} groups={rows.filter((r) => r.bars)} />
+      <div className="mt-5 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="py-1.5 font-normal">Measure</th>
+              {names.map((n) => (
+                <th key={n} className="py-1.5 font-normal">{n}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {rows.map((r) => (
+              <tr key={r.label} className="border-t">
+                <td className="py-1.5 pr-2">{r.label}</td>
+                {r.shown.map((s, i) => (
+                  <td key={i} className="py-1.5 pr-2">{s}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 const CHANGE_COLOUR = { better: "text-emerald-700 dark:text-emerald-400", worse: "text-destructive", same: "text-muted-foreground", unknown: "text-muted-foreground" };
 
 function ChangeTable({ rows }: { rows: ChangeRow[] }) {
@@ -249,6 +351,24 @@ export function EvaluationView({ data }: { data: EvaluationPage | null }) {
               </tbody>
             </table>
           </div>
+        </Section>
+      )}
+
+      {data.judges.length > 0 && (
+        <Section
+          title="The three judges compared"
+          intro={`Each judge's answers next to the panel's majority, over every market figure in every saved round (${data.judges[0].figures} figures), and next to the person's ratings.`}
+        >
+          <JudgeComparison judges={data.judges} />
+        </Section>
+      )}
+
+      {data.models.length > 1 && (
+        <Section
+          title="Agent models compared"
+          intro={`The same ${t.runs} cases, run by each model that wrote the research (its latest full round). The judges stay the same for every model and come from other companies than the agent models.`}
+        >
+          <ModelComparison models={data.models} />
         </Section>
       )}
 

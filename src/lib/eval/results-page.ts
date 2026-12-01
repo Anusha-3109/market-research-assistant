@@ -42,9 +42,30 @@ export interface RatingRow {
   agree: boolean;
 }
 
+export interface JudgeStat {
+  judge: string;
+  /** Figures this judge answered on. */
+  figures: number;
+  /** Same relevance as the panel's majority. */
+  agreesPanel: number;
+  /** Read the product, the place and the year the same way as the panel's majority. */
+  sameProduct: number;
+  samePlace: number;
+  sameYear: number;
+  relevant: number;
+  partly: number;
+  notRelevant: number;
+  /** Against the person's ratings, in the rated round; null when there are none. */
+  person: { agree: number; rated: number } | null;
+}
+
 export interface EvaluationPage {
   final: Round;
   first: Round | null;
+  /** The latest full round of each agent model, the final round's model first. */
+  models: Round[];
+  /** Each judge, over every figure in every saved round. */
+  judges: JudgeStat[];
   titles: Record<string, string>;
   ratings: { round: string; rows: RatingRow[]; agree: number } | null;
 }
@@ -90,13 +111,57 @@ export function compareRatings(ratings: z.infer<typeof ratingsSchema>, round: Ro
   return { round: ratings.round, rows, agree: rows.filter((r) => r.agree).length };
 }
 
+/** Each judge's answers next to the panel's majority, over all rounds; and next to the person's ratings in the rated round. */
+export function judgeStats(rounds: Round[], ratings: z.infer<typeof ratingsSchema> | null): JudgeStat[] {
+  const stats = new Map<string, JudgeStat>();
+  const stat = (judge: string) => {
+    let s = stats.get(judge);
+    if (!s) {
+      s = { judge, figures: 0, agreesPanel: 0, sameProduct: 0, samePlace: 0, sameYear: 0, relevant: 0, partly: 0, notRelevant: 0, person: null };
+      stats.set(judge, s);
+    }
+    return s;
+  };
+  for (const round of rounds)
+    for (const run of round.runs)
+      for (const item of run.scores.figures?.items ?? [])
+        for (const a of item.answers ?? []) {
+          const s = stat(a.judge);
+          s.figures++;
+          if (a.relevance === item.relevance) s.agreesPanel++;
+          if (a.product === item.product) s.sameProduct++;
+          if (a.place === item.place) s.samePlace++;
+          if (a.year === item.year) s.sameYear++;
+          if (a.relevance === "relevant") s.relevant++;
+          else if (a.relevance === "partly") s.partly++;
+          else s.notRelevant++;
+        }
+  const rated = ratings ? rounds.find((r) => r.name === ratings.round) : undefined;
+  if (ratings && rated)
+    for (const r of ratings.ratings) {
+      const item = rated.runs.find((x) => x.caseId === r.case)?.scores.figures?.items.find((i) => key(i.label) === key(r.label));
+      for (const a of item?.answers ?? []) {
+        const s = stat(a.judge);
+        s.person ??= { agree: 0, rated: 0 };
+        s.person.rated++;
+        if (a.relevance === r.rating) s.person.agree++;
+      }
+    }
+  return [...stats.values()];
+}
+
 export function loadEvaluationPage(dir = EVAL_DIR): EvaluationPage | null {
   const files = roundFiles(path.join(dir, "results"));
   const rounds = files.map((f) => ({ file: f, round: readRound(f) })).filter((r): r is { file: string; round: Round } => r.round !== null);
   if (!rounds.length) return null;
   const final = rounds[rounds.length - 1].round;
-  // Round 1: the earliest round that ran as many cases as the final one (single-case test rounds do not count).
-  const first = rounds.slice(0, -1).find((r) => r.round.runs.length >= final.runs.length)?.round ?? null;
+  const full = (r: Round) => r.runs.length >= final.runs.length;
+  // Round 1: the earliest full round of the same model (single-case test rounds and other models do not count).
+  const first = rounds.slice(0, -1).find((r) => full(r.round) && r.round.model === final.model)?.round ?? null;
+  // Other models: the latest full round of each.
+  const latest = new Map<string, Round>();
+  for (const { round } of rounds.slice(0, -1)) if (full(round) && round.model !== final.model) latest.set(round.model, round);
+  const models = [final, ...latest.values()];
 
   const titles: Record<string, string> = {};
   try {
@@ -111,8 +176,12 @@ export function loadEvaluationPage(dir = EVAL_DIR): EvaluationPage | null {
   const parsedRatings = ratingsSchema.safeParse(readJson(path.join(dir, "human-ratings.json")));
   const rated = parsedRatings.success ? rounds.find((r) => r.round.name === parsedRatings.data.round)?.round ?? null : null;
   const ratings = parsedRatings.success ? compareRatings(parsedRatings.data, rated) : null;
+  const judges = judgeStats(
+    rounds.map((r) => r.round),
+    parsedRatings.success ? parsedRatings.data : null,
+  );
 
-  return { final, first, titles, ratings };
+  return { final, first, models, judges, titles, ratings };
 }
 
 export interface ChangeRow {
@@ -154,5 +223,38 @@ export function compareRounds(first: Totals, final: Totals): ChangeRow[] {
     changeRow("Runs that failed", first.failedRuns, final.failedRuns, (n) => `${n} of ${final.runs}`, false, false),
     changeRow("Model cost per run", first.avgCostUsd, final.avgCostUsd, (n) => `$${n.toFixed(3)}`, false, false),
     changeRow("Time per run", first.avgSeconds, final.avgSeconds, (n) => `${n} s`, false, false),
+  ];
+}
+
+export interface ModelRow {
+  label: string;
+  /** One value per model, in the order of the models; null when the round has no value. */
+  values: (number | null)[];
+  /** The values as text, for the table. */
+  shown: string[];
+  /** Set for measures in percent: drawn as bars. */
+  bars: boolean;
+}
+
+/** The agent models side by side: the percent measures (drawn as bars), then counts, cost and time. */
+export function compareModels(models: Totals[]): ModelRow[] {
+  const row = (label: string, get: (t: Totals) => number | null, show: (n: number, t: Totals) => string, bars: boolean): ModelRow => {
+    const values = models.map(get);
+    return { label, values, shown: values.map((v, i) => (v === null ? "–" : show(v, models[i]))), bars };
+  };
+  const pct = (n: number) => `${n}%`;
+  return [
+    row("Companies found", (t) => (t.recall === null ? null : Math.round(t.recall * 100)), pct, true),
+    row("Ask answered right", (t) => percent(t.ask), pct, true),
+    row("Quotes found again", (t) => percent(t.quotes), pct, true),
+    row("Numbers in their quote", (t) => percent(t.numbers), pct, true),
+    row("Revenue right", (t) => percent(t.revenue), pct, true),
+    row("Relationship labels right", (t) => percent(t.labels), pct, true),
+    row("Prices right", (t) => percent(t.prices), pct, true),
+    row("Wrong companies included", (t) => t.wrongCompanies, String, false),
+    row("Customer names guessed", (t) => t.guessedNames, String, false),
+    row("Runs that failed", (t) => t.failedRuns, (n, t) => `${n} of ${t.runs}`, false),
+    row("Model cost per run", (t) => t.avgCostUsd, (n) => `$${n.toFixed(3)}`, false),
+    row("Time per run", (t) => t.avgSeconds, (n) => `${n} s`, false),
   ];
 }

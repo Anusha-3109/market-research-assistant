@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { compareRounds, loadEvaluationPage, roundFiles } from "@/lib/eval/results-page";
+import { compareModels, compareRounds, judgeStats, loadEvaluationPage, roundFiles } from "@/lib/eval/results-page";
 import type { Totals } from "@/lib/eval/summary";
 
 const dirs: string[] = [];
@@ -89,6 +89,51 @@ describe("Evaluation page data", () => {
       "results/final-a.json": { name: "final-a", model: "m", runs: [run("x"), run("y")] },
     });
     expect(loadEvaluationPage(dir)?.first?.name).toBe("full");
+  });
+});
+
+describe("models and judges", () => {
+  const answer = (judge: string, relevance: string, product = "broader") => ({ judge, relevance, product, place: "the_country", year: 2025, reason: "" });
+  const figure = (label: string, relevance: string, answers: unknown[]) => ({ label, relevance, product: "broader", place: "the_country", year: 2025, answers });
+
+  it("compares the latest full round of each model, the final round's model first, and keeps round 1 to the same model", () => {
+    const dir = evalDir({
+      "results/2026-11-28.json": { stamp: "other-old", model: "b", runs: [run("x"), run("y")] },
+      "results/2026-11-29.json": { stamp: "other-new", model: "b", runs: [run("x"), run("y")] },
+      "results/2026-11-30.json": { stamp: "c-one-case", model: "c", runs: [run("x")] },
+      "results/2026-12-01.json": { stamp: "a-first", model: "a", runs: [run("x"), run("y")] },
+      "results/final-a.json": { name: "final-a", model: "a", runs: [run("x"), run("y")] },
+    });
+    const page = loadEvaluationPage(dir)!;
+    expect(page.models.map((m) => m.name)).toEqual(["final-a", "other-new"]);
+    expect(page.first?.name).toBe("a-first");
+  });
+
+  it("counts each judge's answers against the panel and against the person", () => {
+    const items = [
+      figure("X market", "partly", [answer("j1", "partly"), answer("j2", "not_relevant", "other")]),
+      figure("Y market", "partly", [answer("j1", "partly"), answer("j2", "partly")]),
+    ];
+    const stats = judgeStats(
+      [{ name: "r1", model: "m", runs: [run("x", items)] as never, totals: {} as Totals }],
+      { round: "r1", ratings: [{ case: "x", label: "X market", rating: "not_relevant" }] },
+    );
+    const j2 = stats.find((s) => s.judge === "j2")!;
+    expect(j2).toMatchObject({ figures: 2, agreesPanel: 1, sameProduct: 1, partly: 1, notRelevant: 1, person: { agree: 1, rated: 1 } });
+    expect(stats.find((s) => s.judge === "j1")).toMatchObject({ agreesPanel: 2, person: { agree: 0, rated: 1 } });
+    expect(judgeStats([], null)).toEqual([]);
+  });
+});
+
+describe("models side by side", () => {
+  it("gives one value per model, as bars for percents and as text with a dash when missing", () => {
+    const base: Totals = { figures: "–", runs: 5, checkedRuns: 5, failedRuns: 1, recall: 0.4, wrongCompanies: 0, prices: "0%", revenue: "100%", labels: "88%", guessedNames: 0, quotes: "100%", numbers: "99%", ask: "83%", avgCostUsd: 0.053, avgSeconds: 99 };
+    const rows = compareModels([base, { ...base, recall: null, ask: "–", failedRuns: 0, avgCostUsd: 0.1 }]);
+    const by = (l: string) => rows.find((r) => r.label === l)!;
+    expect(by("Companies found")).toMatchObject({ values: [40, null], shown: ["40%", "–"], bars: true });
+    expect(by("Ask answered right").values).toEqual([83, null]);
+    expect(by("Runs that failed")).toMatchObject({ shown: ["1 of 5", "0 of 5"], bars: false });
+    expect(by("Model cost per run").shown).toEqual(["$0.053", "$0.100"]);
   });
 });
 
