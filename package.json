@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "demo:check": "tsx --env-file-if-exists=.env.local scripts/check-demo.ts",
     "demo:sources": "tsx --env-file-if-exists=.env.local scripts/sources-demo.ts",
     "check:models": "tsx --env-file-if-exists=.env.local scripts/check-models.ts",
