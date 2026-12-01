@@ -15,6 +15,13 @@ describe("loadConfig", () => {
     expect(config.OPENROUTER_MODEL).toBe("openai/gpt-4.1-mini");
   });
 
+  it("trims a value pasted with a line break (as a secret store may hand it over)", () => {
+    const config = loadConfig({ OPENROUTER_API_KEY: "sk-test\r\n", DATABASE_AUTH_TOKEN: "eyJ.token\n", DATABASE_URL: " libsql://db.example.test \n" });
+    expect(config.OPENROUTER_API_KEY).toBe("sk-test");
+    expect(config.DATABASE_AUTH_TOKEN).toBe("eyJ.token");
+    expect(config.DATABASE_URL).toBe("libsql://db.example.test");
+  });
+
   it("rejects a base URL that is not a URL", () => {
     expect(() => loadConfig({ OPENROUTER_BASE_URL: "not a url" })).toThrow(/OPENROUTER_BASE_URL/);
   });

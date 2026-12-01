@@ -2,7 +2,9 @@
 
 **Market knowledge for founders who know how to build, with a source for every fact.**
 
-> Status: rebuild in progress (Next.js). Steps 1–9 of the build plan are done, plus an **Evaluation page** in the app.
+**Live:** <https://markavi-next-1037824678664.europe-west1.run.app> (sign-in; new accounts need an invite code).
+
+> Status: rebuild in progress (Next.js). Steps 1–10 of the build plan are done, plus an **Evaluation page** in the app.
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -82,6 +84,27 @@ npm test            # unit tests
 npm run lint
 npm run typecheck
 ```
+
+## Deployment
+
+Markavi runs on **Google Cloud Run** (`markavi-next`, `europe-west1`):
+<https://markavi-next-1037824678664.europe-west1.run.app>. It asks you to sign in
+first, and a new account needs an invite code, so a stranger with the link cannot
+spend the API credit; the daily run and cost limits apply as well.
+
+- **One copy, CPU always on.** A research run works in the background for a few
+  minutes after the page has its answer, so the CPU stays allocated while the
+  instance is up (`--no-cpu-throttling`), and at most one copy runs (the runs in
+  progress live in that one server process). It shuts down when unused.
+- **Data in Turso** (hosted libsql, Frankfurt): accounts, runs, reports and usage
+  survive restarts and deploys. Only a run's step-by-step progress is on the
+  instance's own disk; a run caught by a restart is shown as interrupted.
+- **Keys in Secret Manager,** never in the image; the app runs as its own service
+  account, which can read only its own secrets.
+- **The image** is built from the [Dockerfile](Dockerfile): Next's standalone server
+  on Node 24, not run as root.
+
+How it is set up and how to deploy a new version: [docs/deployment.md](docs/deployment.md).
 
 ## Usage and cost
 
@@ -372,7 +395,7 @@ and the text read stay in `data/eval/` (not committed); scores go to
 7. Accounts and sign-in: sessions, ownership of runs, sign-in limits, daily limits, delete account — **done**
 8. Evaluation set: five checked cases (incl. Cerence and SoundHound), scoring in code, a three-judge panel checked against a person, results — **done**
 9. Exports: Markdown, PDF, slides — **done**
-10. Deployment
+10. Deployment: Cloud Run, Turso, Secret Manager, tests on every push — **done**
 11. Documentation: security, evaluation results, known limitations
 12. Final review against the Sprint 3 baseline
 13. EU funding as a source (after the capstone): EU-funded projects from CORDIS

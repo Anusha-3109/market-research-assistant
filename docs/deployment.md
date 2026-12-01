@@ -1,0 +1,73 @@
+# Deployment
+
+Markavi (Next.js) runs on Google Cloud Run:
+<https://markavi-next-1037824678664.europe-west1.run.app>.
+
+## What runs where
+
+| Part | Setting |
+|---|---|
+| Service | Cloud Run `markavi-next` in `europe-west1`, project `markavi-research`: 1 CPU, 1 GiB, CPU always allocated while an instance is up (`--no-cpu-throttling`), at most 1 running copy, 0 when unused, open to the internet (the app has its own sign-in) |
+| Why one copy with CPU on | A research run works in the background after the page has its answer, and the runs in progress are held by one server process |
+| Database | Turso (hosted libsql) `markavi`, region `aws-eu-central-1` (Frankfurt), through `DATABASE_URL` and `DATABASE_AUTH_TOKEN`. Accounts, runs, reports, sources, questions and usage survive restarts and deploys |
+| Run progress | LangGraph checkpoints in `data/checkpoints.db` on the instance's own disk. A run caught by a restart is shown as interrupted, with a message |
+| Identity | The app runs as `markavi-next-app@markavi-research.iam.gserviceaccount.com`, which can read only its own secrets |
+| Image | `europe-west1-docker.pkg.dev/markavi-research/markavi/next:<tag>`, built from the [Dockerfile](../Dockerfile) |
+
+The Sprint 3 app (`markavi`, Python) is a separate service and is not changed.
+
+## Settings
+
+Secrets (Secret Manager, passed in as environment variables):
+`OPENROUTER_API_KEY`, `TAVILY_API_KEY`, `FIRECRAWL_API_KEY`, `LANGSMITH_API_KEY`,
+`BREVO_API_KEY`, `SEC_EDGAR_USER_AGENT`, `INVITE_CODE`, `DATABASE_AUTH_TOKEN`.
+
+Plain settings: `DATABASE_URL`, `APP_URL` (the live address, used in password-reset
+links), `OPENROUTER_MODEL`, `LANGSMITH_TRACING`, `LANGSMITH_PROJECT`
+(`markavi-next-live`, so visitors' runs are not mixed with local experiments),
+`LANGSMITH_ENDPOINT`, `EMAIL_FROM`, `DAILY_RUN_LIMIT`, `DAILY_COST_LIMIT_USD`.
+
+Every setting is trimmed when it is read, so a secret stored with a trailing line
+break (as `... | gcloud secrets create ... --data-file=-` does in PowerShell) still works.
+
+**Invite code** for a new account (the owner reads it, it is never written in the repository):
+
+```powershell
+gcloud secrets versions access latest --secret=INVITE_CODE --project markavi-research
+```
+
+## Deploying a new version
+
+Until the Next.js app is merged into `main`, deploy by hand from this folder:
+
+```powershell
+$IMAGE = "europe-west1-docker.pkg.dev/markavi-research/markavi/next:$(git rev-parse --short HEAD)"
+docker build -t $IMAGE .
+docker push $IMAGE
+gcloud run deploy markavi-next --image $IMAGE --region europe-west1 --project markavi-research --quiet
+```
+
+Only the image changes; the secrets, settings, CPU setting and the limit of one copy
+stay as they were set.
+
+After a merge into `main`, [.github/workflows/deploy.yml](../.github/workflows/deploy.yml)
+does this by itself once the tests pass. GitHub signs in to Google Cloud with
+Workload Identity Federation, which accepts only this repository's `main` branch;
+no key file is stored anywhere. [.github/workflows/tests.yml](../.github/workflows/tests.yml)
+runs lint, typecheck and the tests on every push to `main` and `nextjs-rebuild`.
+
+## Cost
+
+Instance-based billing: about $0.000018 per vCPU-second and $0.000002 per GiB-second
+(Cloud Run list prices), so about $0.07 per hour while the instance is up. The monthly
+free allowance (240,000 vCPU-seconds, about 66 hours) is shared with the Sprint 3
+service. Turso's free plan covers the database at this size. Model, search and page
+costs are recorded per step in the app (Usage and cost in the README).
+
+## Checked after deploying
+
+- The sign-in page loads; pages and the API without a session go to sign-in or answer 401.
+- The image was first run locally against a libsql server over HTTP (as Turso is
+  reached): sign-up, sign-in after an app restart (data kept), the Evaluation page,
+  a second sign-up refused without an invite code, SQLite progress file written as a
+  normal user.

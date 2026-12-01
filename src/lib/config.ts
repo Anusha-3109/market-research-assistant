@@ -5,8 +5,9 @@ import { z } from "zod";
  * Keys that a later step needs (Firecrawl, SEC) are optional now, and each
  * feature asks for its key with `requireSetting`, which gives a clear message.
  */
+/** Trims every setting (a key pasted into a secret store often ends with a line break); an empty one counts as unset. */
 const emptyToUndefined = (value: unknown) =>
-  typeof value === "string" && value.trim() === "" ? undefined : value;
+  typeof value === "string" ? (value.trim() === "" ? undefined : value.trim()) : value;
 
 const optionalString = z.preprocess(emptyToUndefined, z.string().optional());
 

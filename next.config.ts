@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // A self-contained server (.next/standalone) for the Docker image, with only the packages it uses.
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   // The Evaluation page reads the saved results on the server; ship them with the build.

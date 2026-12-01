@@ -1,0 +1,13 @@
+# Never in the image: keys, local data, build output and tools.
+.env*
+!.env.example
+data
+node_modules
+.next
+.git
+.github
+.claude
+*.tsbuildinfo
+npm-debug.log*
+Dockerfile
+.dockerignore
