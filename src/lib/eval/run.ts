@@ -1,0 +1,185 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { MemorySaver } from "@langchain/langgraph";
+import type { Client } from "@libsql/client";
+import { askReport, type AskAnswer } from "@/lib/agent/ask";
+import { DEFAULT_LIMITS, RunBudget } from "@/lib/agent/budget";
+import { BudgetedSources, type Sources } from "@/lib/agent/common";
+import { OpenRouterCaller } from "@/lib/agent/model";
+import { ResearchRunner, type Decision, type RunView } from "@/lib/agent/runner";
+import { getConfig } from "@/lib/config";
+import { getDatabase } from "@/lib/db";
+import { evalCaseSchema, type EvalCase } from "@/lib/eval/cases";
+import { JUDGE_MODELS, judgeFigures, type FigureJudgement } from "@/lib/eval/judge";
+import { scoreAnswers, scoreDeepDive, scoreIntegrity, scoreMarket, type AskScore, type DeepDiveScore, type Integrity, type MarketScore } from "@/lib/eval/score";
+import type { Report } from "@/lib/report/schema";
+import { createSourceTools } from "@/lib/sources";
+import type { FilingRef } from "@/lib/sources/sec";
+import { UsageRecorder } from "@/lib/usage/recorder";
+import type { RunTotals } from "@/lib/usage/types";
+
+/**
+ * Runs evaluation cases for real: the workflow with real sources and the real
+ * model, every pause approved (as a user who accepts everything would), then
+ * the case's questions asked, then the report scored against its key.
+ */
+
+export const CASES_DIR = path.join(process.cwd(), "eval", "cases");
+
+export function loadCases(dir = CASES_DIR): EvalCase[] {
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()
+    .map((f) => {
+      const parsed = evalCaseSchema.safeParse(JSON.parse(readFileSync(path.join(dir, f), "utf8")));
+      if (!parsed.success) throw new Error(`${f}: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+      return parsed.data;
+    });
+}
+
+/** Keeps the text of every page, filing and search result the run read, so quotes can be checked again afterwards. */
+export class RecordingSources implements Sources {
+  readonly texts = new Map<string, string>();
+
+  constructor(private readonly inner: Sources) {}
+
+  private keep(url: string, text: string) {
+    const before = this.texts.get(url);
+    this.texts.set(url, before ? `${before}\n${text}` : text);
+  }
+
+  async search(query: string, opts: { kind: "web" | "news"; limit?: number; country?: string }) {
+    const result = await this.inner.search(query, opts);
+    for (const r of result.value) this.keep(r.url, `${r.title}\n${r.snippet}`);
+    return result;
+  }
+  async readPage(url: string, opts?: { preferDirect?: boolean }) {
+    const result = await this.inner.readPage(url, opts);
+    const page = `${result.value.title}\n${result.value.text}`;
+    this.keep(url, page);
+    if (result.value.finalUrl !== url) this.keep(result.value.finalUrl, page);
+    return result;
+  }
+  async secDocument(url: string) {
+    const result = await this.inner.secDocument(url);
+    this.keep(url, `${result.value.title}\n${result.value.text}`);
+    return result;
+  }
+  secCompany(ticker: string) {
+    return this.inner.secCompany(ticker);
+  }
+  secFilings(cik: string, forms?: string[], limit?: number) {
+    return this.inner.secFilings(cik, forms, limit);
+  }
+  secPressReleases(filing: FilingRef) {
+    return this.inner.secPressReleases(filing);
+  }
+  secRevenue(cik: string) {
+    return this.inner.secRevenue(cik);
+  }
+}
+
+export interface CaseRun {
+  caseId: string;
+  keyStatus: EvalCase["keyStatus"];
+  runId: string;
+  startedAt: string;
+  status: RunView["status"];
+  error: string | null;
+  limitHit: string | null;
+  seconds: number;
+  usage: RunTotals & { searches: number; pages: number };
+  report: Report | null;
+  answers: AskAnswer[];
+  scores: {
+    integrity: Integrity | null;
+    market: MarketScore | null;
+    deepDive: DeepDiveScore | null;
+    ask: AskScore | null;
+    /** Market figures judged for relevance by a second model (market reports only). */
+    figures?: FigureJudgement | null;
+  };
+}
+
+/** Judges a market report's figures with the three-judge panel; each judge's cost is recorded under "judge:<runId>". */
+export async function judgeRun(report: Report | null): Promise<FigureJudgement | null> {
+  if (!report || report.mode !== "market") return null;
+  const db = await getDatabase();
+  const id = `judge:${report.runId}`;
+  const recorder = new UsageRecorder(db);
+  const budget = new RunBudget(db, id, { ...DEFAULT_LIMITS, modelCalls: 3 * JUDGE_MODELS.length, costUsd: 0.1 });
+  const judges = JUDGE_MODELS.map((name) => ({ name, model: new OpenRouterCaller(id, recorder, budget, { ...getConfig(), OPENROUTER_MODEL: name }) }));
+  return judgeFigures(report, judges);
+}
+
+/** Approves every pause, like a user who accepts all suggestions and saves. */
+function approveAll(view: RunView): Decision {
+  return view.pending?.kind === "save" ? { save: true } : { action: "approve" };
+}
+
+async function countCalls(db: Client, runId: string) {
+  const { rows } = await db.execute({
+    sql: `SELECT SUM(kind = 'search') AS searches, SUM(kind = 'page_read') AS pages FROM usage_events WHERE run_id = ? AND status = 'ok'`,
+    args: [runId],
+  });
+  return { searches: Number(rows[0]?.searches ?? 0), pages: Number(rows[0]?.pages ?? 0) };
+}
+
+/** Scores a finished report (also used again later, after a key is corrected). */
+export function scoreRun(c: EvalCase, report: Report | null, answers: AskAnswer[], texts: Map<string, string>): CaseRun["scores"] {
+  if (!report) return { integrity: null, market: null, deepDive: null, ask: null };
+  return {
+    integrity: scoreIntegrity(report, texts),
+    market: c.mode === "market" && report.mode === "market" ? scoreMarket(report, c.key) : null,
+    deepDive: c.mode === "deep_dive" && report.mode === "deep_dive" ? scoreDeepDive(report, c.key) : null,
+    ask: c.questions.length ? scoreAnswers(c.questions, answers, report) : null,
+  };
+}
+
+export async function runCase(c: EvalCase, log: (line: string) => void = () => undefined): Promise<{ run: CaseRun; texts: Map<string, string> }> {
+  const recordings = new Map<string, RecordingSources>();
+  const runner = new ResearchRunner({
+    checkpointer: new MemorySaver(),
+    makeDeps: async (runId, { budget }) => {
+      if (!recordings.has(runId)) recordings.set(runId, new RecordingSources(await createSourceTools(runId)));
+      return { sources: new BudgetedSources(recordings.get(runId)!, budget) };
+    },
+  });
+  const started = Date.now();
+  const startedAt = new Date(started).toISOString();
+  let view = c.mode === "market" ? await runner.start("market", c.input) : await runner.start("deep_dive", c.input);
+  log(`  run ${view.runId}`);
+  while (view.status === "waiting_review" && view.pending) {
+    log(`  pause: ${view.pending.kind}, approved`);
+    view = await runner.resume(view.runId, approveAll(view));
+  }
+  const seconds = Math.round((Date.now() - started) / 1000);
+  const db = await getDatabase();
+
+  const answers: AskAnswer[] = [];
+  if (view.report && c.questions.length) {
+    const askId = `ask:${view.runId}`;
+    const model = new OpenRouterCaller(askId, new UsageRecorder(db), new RunBudget(db, askId, { ...DEFAULT_LIMITS, modelCalls: 30, costUsd: 0.1 }), getConfig());
+    for (const q of c.questions) {
+      answers.push(await askReport(view.report, q.question, model));
+      log(`  asked: ${q.question}`);
+    }
+  }
+
+  const texts = recordings.get(view.runId)?.texts ?? new Map<string, string>();
+  const run: CaseRun = {
+    caseId: c.id,
+    keyStatus: c.keyStatus,
+    runId: view.runId,
+    startedAt,
+    status: view.status,
+    error: view.error,
+    limitHit: view.limitHit,
+    seconds,
+    usage: { ...view.usage, ...(await countCalls(db, view.runId)) },
+    report: view.report,
+    answers,
+    scores: { ...scoreRun(c, view.report, answers, texts), figures: await judgeRun(view.report).catch(() => null) },
+  };
+  return { run, texts };
+}

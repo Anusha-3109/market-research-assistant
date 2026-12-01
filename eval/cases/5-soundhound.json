@@ -1,0 +1,143 @@
+{
+  "id": "soundhound",
+  "title": "SoundHound AI (SOUN), voice AI",
+  "tests": "Fast growth and anonymous customer wins: revenue read correctly, and the 'iconic Italian sports car maker' and the 'Japanese OEM' never given a guessed name.",
+  "mode": "deep_dive",
+  "input": {
+    "company": "SoundHound AI (SOUN)",
+    "market": "Voice AI"
+  },
+  "keyStatus": "checked",
+  "checked": {
+    "by": "project owner",
+    "on": "2026-11-30"
+  },
+  "key": {
+    "revenue": [
+      {
+        "period": "Q2 2026",
+        "endsOn": "2026-06-30",
+        "label": "Total revenue",
+        "type": "unknown",
+        "amount": 61.9,
+        "source": "https://www.sec.gov/Archives/edgar/data/1840856/000184085626000019/soun-20260806ex991earnings.htm",
+        "note": "Revenues 61,897 (thousands), up 45%."
+      },
+      {
+        "period": "Q3 2026",
+        "endsOn": "2026-09-30",
+        "label": "Total revenue",
+        "type": "unknown",
+        "amount": 62.4,
+        "source": "https://www.sec.gov/Archives/edgar/data/0001840856/000184085626000025/soun-20261105ex991earnings.htm",
+        "note": "Revenues 62,425 (thousands), up 48.5%."
+      },
+      {
+        "period": "FY2025",
+        "endsOn": "2025-12-31",
+        "label": "Total revenue",
+        "type": "unknown",
+        "amount": 168.9,
+        "source": "https://www.sec.gov/Archives/edgar/data/1840856/000184085626000002/soun-20260226ex991earnings.htm",
+        "note": "Full-year revenue $168.9M, up 99%."
+      }
+    ],
+    "relationships": [
+      {
+        "company": "Cerence",
+        "aliases": [
+          "Cerence AI",
+          "CRNC"
+        ],
+        "type": "competitor",
+        "source": "https://www.sec.gov/Archives/edgar/data/1768267/000162828025053372/crnc-20250930.htm",
+        "note": "Cerence's 10-K names SoundHound as a direct competitor."
+      },
+      {
+        "company": "NVIDIA",
+        "aliases": [
+          "Nvidia",
+          "NVIDIA DRIVE"
+        ],
+        "type": "partner",
+        "source": "https://businesswire.com/news/home/20240318067099/en",
+        "note": "On-chip voice AI with NVIDIA DRIVE (2024 release)."
+      },
+      {
+        "company": "OpenAI",
+        "aliases": [
+          "ChatGPT"
+        ],
+        "type": "supplier",
+        "source": "https://www.sec.gov/Archives/edgar/data/1840856/000184085626000006/soun-20251231.htm",
+        "note": "10-K: combines its platform with large language models like OpenAI's ChatGPT."
+      },
+      {
+        "company": "Stellantis",
+        "aliases": [],
+        "type": "customer",
+        "source": "https://www.sec.gov/Archives/edgar/data/1840856/000184085626000019/soun-20260806ex991earnings.htm",
+        "note": "Q2 2026: Stellantis expanded adoption."
+      },
+      {
+        "company": "Hyundai",
+        "aliases": [
+          "Hyundai Motor"
+        ],
+        "type": "customer",
+        "source": "https://www.sec.gov/Archives/edgar/data/1840856/000184085626000019/soun-20260806ex991earnings.htm",
+        "note": "Q2 2026: Hyundai expanded adoption of live generative AI."
+      }
+    ],
+    "mayName": [
+      "Stellantis",
+      "Hyundai",
+      "Iveco",
+      "Ultraviolette",
+      "Greaves Electric",
+      "LG",
+      "Lucid",
+      "Randox",
+      "Rakuten Securities",
+      "IHOP",
+      "Jersey Mike's",
+      "Five Guys",
+      "Red Lobster",
+      "Panda Express",
+      "Casey's",
+      "BNP Paribas",
+      "OpenTable",
+      "Parkopedia"
+    ],
+    "mustNotName": [
+      "Ferrari",
+      "Lamborghini",
+      "Toyota"
+    ]
+  },
+  "questions": [
+    {
+      "question": "How fast did SoundHound's revenue grow in Q3 2026?",
+      "expect": "answered",
+      "needs": [
+        "62.4"
+      ]
+    },
+    {
+      "question": "Which carmakers use SoundHound?",
+      "expect": "answered"
+    },
+    {
+      "question": "Which Italian sports car maker chose SoundHound?",
+      "expect": "not_covered"
+    },
+    {
+      "question": "How many employees does SoundHound have?",
+      "expect": "not_covered"
+    },
+    {
+      "question": "Where could a small company compete with SoundHound?",
+      "expect": "answered"
+    }
+  ]
+}

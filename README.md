@@ -2,7 +2,7 @@
 
 **Market knowledge for founders who know how to build, with a source for every fact.**
 
-> Status: rebuild in progress (Next.js). Steps 1–7 of the build plan are done.
+> Status: rebuild in progress (Next.js). Steps 1–8 of the build plan are done.
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -184,7 +184,7 @@ version of its site for that country (an address such as /de/ or .de) is, and so
 company's address in its legal notice (Impressum); a quote about selling in a country must
 name that country; a price found on a blog or FAQ page of a company's site must belong to
 that company, not to a competitor the page compares it with; IDs are given out by code; a
-run stops at its limits (20 searches, 22 pages read, 40 model calls, $0.30, 5 minutes of
+run stops at its limits (20 searches, 22 pages read, 60 model calls, $0.30, 5 minutes of
 active time; failed attempts do not count) and keeps what it found.
 
 The final check first repairs what it can (a customer name its quote does not
@@ -228,13 +228,91 @@ Known limitations of the workflows:
   reading of pages differ. Two fixed searches and ranking by results reduce this.
 - A price is found behind a form only if the company states it on another page of
   its own site; filling in the form itself is not done.
-- A company's country site is found from search results or by trying its name on
-  the country's domain (name.de); a company using another address is missed
-  unless you add it at the review.
+- A company's country site is found from search results, by trying its name on
+  the country's domain (name.de), or in the site's country section (/de/); a company
+  using another address is missed unless you add it at the review.
+- Some sites choose the currency by the visitor's location; Markavi then reads the
+  price in that currency (e.g. USD for tl;dv) and says so.
+- In the evaluation, 40% of the companies in the answer keys were found; none of
+  those included was wrong. See Evaluation.
 
 Try it: `npm run demo:research` (asks you at each pause) or
 `npm run demo:research -- --auto`. A run costs about $0.01 of model calls and up to
 about 30 Firecrawl credits.
+
+## Evaluation
+
+How well does Markavi do its job? Five cases, each with an answer key that a
+person checked against the companies' own pages and SEC filings
+([eval/cases/](eval/cases)), run for real and scored by code.
+
+| Case | Tests |
+|---|---|
+| AI meeting assistant, Germany | the main example: German players next to international ones, prices from each company's own page |
+| AI transcription for doctors, Germany | a narrow product: medical tools in, general meeting and dictation tools out |
+| AI customer support chatbot, Netherlands | another country and language |
+| Cerence (CRNC), in-car voice AI | revenue from the filings, the one-off patent licence kept apart, competitors from the 10-K |
+| SoundHound AI (SOUN), voice AI | anonymous customer wins ("an iconic Italian sports car maker") must never get a guessed name |
+
+**What is measured.** Code, against the key: companies found (recall) and wrong
+companies included; prices right; revenue right (each period the report gives is
+checked against the filing); relationship labels right; customer names guessed (a
+name must be in its own quote and not on the key's "never name" list). Evidence:
+each quote found again in the text the run actually read, and each number in a
+claim found in its quote (also in another unit: SEC's 69587000 backs "$69.6M").
+**Ask:** five questions per case; "not covered" must be said when the report has no
+facts for a question (counted as a report gap, not an Ask error). **Market figures:**
+a panel of three judges from three model families, none the agent's own (Claude
+Sonnet 5.5, Gemini 3.8 Flash, Mistral Large 4), answers *which product, which place,
+which year*; the majority answer counts, and a fixed rule in code decides relevant,
+partly or not relevant. Checked against a person's ratings of 9 figures
+([eval/human-ratings.json](eval/human-ratings.json)): the judges agree on 9 of 9.
+
+**Results** (gpt-4.1-mini, one run per case;
+[eval/results/final-2026-12-01.md](eval/results/final-2026-12-01.md)):
+
+| Measure | Round 1 | Final |
+|---|---|---|
+| Runs that failed | 1 of 5 | 0 of 5 |
+| Wrong companies included | 0 | 0 |
+| Companies found (recall) | 27% | 40% |
+| Prices right | 0% | 0% (1 of 2 in an in-between run) |
+| Revenue figures right | 100% | 100% |
+| Relationship labels right | 100% | 88% |
+| Customer names guessed | 0 | 0 |
+| Quotes found again in the text read | 98% | 100% |
+| Numbers in their quote | 98% | 99% |
+| Market figures shown that do not fit, unmarked | 2 of 9 | 0 (left out, or labelled "broader market" / "global") |
+| Ask answered right | 75% | 83% |
+| Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s |
+
+**What changed between rounds, and why.** Round 1 showed that the country check read
+only a site's English home page, so companies with a German or Dutch section
+(/de/, /nl/) were left out, and prices were read in USD. Markavi now reads the
+country section before leaving a company out, looks for the country's pricing page,
+and prefers prices in the country's currency. Market figures for a much wider field
+("enterprise agentic AI" for a meeting assistant) are now left out and listed at
+the approval to save; ones that fit only partly are labelled. The rounds also found
+two real bugs: the model sometimes writes "€" or "ä" as broken escape codes, so a
+correct quote failed the evidence check (the page's own character is now put back,
+never guessed), and the database could be locked by the running app during a script
+(it now waits, and uses WAL so both can write).
+
+**What is still weak**, and is listed under known limitations: recall is 40%: most
+missed companies are cut by the country check or never become candidates. Prices
+are rarely right: some sites choose the currency by the visitor's location (tl;dv
+shows USD to Markavi), many medical tools say "contact sales", and the Dutch run is
+slow enough to hit the five-minute limit before reading prices. Results vary from
+run to run (Sally's EUR price was found in one run and not in the next). The deep-dive
+finds few of SoundHound's partners and customers. The strength is the evidence: no
+wrong company, no guessed name, and every fact found again in its source.
+
+**Run it.** `npm run eval:live` runs every case (about $0.25 and 50–100 Firecrawl
+credits; `-- --case cerence` for one, `-- --repeat 3` to see variation);
+`npm run eval:rescore` scores a saved round again after a key changes;
+`npm run eval:latest -- <name>` puts the latest run of each case on one page. Reports
+and the text read stay in `data/eval/` (not committed); scores go to
+`eval/results/`. A user test script is in [eval/user-test.md](eval/user-test.md).
 
 ## Build plan
 
@@ -245,7 +323,7 @@ about 30 Firecrawl credits.
 5. Validation: input checks, numbers checked against quotes and facts, output checks, live prompt-injection check — **done**
 6. Web app: start screen, live progress, Stop, review and save cards, report with numbered sources, Ask about a report — **done**
 7. Accounts and sign-in: sessions, ownership of runs, sign-in limits, daily limits, delete account — **done**
-8. Evaluation set (including Cerence and SoundHound cases)
+8. Evaluation set: five checked cases (incl. Cerence and SoundHound), scoring in code, a three-judge panel checked against a person, results — **done**
 9. Exports: Markdown, PDF, slides
 10. Deployment
 11. Documentation: security, evaluation results, known limitations

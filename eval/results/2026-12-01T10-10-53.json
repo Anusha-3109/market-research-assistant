@@ -1,0 +1,281 @@
+{
+ "stamp": "2026-12-01T10-10-53",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "0% relevant, 100% partly, 0% not relevant, 0% disputed (5 figures; all judges agreed on 100%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 1,
+  "checkedRuns": 1,
+  "failedRuns": 0,
+  "recall": 0.2,
+  "wrongCompanies": 0,
+  "prices": "0%",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "100%",
+  "ask": "80%",
+  "avgCostUsd": 0.1482028,
+  "avgSeconds": 150
+ },
+ "runs": [
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-ac8821b0-0cb3-4c60-b780-972d84227b92",
+   "startedAt": "2026-12-01T10:10:53.613Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 150,
+   "usage": {
+    "runId": "run-ac8821b0-0cb3-4c60-b780-972d84227b92",
+    "steps": 142,
+    "failedSteps": 57,
+    "inputTokens": 421555,
+    "outputTokens": 4542,
+    "credits": 3,
+    "costUsd": 0.1482028,
+    "costIncomplete": false,
+    "latencyMs": 147058,
+    "searches": 19,
+    "pages": 31
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 18,
+     "numbersBacked": 18,
+     "amounts": {
+      "checked": 9,
+      "backed": 9
+     },
+     "quotes": {
+      "checked": 15,
+      "found": 15,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Tandem Health"
+     ],
+     "missed": [
+      "Microsoft Dragon Copilot",
+      "Noa Notes",
+      "Heidi Health",
+      "Doctolib"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "MedTalk AI",
+      "Corti",
+      "ClinicOS"
+     ],
+     "recall": 0.2,
+     "prices": {
+      "expected": 1,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 0
+     },
+     "marketFigures": 5
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"What does Tandem Health cost?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 5,
+     "relevant": 0,
+     "partly": 5,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 5,
+     "items": [
+      {
+       "label": "Germany Medical Transcription Software Market Size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Medical transcription software in Germany contains AI transcription for doctors; 2025 stated in quote.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "The quote covers Germany's medical transcription software market, which is a broader category containing AI transcription for doctors, for the year 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Medical transcription software is a broader category containing AI transcription for doctors, as it includes non-AI solutions and non-doctor users. Figure is for Germany in 2025.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Projected Germany Medical Transcription Software Market Size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "Germany medical transcription software projection; target year not stated in the quote.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "The quote covers the German medical transcription software market projection, but does not state the forecast year.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "Same broader category of medical transcription software for Germany. The projection year is not stated in the quote or label.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Projected Germany Medical Transcription Software Market Size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2026,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Germany medical transcription software projected to reach 0.25B by 2026.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "The quote projects the German medical transcription software market for 2026.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Medical transcription software market for Germany is broader than AI transcription for doctors. Year 2026 is explicitly stated.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Global AI-Based Medical Transcription Market Size (broader market, global)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "global",
+       "year": 2024,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "global",
+         "year": 2024,
+         "reason": "AI-based medical transcription is essentially the product, but figure is worldwide, not Germany.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "global",
+         "year": 2024,
+         "reason": "The figure reports the global market for AI-based medical transcription in 2024, which is a broader healthcare transcription category than specifically for doctors.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "global",
+         "year": 2024,
+         "reason": "AI-based medical transcription is broader than AI transcription specifically for doctors, covering all medical users. Figure is global for 2024.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Projected Global AI-Based Medical Transcription Market Size (broader market, global)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "global",
+       "year": 2032,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "global",
+         "year": 2032,
+         "reason": "Global AI-based medical transcription forecast for 2032; the product matches but the place is the whole world.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "global",
+         "year": 2032,
+         "reason": "The figure reports the global AI-based medical transcription market projected for 2032.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "global",
+         "year": 2032,
+         "reason": "Global AI-based medical transcription market is a broader category than the specific product. Projection year 2032 is stated.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

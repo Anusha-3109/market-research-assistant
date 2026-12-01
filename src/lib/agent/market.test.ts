@@ -124,6 +124,8 @@ function script(overrides: Partial<Script> = {}): Script {
           year: 2025,
           resultRef: "R1",
           quote: "estimated at EUR 1.2 billion in 2025",
+          product: "same",
+          place: "the_country",
         },
       ],
       trends: [{ claim: "Interest in AI meeting assistants rose in 2026", resultRef: "R2", quote: "interest rose in 2026" }],

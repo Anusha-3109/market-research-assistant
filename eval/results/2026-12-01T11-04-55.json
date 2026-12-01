@@ -1,0 +1,22 @@
+{
+ "stamp": "2026-12-01T11-04-55",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "–",
+  "runs": 0,
+  "checkedRuns": 0,
+  "failedRuns": 0,
+  "recall": null,
+  "wrongCompanies": 0,
+  "prices": "–",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "–",
+  "numbers": "–",
+  "ask": "–",
+  "avgCostUsd": 0,
+  "avgSeconds": 0
+ },
+ "runs": []
+}

@@ -119,6 +119,12 @@ export async function openDatabase(url: string, authToken?: string): Promise<Cli
     mkdirSync(path.dirname(url.slice("file:".length)), { recursive: true });
   }
   const client = createClient({ url, authToken });
+  // Another process (the dev server, a script) may be writing at the same moment: wait for it up to 5 s instead of failing.
+  if (url.startsWith("file:")) {
+    await client.execute("PRAGMA busy_timeout = 5000");
+    // WAL lets the app and a script (an evaluation run) read and write at the same time.
+    if (!url.includes(":memory:")) await client.execute("PRAGMA journal_mode = WAL");
+  }
   for (const statement of SCHEMA) {
     await client.execute(statement);
   }

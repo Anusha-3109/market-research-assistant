@@ -45,6 +45,11 @@ export function normaliseForQuote(text: string): string {
  * "…" between them, so it never looks as if they were adjacent.
  */
 export function matchQuote(quote: string, text: string): string | null {
+  if (BROKEN_ESCAPE.test(quote)) {
+    const restored = restoreBrokenEscapes(quote, text);
+    if (!restored) return null;
+    quote = restored;
+  }
   if (quoteFound(quote, text)) return quote.trim();
   const sentences = quote
     .trim()
@@ -65,6 +70,27 @@ export function matchQuote(quote: string, text: string): string | null {
     if (prefix.length >= 25 && quoteFound(prefix, text)) return `${prefix} …`;
   }
   return null;
+}
+
+/**
+ * The model sometimes writes a special character (ä, €) as a broken escape: a
+ * control character followed by two hex digits ("t\u0000e4gigen", "8\u001328/Monat").
+ */
+const BROKEN_ESCAPE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f][0-9a-fA-F]{2}/;
+
+/**
+ * Puts the page's own character in place of each broken escape, when the rest
+ * of the quote is on the page around it; null when it is not. The character is
+ * taken from the page, never guessed.
+ */
+export function restoreBrokenEscapes(quote: string, text: string): string | null {
+  const parts = quote.split(new RegExp(BROKEN_ESCAPE.source, "g"));
+  const squash = (s: string) => normaliseForQuote(s).replace(/\s+/g, "");
+  const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = parts.map((p) => escapeRe(squash(p))).join("(.)");
+  const hit = new RegExp(pattern).exec(normaliseForQuote(text).replace(/\s+/g, ""));
+  if (!hit) return null;
+  return parts.reduce((out, part, i) => out + (i > 0 ? hit[i] : "") + part, "");
 }
 
 export function quoteFound(quote: string, text: string): boolean {
@@ -89,7 +115,9 @@ export function quoteFound(quote: string, text: string): boolean {
  * cannot come with a quote that does not state it.
  */
 export function amountInQuote(amount: number, quote: string): boolean {
-  const numbers = quote.match(/\d[\d.,\s]*\d|\d/g) ?? [];
+  // A broken escape ("828") is one unknown character, not the digits after it.
+  const clean = quote.replace(new RegExp(BROKEN_ESCAPE.source, "g"), "§");
+  const numbers = clean.match(/\d[\d.,\s]*\d|\d/g) ?? [];
   return numbers.some((raw) => {
     const text = raw.replace(/\s/g, "");
     const candidates = new Set<number>();

@@ -1,0 +1,111 @@
+{
+ "stamp": "2026-12-01T10-25-44",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "–",
+  "runs": 1,
+  "checkedRuns": 1,
+  "failedRuns": 0,
+  "recall": 0.6,
+  "wrongCompanies": 0,
+  "prices": "0%",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "100%",
+  "ask": "80%",
+  "avgCostUsd": 0.0783648,
+  "avgSeconds": 137
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-3886d812-70d1-49b1-a654-66d375c79518",
+   "startedAt": "2026-12-01T10:25:44.703Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 137,
+   "usage": {
+    "runId": "run-3886d812-70d1-49b1-a654-66d375c79518",
+    "steps": 132,
+    "failedSteps": 39,
+    "inputTokens": 227884,
+    "outputTokens": 4391,
+    "credits": 1,
+    "costUsd": 0.0783648,
+    "costIncomplete": false,
+    "latencyMs": 135683,
+    "searches": 18,
+    "pages": 34
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 20,
+     "numbersBacked": 20,
+     "amounts": {
+      "checked": 10,
+      "backed": 10
+     },
+     "quotes": {
+      "checked": 19,
+      "found": 19,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Tucan.ai"
+     ],
+     "missed": [
+      "Jamie",
+      "Memoro"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "I2x"
+     ],
+     "recall": 0.6,
+     "prices": {
+      "expected": 2,
+      "correct": 0,
+      "wrong": [
+       "tl;dv Pro: key 18 EUR per_month; report 0 USD per_month, 18 USD per_month, 29 USD per_month, 18 USD per_month, 29 USD per_month, 18 USD per_month, 29 USD per_month",
+       "Sally Starter: key 8 EUR per_month; report 8 USD per_month, 40 USD per_month, 79 USD per_month"
+      ],
+      "companyMissing": 2
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Which of these tools host data in Germany?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  }
+ ]
+}

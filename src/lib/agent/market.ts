@@ -1,7 +1,8 @@
+import { FIGURE_QUESTIONS, figurePlaceSchema, figureProductSchema, relevanceOf, scopeNote } from "@/lib/agent/relevance";
 import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { z } from "zod";
 import { checkAndRepair, guarded, repairBeforeRemoval, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
-import { countryTld, onCountryDomain } from "@/lib/agent/countries";
+import { countryTld, onCountryDomain, countryCurrency } from "@/lib/agent/countries";
 import { amountInQuote, emptyEvidence, Evidence, hostOf, sameSite, siteOf, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
 import type { MarketReport, Report } from "@/lib/report/schema";
@@ -130,6 +131,9 @@ const marketSchema = z.object({
         year: z.number().int().nullable(),
         resultRef: z.string(),
         quote: z.string(),
+        /** What the figure is about, so code can leave out a figure for another market (see relevance.ts). */
+        product: figureProductSchema,
+        place: figurePlaceSchema,
       }),
     )
     .max(5),
@@ -261,6 +265,67 @@ export function countryVersion(url: string, country: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * The country version of a site, when the page read is not it: a link on the
+ * page to the same site in the country's path (/de/, /de-de/, /nl/), else the
+ * usual address ({origin}/de/). Null when the page already is that version or
+ * the country has no two-letter code.
+ */
+export function countryPathVersion(pageText: string, pageUrl: string, country: string): string | null {
+  if (countryVersion(pageUrl, country)) return null;
+  const tld = countryTld(country);
+  if (!tld || tld.includes(".")) return null;
+  const links = [...pageText.matchAll(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]);
+  const linked = links.find((l) => sameSite(l, pageUrl) && countryVersion(l, country));
+  if (linked) {
+    // The section's home, not a deep page: https://x.io/de/blog/… → https://x.io/de/
+    const u = new URL(linked);
+    return `${u.origin}/${u.pathname.split("/").filter(Boolean)[0]}/`;
+  }
+  try {
+    return `${new URL(pageUrl).origin}/${tld}/`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Links on a page to pricing pages of the same site, best first: those inside
+ * the country's path (/de/preise) before the rest.
+ */
+export function pricingLinks(pageText: string, pageUrl: string, country: string): string[] {
+  const links = [...pageText.matchAll(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g)]
+    .map((m) => ({ label: m[1], url: m[2].split("#")[0] }))
+    .filter((l) => sameSite(l.url, pageUrl) && (PRICING_PAGE.test(l.label) || PRICING_PAGE.test(new URL(l.url).pathname)) && !/\/blog\//i.test(l.url));
+  const unique = [...new Set(links.map((l) => l.url))];
+  return [...unique.filter((u) => countryVersion(u, country)), ...unique.filter((u) => !countryVersion(u, country))];
+}
+
+/** The usual names of a pricing page in the country's language, after the country path: /de/preise, /nl/prijzen. */
+const PRICING_WORDS: Record<string, string[]> = {
+  de: ["preise", "pricing"], at: ["preise", "pricing"], ch: ["preise", "pricing"], nl: ["prijzen", "pricing"], be: ["prijzen", "pricing"],
+  fr: ["tarifs", "pricing"], es: ["precios", "pricing"], it: ["prezzi", "pricing"], pt: ["precos", "pricing"], pl: ["cennik", "pricing"],
+  se: ["priser", "pricing"], dk: ["priser", "pricing"], no: ["priser", "pricing"], fi: ["hinnat", "pricing"],
+};
+
+/** The home of a site's country version: protokolla.de → https://protokolla.de/, tucan.ai/de/preise → https://tucan.ai/de/, tldv.io → https://tldv.io/de/. */
+export function countryHomeOf(website: string, country: string): string | null {
+  if (onCountryDomain(website, country)) return mainSite(website);
+  if (countryVersion(website, country)) {
+    const u = new URL(website);
+    return `${u.origin}/${u.pathname.split("/").filter(Boolean)[0]}/`;
+  }
+  return countryPathVersion("", website, country);
+}
+
+/** Addresses to try for the country's pricing page when no link to it is found: {country home}preise, {country home}pricing. */
+export function guessedPricingPages(countryHome: string, country: string): string[] {
+  const tld = countryTld(country);
+  const words = (tld && PRICING_WORDS[tld]) || ["pricing"];
+  const home = countryHome.endsWith("/") ? countryHome : `${countryHome}/`;
+  return words.map((w) => `${home}${w}`);
 }
 
 /** A company name without legal suffixes: "Sembly AI GmbH" → "Sembly AI". */
@@ -543,6 +608,13 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
           // A guessed address must also mention the company, so a site owned by someone else is not accepted.
           if (second && passes(second) && second.mentionsCompany) checked = second;
         }
+        // Many companies keep their country offer under a path (tldv.io/de/, watermelon.ai/nl/), while the
+        // main page is in English and does not show it. Read that version once before leaving the company out.
+        const pathVersion = checked && !passes(checked) && checked.official ? countryPathVersion(checked.page.text, checked.page.finalUrl || checked.website, country) : null;
+        if (checked && pathVersion) {
+          const third = await checkSite(candidate, pathVersion, evidence, state.input);
+          if (third && passes(third) && third.mentionsCompany) checked = third;
+        }
         if (!checked) {
           drop({ ...candidate, website }, "Its website could not be read.");
           remaining.shift();
@@ -569,7 +641,10 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
           sellsInCountry: included ? sellsInCountry : null,
         });
         if (included) {
+          const local = countryCurrency(country);
           for (const p of answer.prices) {
+            // A price in another currency is usually from the site's international version: the country's own is looked for later.
+            if (local && p.currency !== local) continue;
             const fact = priceFact(evidence, candidate.name, p, sourceId);
             if (fact)
               prices.push({
@@ -636,6 +711,9 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
     const prices = [...state.prices];
     let limitHit: string | null = null;
     let siteSearches = 0;
+    const local = countryCurrency(state.input.country);
+    /** Prices in another currency: kept only when the company shows none in the country's own. */
+    const foreign: typeof prices = [];
     const found = (id: string) => prices.some((p) => p.competitorId === id && p.status === "found");
     const alreadyRead = new Set(state.evidence.sources.map((s) => s.url));
 
@@ -668,8 +746,12 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
           continue;
         }
         const fact = priceFact(evidence, competitor.name, p, sourceId);
-        if (fact) prices.push({ competitorId: competitor.id, plan: p.plan, status: "found", amount: p.amount, currency: p.currency, period: p.period, fact });
+        if (!fact) continue;
+        const price = { competitorId: competitor.id, plan: p.plan, status: "found" as const, amount: p.amount, currency: p.currency, period: p.period, fact };
+        if (local && p.currency !== local) foreign.push(price);
+        else prices.push(price);
       }
+      return page;
     };
 
     for (const competitor of state.competitors.filter((c) => c.included)) {
@@ -678,6 +760,33 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
         // 1. The pricing page the competitor's home page links to.
         const hint = state.priceHints.find((h) => h.competitorId === competitor.id);
         if (hint?.pricingUrl && !alreadyRead.has(hint.pricingUrl)) await readPricePage(competitor, hint.pricingUrl);
+        // 1b. No price in the country's currency yet: open the site's version for the country
+        //     (sally.io/de/) only to find its pricing link, without asking the model; page reading
+        //     often leaves menus out, so the usual addresses (/de/preise, /de/pricing) are tried too.
+        if (!found(competitor.id) && competitor.website) {
+          const country = state.input.country;
+          const home = countryHomeOf(competitor.website, country);
+          if (home) {
+            let links: string[] = [];
+            try {
+              const homePage = (await deps.sources.readPage(home)).value;
+              if (sameSite(homePage.finalUrl || homePage.url, competitor.website)) links = pricingLinks(homePage.text, homePage.finalUrl || home, country);
+            } catch (error) {
+              if ((error as Error).name === "LimitReachedError") throw error;
+            }
+            const local = links.filter((u) => countryVersion(u, country));
+            const tries = [...new Set([...local, ...guessedPricingPages(home, country)])].filter((u) => !alreadyRead.has(u)).slice(0, 2);
+            for (const url of tries) {
+              if (found(competitor.id)) break;
+              try {
+                await readPricePage(competitor, url);
+              } catch (error) {
+                if ((error as Error).name === "LimitReachedError") throw error;
+                // That address does not exist: try the next one.
+              }
+            }
+          }
+        }
         // 2. Prices behind a form (postcode, sign-up) often also appear on other pages of the
         //    same site (plans, FAQ, "how much does it cost"). Search only that site, read up to two.
         if (!found(competitor.id) && competitor.website && siteSearches < MAX_SITE_SEARCHES) {
@@ -693,6 +802,11 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       } catch (error) {
         if ((error as Error).name === "LimitReachedError") limitHit = (error as Error).message;
         // Any other failure: this competitor's prices are reported as not found.
+      }
+      if (!found(competitor.id) && foreign.some((p) => p.competitorId === competitor.id)) {
+        // The company shows prices only in another currency: keep them, the currency says which.
+        prices.push(...foreign.filter((p) => p.competitorId === competitor.id));
+        evidence.note(`"${competitor.name}": no prices in ${local} were found; its prices in another currency are shown.`);
       }
       if (!prices.some((p) => p.competitorId === competitor.id && p.status === "found")) {
         prices.push({
@@ -733,7 +847,8 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       marketSchema,
       system(
         `From these results, take market size figures and recent trends for "${product}" in ${country}. ` +
-          "Each needs a quote from the result's snippet. Market sizes are estimates published by others; copy the number and unit as written.",
+          "Each needs a quote from the result's snippet. Market sizes are estimates published by others; copy the number and unit as written. " +
+          `For each figure also say what it is about. ${FIGURE_QUESTIONS}`,
       ),
       formatResults(results),
     );
@@ -753,12 +868,22 @@ ${r.snippet}`,
     };
     const marketFigures = [...state.marketFigures];
     for (const f of answer.figures) {
+      // A figure for another product or place, or an old one, would mislead a founder: it is left out and listed.
+      const fit = relevanceOf({ product: f.product, place: f.place, year: f.year }, now().getUTCFullYear());
+      if (fit === "not_relevant") {
+        evidence.note(
+          `"${f.label}": left out, because it is not about ${product} in ${country} (${f.product.replace("_", " ")} product, ${f.place.replace(/_/g, " ")}${f.year ? `, ${f.year}` : ""}).`,
+        );
+        continue;
+      }
       const sourceId = sourceFor(f.resultRef);
       // The label and the amount are the model's words: their numbers must be in the quote.
       const fact = sourceId ? evidence.claimFact(`${f.label}${f.amount !== null ? `: ${f.amount} ${f.unit}` : ""}`, sourceId, f.quote) : null;
       // A year the quote does not state is left empty rather than guessed.
       const year = f.year !== null && fact && amountInQuote(f.year, fact.quote) ? f.year : null;
-      if (fact) marketFigures.push({ label: f.label, amount: f.amount, unit: f.unit, year, estimate: true, fact });
+      // A figure that fits only partly says so in its label, e.g. "(broader market, global)".
+      const label = fit === "partly" ? `${f.label}${scopeNote(f)}` : f.label;
+      if (fact) marketFigures.push({ label, amount: f.amount, unit: f.unit, year, estimate: true, fact });
     }
     const trends = [...state.trends];
     for (const t of answer.trends) {

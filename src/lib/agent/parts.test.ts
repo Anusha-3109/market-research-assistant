@@ -191,6 +191,31 @@ describe("country checks", () => {
     const { countryVersion } = await import("@/lib/agent/market");
     expect(countryVersion(url, "Germany")).toBe(expected);
   });
+
+  it("finds a site's country version: a linked /de/ section first, else the usual address", async () => {
+    const { countryPathVersion } = await import("@/lib/agent/market");
+    const page = "Home [Deutsch](https://www.watermelon.ai/de/blog/x) [Other](https://other.test/de/)";
+    expect(countryPathVersion(page, "https://www.watermelon.ai/", "Germany")).toBe("https://www.watermelon.ai/de/");
+    expect(countryPathVersion("no links", "https://trengo.com/", "Netherlands")).toBe("https://trengo.com/nl/");
+    expect(countryPathVersion("", "https://www.tucan.ai/de/", "Germany")).toBeNull(); // already the country version
+  });
+
+  it("knows the country's currency", async () => {
+    const { countryCurrency } = await import("@/lib/agent/countries");
+    expect(countryCurrency("Germany")).toBe("EUR");
+    expect(countryCurrency("Netherlands")).toBe("EUR");
+    expect(countryCurrency("United Kingdom")).toBe("GBP");
+    expect(countryCurrency("United States")).toBe("USD");
+    expect(countryCurrency("Atlantis")).toBeNull();
+  });
+
+  it("finds pricing links on the same site, the country's own first", async () => {
+    const { pricingLinks } = await import("@/lib/agent/market");
+    const page =
+      "[Pricing](https://www.sally.io/pricing) [Preise](https://www.sally.io/de/preise) [Blog: prices](https://www.sally.io/blog/prices) [Other](https://x.test/pricing)";
+    expect(pricingLinks(page, "https://www.sally.io/de/", "Germany")).toEqual(["https://www.sally.io/de/preise", "https://www.sally.io/pricing"]);
+    expect(pricingLinks("no links", "https://www.sally.io/", "Germany")).toEqual([]);
+  });
 });
 
 describe("matchQuote", () => {
@@ -293,5 +318,32 @@ describe("RunBudget counts what was done, not failed attempts", () => {
     await recorder.save({ ...step, provider: "plain_reader" }, {}, 100, new Error("HTTP 404"));
     await recorder.save({ ...step, provider: "firecrawl" }, { credits: 1, costSource: "unknown" }, 100);
     expect((await budget.spend()).pageReads).toBe(1);
+  });
+});
+
+describe("the country's pricing page", () => {
+  it("is looked for under the country version's home, in the country's language", async () => {
+    const { countryHomeOf, guessedPricingPages } = await import("@/lib/agent/market");
+    expect(countryHomeOf("https://www.sally.io/", "Germany")).toBe("https://www.sally.io/de/");
+    expect(countryHomeOf("https://www.tucan.ai/de/kontakt", "Germany")).toBe("https://www.tucan.ai/de/");
+    expect(countryHomeOf("https://protokolla.de/team", "Germany")).toBe("https://protokolla.de/");
+    expect(guessedPricingPages("https://www.sally.io/de/", "Germany")).toEqual(["https://www.sally.io/de/preise", "https://www.sally.io/de/pricing"]);
+    expect(guessedPricingPages("https://trengo.com/nl", "Netherlands")).toEqual(["https://trengo.com/nl/prijzen", "https://trengo.com/nl/pricing"]);
+  });
+});
+
+describe("quotes with broken characters from the model", () => {
+  it("get the page's own character back, and are refused when the rest is not on the page", async () => {
+    const { matchQuote } = await import("@/lib/agent/evidence");
+    const page = "Starter\n8€/Monat nach der 30-tägigen Testphase; jährliche Abrechnung (exkl. MwSt.)";
+    const broken = "8\u001328/Monat nach der 30-t\u0000e4gigen Testphase";
+    expect(matchQuote(broken, page)).toBe("8€/Monat nach der 30-tägigen Testphase");
+    expect(matchQuote("9\u001328/Monat nach der 30-t\u0000e4gigen Testphase", page)).toBeNull(); // 9 is not on the page
+  });
+
+  it("do not let the escape's digits count as an amount", async () => {
+    const { amountInQuote } = await import("@/lib/agent/evidence");
+    expect(amountInQuote(8, "8\u001328/Monat")).toBe(true);
+    expect(amountInQuote(28, "8\u001328/Monat")).toBe(false);
   });
 });

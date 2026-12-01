@@ -110,3 +110,17 @@ export function onCountryDomain(url: string, country: string): boolean {
     return false;
   }
 }
+
+/** The currency prices are shown in for a country's customers, by its web-address ending. */
+const CURRENCY: Record<string, string> = {
+  de: "EUR", at: "EUR", fr: "EUR", nl: "EUR", be: "EUR", lu: "EUR", es: "EUR", pt: "EUR", it: "EUR", ie: "EUR", fi: "EUR",
+  ch: "CHF", "co.uk": "GBP", pl: "PLN", cz: "CZK", se: "SEK", dk: "DKK", no: "NOK", ca: "CAD", "com.au": "AUD",
+  "co.nz": "NZD", in: "INR", jp: "JPY", kr: "KRW", "com.br": "BRL",
+};
+
+/** The country's own currency (ISO code), or null when not known. The United States: USD. */
+export function countryCurrency(country: string): string | null {
+  if (/^(united states|usa|us|united states of america)$/i.test(country.trim())) return "USD";
+  const tld = countryTld(country);
+  return tld ? (CURRENCY[tld] ?? null) : null;
+}

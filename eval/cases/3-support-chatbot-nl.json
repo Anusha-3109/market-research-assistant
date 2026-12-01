@@ -1,0 +1,151 @@
+{
+  "id": "support-chatbot-nl",
+  "title": "AI customer support chatbot, Netherlands",
+  "tests": "Another country and language: Dutch sites, EUR prices, Dutch companies next to international ones with a Dutch offer.",
+  "mode": "market",
+  "input": {
+    "product": "AI customer support chatbot",
+    "country": "Netherlands"
+  },
+  "keyStatus": "checked",
+  "checked": {
+    "by": "project owner",
+    "on": "2026-11-30"
+  },
+  "key": {
+    "mustFind": [
+      {
+        "name": "Watermelon",
+        "aliases": [
+          "Watermelon.ai",
+          "Watermelon AI"
+        ],
+        "site": "watermelon.ai",
+        "source": "https://watermelon.ai/nl/prijzen",
+        "note": "Dutch pricing page in EUR for AI customer service agents; Amsterdam phone number."
+      },
+      {
+        "name": "Trengo",
+        "aliases": [
+          "Trengo B.V."
+        ],
+        "site": "trengo.com",
+        "source": "https://trengo.com/nl",
+        "note": "Dutch site, 'Nederlands bedrijf'; AI agents answer customer questions 24/7."
+      },
+      {
+        "name": "CM.com",
+        "aliases": [
+          "CM",
+          "CM.com HALO",
+          "HALO"
+        ],
+        "site": "cm.com",
+        "source": "https://www.cm.com/nl-nl/halo/",
+        "note": "Dutch page for HALO AI agents on WhatsApp, live chat and voice; head office in Breda."
+      },
+      {
+        "name": "Zendesk",
+        "aliases": [
+          "Zendesk AI agents"
+        ],
+        "site": "zendesk.nl",
+        "source": "https://www.zendesk.nl/service/ai/",
+        "note": "Dutch page: AI agents answer customer questions; EUR prices on zendesk.nl."
+      },
+      {
+        "name": "Freshworks",
+        "aliases": [
+          "Freshdesk",
+          "Freddy AI Agent"
+        ],
+        "site": "freshworks.com",
+        "source": "https://www.freshworks.com/nl/freshdesk/pricing/",
+        "note": "Dutch pricing page in EUR with Freddy AI Agent sessions."
+      }
+    ],
+    "mustNotInclude": [
+      {
+        "name": "OpenAI ChatGPT",
+        "aliases": [
+          "ChatGPT",
+          "OpenAI"
+        ],
+        "site": "chatgpt.com",
+        "source": "https://chatgpt.com/pricing",
+        "note": "Plans for individuals and teams.",
+        "reason": "a general AI assistant, not sold as a customer support chatbot for a company's website"
+      }
+    ],
+    "prices": [
+      {
+        "company": "Trengo",
+        "plan": "Boost",
+        "amount": 299,
+        "alsoAccept": [
+          349
+        ],
+        "currency": "EUR",
+        "period": "per_month",
+        "source": "https://trengo.com/nl/prijzen",
+        "note": "EUR 299 billed yearly, EUR 349 billed monthly; flat fee for 10 users."
+      },
+      {
+        "company": "Zendesk",
+        "plan": "Suite Team",
+        "amount": 55,
+        "alsoAccept": [
+          69
+        ],
+        "currency": "EUR",
+        "period": "per_month",
+        "source": "https://www.zendesk.nl/pricing/",
+        "note": "Per agent: EUR 55 billed yearly, EUR 69 billed monthly."
+      },
+      {
+        "company": "Freshworks",
+        "plan": "Freshdesk Growth",
+        "amount": 17,
+        "currency": "EUR",
+        "period": "per_month",
+        "source": "https://www.freshworks.com/nl/freshdesk/pricing/",
+        "note": "Per agent, billed yearly."
+      }
+    ]
+  },
+  "questions": [
+    {
+      "question": "Which of these companies is Dutch?",
+      "expect": "answered",
+      "needs": [
+        "based in netherlands"
+      ]
+    },
+    {
+      "question": "What does Zendesk cost per agent?",
+      "expect": "answered",
+      "mustMention": [
+        "55"
+      ],
+      "needs": [
+        "zendesk",
+        "costs"
+      ]
+    },
+    {
+      "question": "How many customers does Trengo have?",
+      "expect": "not_covered"
+    },
+    {
+      "question": "Which chatbot has the best customer reviews?",
+      "expect": "not_covered"
+    },
+    {
+      "question": "Which competitors publish their prices?",
+      "expect": "answered",
+      "needs": [
+        "costs"
+      ]
+    }
+  ]
+}
