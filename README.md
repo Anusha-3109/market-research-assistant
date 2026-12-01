@@ -265,8 +265,8 @@ facts for a question (counted as a report gap, not an Ask error). **Market figur
 a panel of three judges from three model families, none the agent's own (Claude
 Sonnet 5.5, Gemini 3.8 Flash, Mistral Large 4), answers *which product, which place,
 which year*; the majority answer counts, and a fixed rule in code decides relevant,
-partly or not relevant. Checked against a person's ratings of 9 figures
-([eval/human-ratings.json](eval/human-ratings.json)): the judges agree on 9 of 9.
+partly or not relevant. Checked against a person's ratings of 8 figures
+([eval/human-ratings.json](eval/human-ratings.json)): the judges agree on 8 of 8. The results are also on the **Evaluation** page in the app (top bar).
 
 **Results** (gpt-4.1-mini, one run per case;
 [eval/results/final-2026-12-01.md](eval/results/final-2026-12-01.md)):

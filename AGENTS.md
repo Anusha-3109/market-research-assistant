@@ -61,6 +61,7 @@ feature worked, never edit it.
 - `src/proxy.ts`: pages without a session cookie go to /sign-in (the API checks sessions itself)
 - `src/lib/agent/ask.ts`: Ask about a report (only its facts, checked answers); `progress.ts`: progress in plain words
 - `src/app/page.tsx`, `src/app/runs/[id]/`, `src/components/markavi/`: the screens (shadcn/ui; AI Elements for the Ask chat)
+- `src/app/evaluation/`, `src/components/markavi/evaluation-view.tsx`, `src/lib/eval/results-page.ts`: the Evaluation page (read-only, from the saved files in `eval/`; never runs an evaluation); `top-bar.tsx`: Research, Evaluation, account
 - `scripts/check-demo.ts`: `npm run demo:check` shows the checker rejecting a broken report
 - `scripts/sources-demo.ts`: `npm run demo:sources` makes real requests (a few Firecrawl credits)
 - `scripts/check-tavily.ts`: `npm run check:tavily` shows Tavily credits left (spends none)

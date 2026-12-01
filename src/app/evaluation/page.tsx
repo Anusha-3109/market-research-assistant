@@ -1,0 +1,29 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { AppShell } from "@/components/markavi/app-shell";
+import { EvaluationView } from "@/components/markavi/evaluation-view";
+import { loadEvaluationPage } from "@/lib/eval/results-page";
+import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
+
+export const metadata = { title: "Evaluation · Markavi" };
+
+/** Reads the saved evaluation files on the server; the session is checked here, not only by the proxy. */
+async function Evaluation() {
+  await connection(); // checked at request time: the session check reads the clock
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? null;
+  const user = await (await accounts()).userForSession(token);
+  if (!user) redirect("/sign-in?next=%2Fevaluation");
+  return <EvaluationView data={loadEvaluationPage()} />;
+}
+
+export default function EvaluationPage() {
+  return (
+    <AppShell>
+      <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">Loading…</p>}>
+        <Evaluation />
+      </Suspense>
+    </AppShell>
+  );
+}
