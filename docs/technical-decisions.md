@@ -1,0 +1,83 @@
+# Technical decisions
+
+[← Back to the README](../README.md)
+
+Each decision with the reason for it and what it cost.
+
+**A web app in Next.js and TypeScript, rebuilt from the Sprint 3 Streamlit app.** The
+report is one typed shape (`src/lib/report/schema.ts`, zod) that the workflows, the
+checks, the API and the screens all share, so a field cannot mean one thing to the
+agent and another to the page. Next.js also gives real API routes (each checks the
+session and ownership), runs that keep working in the background while you open other
+pages, and a page layout that works at phone width. *Cost:* a rebuild of a working app,
+done step by step against the Sprint 3 baseline (`../market-research-assistant`).
+
+**Fixed workflows in LangGraph, not one free agent.** Sprint 3 showed that one agent
+with many things to remember skipped steps and listed US companies as German
+competitors. Each mode is now a graph whose order is set in code: search, check each
+company on its own site, pause for your review, read prices, write the analysis, check,
+pause for your approval. LangGraph saves the progress after every step, so a run can
+pause for you and continue later. *Cost:* less freedom for the model; a new kind of
+question needs a new step in the graph.
+
+**The report is structured data, and the rules are checked by code.** A prompt that says
+"cite your sources" is not enough. Code gives out every ID, finds every quote again in
+the text that was actually read, checks that every number in a claim is in its quote,
+refuses a customer name the quote does not contain, and refuses a "sells in Germany"
+claim backed only by a data-hosting sentence. The final check first repairs what it can,
+then removes what still breaks a rule, and lists every change at the approval to save.
+*Cost:* a correct fact phrased loosely is sometimes removed; the report reads plainer.
+
+**Revenue from SEC data, worked out by code.** For the deep-dive, reported revenue comes
+from SEC XBRL data and one-off items from earnings releases; recurring revenue
+(total minus one-offs) is calculated by code and shown with its formula, never by the
+model. *Cost:* only US-listed companies; a company that files elsewhere has no deep-dive.
+
+**Sources with backups: Firecrawl, then Tavily, then free sources.** One entry point
+(`SourceTools`) tries the next provider when one fails or runs out of credit, caches
+results for 24 hours (SEC for 7 days) so nothing is paid for twice, and reads pages
+through a safe download layer that checks the address at connection time (no private
+networks), and limits size and type. *Cost:* three providers to keep working.
+
+**OpenRouter for the models.** One key reaches models from several companies, which
+made the three-judge panel possible and let the agent model be compared. The
+comparison of three models on the same five cases kept gpt-4.1-mini: it found the most
+companies (40%) and answered Ask best (83%); gpt-4o-mini was about 4× cheaper but found
+fewer. *Cost:* one more service between the app and the model provider.
+
+**Market figures judged by three models plus a fixed rule, checked against a person.**
+Whether a market size "fits" a product and country is a judgement, so three models from
+other companies than the agent's (Claude Sonnet 5.5, Gemini 3.8 Flash, Mistral Large 4)
+answer three narrow questions (which product, which place, which year), the majority
+answer counts, and code turns it into relevant, partly or not relevant. On 8 figures a
+person rated, the panel agreed 8 of 8. *Cost:* three model calls per figure, in the
+evaluation only.
+
+**Usage recorded at every step.** Every model call, search and page read goes through
+one recorder that saves tokens, credits, cost and time as each step ends, also when it
+fails. That is what the daily cost limit, the cost on each run's page and the cost in
+the evaluation rest on. *Cost:* every new tool has to go through the recorder.
+
+**Accounts built into the app.** Passwords as scrypt hashes, sessions and reset links
+stored only as hashes of their tokens, limits on wrong passwords and reset requests, and
+an invite code for new accounts. No outside sign-in service, so account data stays in
+the app's own database. *Cost:* the security work (and its tests) is the app's own.
+
+**One database library for a file and a hosted database.** libsql reads a local file
+during development and Turso (hosted libsql, Frankfurt) when deployed, with the same
+code; only `DATABASE_URL` changes. *Cost:* every query to Turso is a network call.
+
+**Cloud Run with one copy and the CPU always on.** A run keeps working for a few minutes
+after the page has its answer, and the runs in progress live in one server process, so
+the CPU stays allocated while the instance is up and at most one copy runs. It still
+shuts down when unused. *Cost:* the run progress (LangGraph checkpoints) is on the
+instance's own disk, so a run caught by a restart is shown as interrupted.
+
+**Downloads made from one outline, without a model.** Markdown, PDF and slides are all
+built in code from the same outline of the saved report, so they say exactly what the
+report page says, cost nothing and cannot invent anything. *Cost:* the slides are plain;
+nobody rewrites them for a presentation.
+
+**Settings only through `src/lib/config.ts`.** Every setting is read and checked in one
+place, trimmed (a key pasted into a secret store often ends with a line break), and
+never logged or returned. A missing key gives a message that says what it is for.

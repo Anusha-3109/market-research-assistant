@@ -1,0 +1,50 @@
+# Tests
+
+[← Back to the README](../README.md)
+
+391 tests in 26 files (Vitest). They replace the model and every outside service with
+fakes (`src/lib/agent/test-fakes.ts`, `src/lib/sources/test-helpers.ts`), so they need no
+API keys, credit or internet, and run in a few seconds. Each piece of logic has a test
+for what it should do and for the case where it must refuse or fail.
+
+```powershell
+npm test
+```
+
+```powershell
+npm run lint
+```
+
+```powershell
+npm run typecheck
+```
+
+GitHub runs all three on every push to `main` and `nextjs-rebuild`
+([.github/workflows/tests.yml](../.github/workflows/tests.yml)).
+
+## What they cover
+
+| Area | Tests | Examples |
+|---|---|---|
+| Sources and safe downloads (`lib/sources`, `lib/net`) | 98 | Firecrawl, then Tavily, then free sources when one fails; the cache; SEC filings and XBRL revenue; no private or reserved addresses, also after a redirect; size and type limits |
+| Workflows (`lib/agent`: market, deep-dive, shared parts, relevance) | 94 | The order of steps and both pauses; a "sells in Germany" claim backed only by data hosting refused; a price must state its amount in its quote; one-off revenue kept apart; the final check repairs, then removes, and lists every change |
+| Accounts and API routes (`lib/auth`, `app/api`) | 60 | Sign-up, invite code, wrong-password waits, sessions, reset links; every route answers 401 without a session and 404 for another account's run; requests from other sites refused; daily limits; downloads only for saved reports |
+| Input and output checks (`validate-input`, `validate-output`) | 42 | Instructions in an input refused; web addresses, emails and instruction-like text removed from model output; numbers must be in their quotes |
+| Report rules and storage (`lib/report`) | 30 | Every source ID exists, a customer named only when the quote names it, nothing saved that breaks a rule; a stored report from an unknown version refused |
+| Evaluation (`lib/eval`) | 30 | Scoring against an answer key, the judges' majority rule, the Evaluation page (before and after, models and judges compared) |
+| Usage and settings (`lib/usage`, `config`) | 24 | Cost from OpenRouter or token prices, recorded also when a step fails; settings trimmed; a missing key named with what it is for |
+| Downloads (`lib/export`) | 13 | Markdown, PDF and slides valid for both kinds of report; web-page text cannot add links or HTML; an unnamed customer stays unnamed; the revenue chart's split |
+
+## Checks with real services
+
+These spend a little money or credit, so they are run by hand, not with every push:
+
+| Command | What it shows |
+|---|---|
+| `npm run demo:injection` | Prompt injection with the real model: a test page posing as a system message; all six checks pass (about $0.002) |
+| `npm run eval:live` | The evaluation: five checked cases, scored by code and the judge panel (about $0.25) |
+| `npm run demo:research` | Both workflows end to end with the real model and sources |
+| `npm run check:tracing` | One LangSmith test trace, read back |
+
+The deployed app was also checked end to end on 1 December 2026: a market run with both
+pauses, Ask, and all three downloads (see [deployment](deployment.md)).

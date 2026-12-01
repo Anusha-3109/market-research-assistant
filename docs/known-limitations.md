@@ -1,0 +1,47 @@
+# Known limitations
+
+[← Back to the README](../README.md)
+
+What Markavi does not do well yet, why, and what would fix it. The numbers come from
+the evaluation ([eval/results/](../eval/results)) and the live deployment.
+
+## Research results
+
+| Limitation | Why | What would fix it |
+|---|---|---|
+| **Companies found is 40%** (final round, against checked answer keys); none of those included was wrong | Up to eight companies are checked per run, and a company is kept only with proof that it sells in the country; companies that never name the country on their site, or have no legal notice (Impressum) at the usual address, are left out | More candidates per run, more ways to find a company's country site; meanwhile add missed companies at the review |
+| **Prices are rarely right** (0% in the final round; 50–67% with the other two models, on few prices) | Some sites choose the currency by the visitor's location (tl;dv shows USD); many medical tools say "contact sales"; prices behind a form are not read; the Dutch run can hit the five-minute limit first | Reading the country's pricing page with the right location, more time for prices |
+| **Results vary between runs** | The model's own extra searches and its reading of pages differ from run to run | Two fixed searches and ranking by results already reduce it; more fixed steps would reduce it further |
+| **The deep-dive finds few of SoundHound's partners and customers** (0 of the 5 in the answer key, final round) | Not analysed yet; Cerence's were found (8 of 12), so it depends on the company's own releases | Look at what the SoundHound run read; more sources (news archives, partner pages) |
+| **Market figures are rarely an exact fit** | Published estimates are usually for a broader market or global; they are labelled "broader market" or "global" rather than left unmarked | Sources specific to the country and product, where they exist |
+| **Deep-dive only for US-listed companies** | Revenue comes from SEC data | Other filing systems (e.g. European registers) |
+
+## Evaluation
+
+- **Five cases, one run each per round.** Results vary between runs, so differences of a
+  few points are not meaningful. The model comparison is one round per model.
+- **The judges were checked against one person,** on 8 market figures (agreement 8 of 8;
+  one judge, Claude Sonnet 5.5, disagreed with the person once).
+- **The prompts were tuned on gpt-4.1-mini** and used unchanged for the other two models.
+- **User tests** are prepared ([eval/user-test.md](../eval/user-test.md)) but not done yet.
+
+## The deployed app
+
+- **A run caught by a restart cannot continue.** Its step-by-step progress is on the
+  instance's own disk; the run is then shown as failed with a message, and the founder
+  starts it again. Accounts and saved reports are in the database and are not affected.
+- **One copy at a time.** The runs in progress live in one server process, so the app
+  does not scale out; fine for a few users, not for many at once.
+- **Cached pages are not cleaned up.** Fetched pages and searches stop being used after
+  24 hours (SEC after 7 days), but expired entries stay in the database.
+- **Every run costs money.** A market run with price checks costs about $0.06–0.08
+  of model calls (the live test $0.06, with 35 search credits; market runs in the final
+  evaluation round about $0.08 on average), a deep-dive about $0.01. The daily limits per
+  account keep this in check.
+
+## Downloads
+
+- **The PDF uses the built-in Helvetica font,** so a few signs it lacks are written plainly
+  (the minus sign as "-", the arrow as "->"), and scripts such as Chinese would not show.
+- **The slides are plain:** made from the report by code, without rewriting for a
+  presentation.

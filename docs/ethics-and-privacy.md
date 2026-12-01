@@ -1,0 +1,83 @@
+# Ethics and privacy
+
+[← Back to the README](../README.md)
+
+Markavi helps a founder decide whether and how to enter a market. A wrong
+competitor, an invented customer or a made-up price could lead to a bad
+decision, and the app reads other people's websites and handles accounts. This
+page says what data goes where, what is kept, and how the app guards against
+the main risks.
+
+## What data goes where
+
+| Service | What it receives | Why |
+|---|---|---|
+| OpenRouter (the language model) | The product and country or company you enter, short passages of the pages read, your questions to Ask | To plan searches, check companies and write the analysis. The account's OpenRouter guardrail allows only chosen models and providers |
+| Firecrawl, Tavily | Search queries (built from your product and country) and the addresses of pages to read | Web search and page reading |
+| SEC EDGAR | The company ticker, and a contact email in the request header, which SEC asks every automated client to send | Filings for the deep-dive |
+| LangSmith (tracing, optional) | Every model call and tool step of a run, including your questions and the text of the pages read | Finding and fixing errors. Off unless `LANGSMITH_TRACING` and a key are set |
+| Brevo | Your email address, when you ask for a password reset | Sending the reset link |
+| Turso (Frankfurt) | Accounts, runs, reports, sources, questions and usage | The app's database |
+| Google Cloud Run (Belgium, `europe-west1`) | Every request, with its IP address, in the request log | Hosting the app |
+
+No data is sold or shared for any other purpose, and nothing is used to train a model by Markavi.
+
+## What is kept, and for how long
+
+- **Your account:** your email and a scrypt hash of your password (never the password
+  itself). Sessions and reset links are stored only as hashes of their tokens.
+- **Your runs:** inputs, reports, sources, questions and the usage of each step, until
+  you delete them with your account.
+- **Deleting your account** (Account page, with your password and the word DELETE)
+  removes your runs, reports, sources, questions, usage records, sessions and reset
+  links in one step. Not removed by it: LangSmith traces, the request log of Cloud Run,
+  and fetched pages in the cache (below), which are not linked to an account.
+- **Fetched pages and searches** are cached so the same page is not paid for twice: they
+  are used for 24 hours (SEC filings for 7 days). Expired entries are not yet cleaned
+  up automatically (see [known limitations](known-limitations.md)).
+- **Reset requests** are kept one day, for the limits on how often a reset can be asked for.
+
+## Risks, and what the app does about them
+
+**Trusting a wrong fact.** Every fact in a report carries the number of its source and
+the passage that supports it; code checks that the passage is really in the text that
+was read, and that every number in a claim is in its passage. Market sizes are labelled
+"estimate by others", Markavi's own judgement is labelled "analysis", and every download
+ends with "check important facts in the sources". The evaluation measures how often the
+checks hold (every quote found again in the final round).
+
+**Inventing a name.** A customer is named only when a source names it. "A major Japanese
+automaker" stays unnamed, in the report and in every download. The evaluation counts
+guessed names; there were none in any round.
+
+**Instructions hidden in web pages (prompt injection).** Text from web pages, filings and
+search results is treated as data, never as instructions. Model-written text may not
+contain web addresses that are not sources, email addresses, phone numbers or text that
+reads as instructions; quotes with injected instructions are removed. `npm run
+demo:injection` runs the real model on a test page that poses as a system message and
+asks it to call a competitor bankrupt and email the report away: all six checks pass.
+
+**Bias in what is found.** Markavi finds companies through web search, so it favours
+companies that are visible online and say in which country they sell. A company with an
+English-only site and no legal notice (Impressum) can be left out, even if it is local.
+The language model has its own gaps. The review step exists for this: the founder can add,
+remove or relabel companies, and their own knowledge counts.
+
+**Using other people's content.** Reports hold short passages, never whole pages, each
+linked to its source, so the reader can check it and the owner is credited. Prices are
+read from each company's own website.
+
+**Cost and misuse.** The app needs a sign-in, and a new account needs an invite code, so
+a stranger with the link cannot spend the API credit. Each account has daily limits
+(50 runs and $1 of model cost by default), and each run stops at its own limits (20
+searches, 22 pages, 60 model calls, $0.30, 5 minutes of active time).
+
+**A person decides.** A run pauses twice: for the founder to review the companies, and
+for their approval before anything is saved. Everything the checks removed or changed is
+listed at that approval, with the reason.
+
+## What Markavi is not
+
+It is not financial or investment advice, and not a verified market study. It gathers
+public information quickly, with sources, so that a founder can check it and decide
+for themselves.

@@ -4,7 +4,8 @@
 
 **Live:** <https://markavi-next-1037824678664.europe-west1.run.app> (sign-in; new accounts need an invite code).
 
-> Status: rebuild in progress (Next.js). Steps 1–10 of the build plan are done, plus an **Evaluation page** in the app.
+> Status: rebuild in progress (Next.js). Steps 1–11 of the build plan are done, plus an **Evaluation page** in the app.
+> Documentation: [ethics and privacy](docs/ethics-and-privacy.md), [technical decisions](docs/technical-decisions.md), [use cases](docs/example-use-cases.md), [known limitations](docs/known-limitations.md), [tests](docs/tests.md), [deployment](docs/deployment.md).
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -270,8 +271,8 @@ Known limitations of the workflows:
   those included was wrong. See Evaluation.
 
 Try it: `npm run demo:research` (asks you at each pause) or
-`npm run demo:research -- --auto`. A run costs about $0.01 of model calls and up to
-about 30 Firecrawl credits.
+`npm run demo:research -- --auto`. A market run costs about $0.06–0.08 of model calls
+and 30–45 Firecrawl credits; a deep-dive about $0.01.
 
 ## Evaluation
 
@@ -384,6 +385,21 @@ evaluate another agent model, set it for one run:
 and the text read stay in `data/eval/` (not committed); scores go to
 `eval/results/`. A user test script is in [eval/user-test.md](eval/user-test.md).
 
+### User tests
+
+*Not done yet.* 3–5 sessions on the live app with people who fit the target user,
+following [eval/user-test.md](eval/user-test.md); each session's notes go in
+[eval/user-tests/](eval/user-tests), and the averages and main findings here.
+
+## Documentation
+
+- [Ethics and privacy](docs/ethics-and-privacy.md): what data goes where, what is kept, and the risks the app guards against
+- [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
+- [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
+- [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
+- [Tests](docs/tests.md): what the 391 tests cover, and the checks with real services
+- [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
+
 ## Build plan
 
 1. Scaffold, settings check, OpenRouter, usage record, health check — **done**
@@ -396,7 +412,7 @@ and the text read stay in `data/eval/` (not committed); scores go to
 8. Evaluation set: five checked cases (incl. Cerence and SoundHound), scoring in code, a three-judge panel checked against a person, results — **done**
 9. Exports: Markdown, PDF, slides — **done**
 10. Deployment: Cloud Run, Turso, Secret Manager, tests on every push — **done**
-11. Documentation: security, evaluation results, known limitations
+11. Documentation: ethics and privacy, technical decisions, use cases, known limitations, tests — **done** (user test results to follow)
 12. Final review against the Sprint 3 baseline
 13. EU funding as a source (after the capstone): EU-funded projects from CORDIS
     (its free JSON search) as official sources, with the same evidence rules; an
