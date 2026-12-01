@@ -375,3 +375,8 @@ and the text read stay in `data/eval/` (not committed); scores go to
 10. Deployment
 11. Documentation: security, evaluation results, known limitations
 12. Final review against the Sprint 3 baseline
+13. EU funding as a source (after the capstone): EU-funded projects from CORDIS
+    (its free JSON search) as official sources, with the same evidence rules; an
+    "EU funding" section in reports (which companies and institutes are funded, and
+    with whom); an evaluation case "in-car voice AI, Germany" with a checked answer
+    key; later, funding trends and open calls that fit the user
