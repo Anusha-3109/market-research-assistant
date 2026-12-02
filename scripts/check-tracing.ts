@@ -21,10 +21,13 @@ async function main() {
   const client = new Client();
   await client.awaitPendingTraceBatches();
 
-  // The trace can take a few seconds to appear.
+  // The trace can take a few seconds to appear. client.runs.query replaces listRuns
+  // (removed after January 2027); it needs the project's ID and a start time.
+  const project = await client.readProject({ projectName: config.LANGSMITH_PROJECT });
+  const since = new Date(Date.now() - 10 * 60_000).toISOString();
   for (let attempt = 1; attempt <= 6; attempt++) {
-    const found: string[] = [];
-    for await (const run of client.listRuns({ projectName: config.LANGSMITH_PROJECT, limit: 10 })) found.push(run.name);
+    const page = await client.runs.query({ project_ids: [project.id], min_start_time: since, page_size: 10, selects: ["NAME"] });
+    const found = page.items.map((run) => run.name);
     if (found.includes(marker)) {
       console.log(`Tracing works: "${marker}" arrived in project "${config.LANGSMITH_PROJECT}".`);
       console.log(`Latest runs: ${found.slice(0, 6).join(", ")}`);
