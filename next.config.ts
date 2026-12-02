@@ -5,9 +5,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
-  // The Evaluation page reads the saved results on the server; ship them with the build.
+  // The Evaluation page and the model choice on the start screen read the saved results on the server; ship them with the build.
   outputFileTracingIncludes: {
     "/evaluation": ["./eval/results/*.json", "./eval/cases/*.json", "./eval/human-ratings.json"],
+    "/": ["./eval/results/*.json", "./eval/cases/*.json", "./eval/human-ratings.json"],
   },
   turbopack: {
     rules: {

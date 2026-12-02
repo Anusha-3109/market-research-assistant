@@ -16,7 +16,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
 import { getConfig, prepareTracing } from "@/lib/config";
-import { loadCases, runCase, type CaseRun } from "@/lib/eval/run";
+import { loadCases, runCase, WrongModelError, type CaseRun } from "@/lib/eval/run";
 import { markdownTable, resultRow, resultsMarkdown, totals } from "@/lib/eval/summary";
 
 const args = process.argv.slice(2);
@@ -47,6 +47,8 @@ async function main() {
         writeFileSync(path.join(localDir, `${c.id}-${n}.json`), JSON.stringify({ ...run, texts: Object.fromEntries(texts) }, null, 1));
         console.log(`  ${run.status}${run.error ? `: ${run.error}` : ""} in ${run.seconds} s, $${run.usage.costUsd.toFixed(3)}`);
       } catch (error) {
+        // A round that used the wrong model is stopped, and no results are written for it.
+        if (error instanceof WrongModelError) throw error;
         console.error(`  failed to run: ${error instanceof Error ? error.message : error}`);
       }
     }

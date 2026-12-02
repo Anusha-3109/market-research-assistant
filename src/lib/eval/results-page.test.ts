@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { compareModels, compareRounds, costRange, judgeStats, loadEvaluationPage, roundFiles } from "@/lib/eval/results-page";
+import { compareModels, compareRounds, costRange, judgeStats, loadEvaluationPage, modelStats, roundFiles, type EvaluationPage } from "@/lib/eval/results-page";
 import type { Totals } from "@/lib/eval/summary";
 
 const dirs: string[] = [];
@@ -134,6 +134,16 @@ describe("models side by side", () => {
     expect(by("Ask answered right").values).toEqual([83, null]);
     expect(by("Runs that failed")).toMatchObject({ shown: ["1 of 5", "0 of 5"], bars: false });
     expect(by("Model cost per run").shown).toEqual(["$0.053", "$0.100"]);
+  });
+
+  it("gives each evaluated model's numbers for the start screen, and nothing without an evaluation", () => {
+    const totals = (recall: number | null, ask: string, avgCostUsd: number) => ({ recall, ask, avgCostUsd }) as Totals;
+    const page = { models: [{ name: "a", model: "openai/gpt-4.1-mini", runs: [], totals: totals(0.4, "83%", 0.0533) }, { name: "b", model: "openai/gpt-4o-mini", runs: [], totals: totals(null, "–", 0.014) }] } as unknown as EvaluationPage;
+    expect(modelStats(page)).toEqual({
+      "openai/gpt-4.1-mini": { companies: 40, ask: 83, costUsd: 0.0533 },
+      "openai/gpt-4o-mini": { companies: null, ask: null, costUsd: 0.014 },
+    });
+    expect(modelStats(null)).toEqual({});
   });
 
   it("gives the cheapest and the dearest model per run, and nothing with one model", () => {

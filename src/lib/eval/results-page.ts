@@ -234,6 +234,23 @@ export function costRange(models: Round[]): { low: { model: string; cost: number
   return { low: pick(by[0]), high: pick(by[by.length - 1]) };
 }
 
+/** What the start screen shows next to a model: its latest full round's results, in percent and dollars. */
+export interface ModelStat {
+  companies: number | null;
+  ask: number | null;
+  costUsd: number;
+}
+
+/** Each evaluated model's latest full round, by model ID; models without a round are missing. */
+export function modelStats(page: EvaluationPage | null): Record<string, ModelStat> {
+  const out: Record<string, ModelStat> = {};
+  for (const m of page?.models ?? []) {
+    const t = m.totals;
+    out[m.model] = { companies: t.recall === null ? null : Math.round(t.recall * 100), ask: percent(t.ask), costUsd: t.avgCostUsd };
+  }
+  return out;
+}
+
 export interface ModelRow {
   label: string;
   /** One value per model, in the order of the models; null when the round has no value. */

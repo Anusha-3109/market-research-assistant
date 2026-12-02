@@ -126,7 +126,11 @@ minimum.
    `INVITE_CODE` from `.env.local`; without one set, nobody else can sign up.
 1. **Start:** choose *Market for a product* (product and country) or *Incumbent
    deep-dive* (a listed company with its ticker, and its market). Input that is not a
-   name, or looks like instructions, is refused with a plain message.
+   name, or looks like instructions, is refused with a plain message. *Model* (folded
+   away, optional): GPT-4.1 mini is recommended; GPT-4o mini, GPT-5.4 mini and Gemini 3.8
+   Flash can be chosen, each shown with its evaluation results and cost per run. Only
+   models on this list in code are accepted. The run page shows which model wrote the
+   report, and Ask uses the same model.
 2. **While it runs:** progress in plain words, the cost so far, and a **Stop** button.
    The run works on the server, so you can open other reports meanwhile. Stop ends it
    after its current step; what was found is kept and you are still asked before saving.
@@ -320,26 +324,37 @@ partly or not relevant. Checked against a person's ratings of 8 figures
 | Ask answered right | 75% | 83% |
 | Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s |
 
-**Three agent models compared** (the same five cases, one full round each, the same
-judges; [gpt-5.4-mini](eval/results/2026-12-01T13-48-34.md),
-[gpt-4o-mini](eval/results/2026-12-01T13-58-29.md)):
+**Agent models compared** (the same five cases, one full round each, the same judges;
+[gpt-5.4-mini](eval/results/2026-12-01T13-48-34.md),
+[gpt-4o-mini](eval/results/2026-12-01T13-58-29.md),
+[gemini-3.8-flash](eval/results/2026-12-02T08-57-05.md),
+[claude-haiku-5.5](eval/results/2026-12-01T21-16-00.md),
+[mistral-large-4](eval/results/2026-12-02T09-20-01.md)). Each round is checked to have
+used only its own model; a round that called another model is stopped and not saved.
 
-| Measure | gpt-4.1-mini (used) | gpt-5.4-mini | gpt-4o-mini |
-|---|---|---|---|
-| Companies found | **40%** | 27% | 33% |
-| Ask answered right | **83%** | 77% | 74% |
-| Relationship labels right | 88% | **100%** | 88% |
-| Prices right | 0% | 50% | 67% |
-| Quotes found again / numbers in their quote | 100% / 99% | 100% / 98% | 100% / 97% |
-| Revenue right, wrong companies, guessed names, failed runs | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 |
-| Model cost / time per run | $0.053 / 127 s | $0.089 / 103 s | **$0.014** / 100 s |
+| Measure | gpt-4.1-mini (recommended) | gpt-5.4-mini | gpt-4o-mini | gemini-3.8-flash |
+|---|---|---|---|---|
+| Companies found | **40%** | 27% | 33% | 27% |
+| Ask answered right | **83%** | 77% | 74% | 79% |
+| Relationship labels right | 88% | **100%** | 88% | **100%** |
+| Prices right | 0% | 50% | 67% | 0% |
+| Quotes found again / numbers in their quote | 100% / 99% | 100% / 98% | 100% / 97% | 100% / 99% |
+| Revenue right, wrong companies, guessed names, failed runs | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 |
+| Model cost / time per run | $0.053 / 127 s | $0.089 / 103 s | **$0.014** / 100 s | $0.139 / 239 s |
 
-gpt-4.1-mini stays the agent model: it finds the most companies and answers Ask best.
-The evidence rules hold for all three (no wrong company, no guessed name, every quote
+gpt-4.1-mini stays recommended: it finds the most companies and answers Ask best.
+The evidence rules hold for all four (no wrong company, no guessed name, every quote
 found again), because code checks them, not the model. gpt-4o-mini is about 4×
-cheaper and a fair choice when cost matters most. Prices are checked on only a few
-prices per round and each model ran once, so small differences are not meaningful.
-The prompts were tuned on gpt-4.1-mini and used unchanged for the other two.
+cheaper and a fair choice when cost matters most. Gemini 3.8 Flash is the slowest and
+most expensive: its three market runs hit the five-minute limit (so no prices were read),
+but it did best on the deep-dives (the only model to find any of SoundHound's partners,
+2 of 5). Prices are checked on only a few prices per round and each model ran once, so
+small differences are not meaningful. The prompts were tuned on gpt-4.1-mini and used
+unchanged for the others. These four can be chosen in the app.
+
+**Not offered:** Claude Haiku 5.5 (3 of 5 runs failed: it returned more items than a step
+allows, over 12 companies, and the app refuses such an answer) and Mistral Large 4 (5 of 5
+runs failed: its answers took longer than a model call may take, 60 seconds and two retries).
 
 **The three judges compared** (50 market figures across all saved rounds):
 
@@ -397,7 +412,7 @@ following [eval/user-test.md](eval/user-test.md); each session's notes go in
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 391 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 398 tests cover, and the checks with real services
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 
 ## Build plan

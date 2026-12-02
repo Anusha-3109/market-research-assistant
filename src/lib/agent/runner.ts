@@ -9,6 +9,7 @@ import { BudgetedSources, type AgentDeps, type SaveDecision, type SaveRequest } 
 import { buildDeepDiveGraph, type DeepDiveReviewDecision, type DeepDiveReviewRequest } from "@/lib/agent/deep-dive";
 import { buildMarketGraph, type MarketReviewDecision, type MarketReviewRequest } from "@/lib/agent/market";
 import { OpenRouterCaller, type ModelCaller } from "@/lib/agent/model";
+import { DEFAULT_AGENT_MODEL, modelOfRun, type AgentModelId } from "@/lib/agent/models";
 import { checkDeepDiveInput, checkMarketInput } from "@/lib/agent/validate-input";
 import { getConfig, prepareTracing } from "@/lib/config";
 import { getDatabase } from "@/lib/db";
@@ -32,6 +33,8 @@ export interface RunView {
   runId: string;
   mode: ReportMode;
   status: RunStatus;
+  /** The language model the run uses (the default for runs made before the choice existed). */
+  model: string;
   /** What the run is waiting for, when status is "waiting_review". */
   pending: PendingRequest | null;
   report: Report | null;
@@ -115,11 +118,13 @@ export class ResearchRunner {
     const recorder = new UsageRecorder(db);
     const budget = new RunBudget(db, runId, this.options.limits ?? DEFAULT_LIMITS);
     const custom = (await this.options.makeDeps?.(runId, { store, recorder, budget })) ?? {};
+    // Every step of a run uses the model saved with it.
+    const model = modelOfRun((await store.getRun(runId))?.model);
     const deps: AgentDeps = {
       runId,
       store,
       sources: custom.sources ?? new BudgetedSources(await createSourceTools(runId), budget),
-      model: custom.model ?? (new OpenRouterCaller(runId, recorder, budget, getConfig()) as ModelCaller),
+      model: custom.model ?? (new OpenRouterCaller(runId, recorder, budget, { ...getConfig(), OPENROUTER_MODEL: model }) as ModelCaller),
       now: custom.now,
     };
     return { store, recorder, deps };
@@ -130,14 +135,18 @@ export class ResearchRunner {
     return mode === "market" ? buildMarketGraph(deps, saver) : buildDeepDiveGraph(deps, saver);
   }
 
-  async start(mode: "market", input: MarketInput): Promise<RunView>;
-  async start(mode: "deep_dive", input: DeepDiveInput): Promise<RunView>;
-  async start(mode: ReportMode, input: MarketInput | DeepDiveInput): Promise<RunView> {
+  /**
+   * Runs until the first pause (scripts and the evaluation). The model is saved with the
+   * run like in the web app; without one, the configured model (OPENROUTER_MODEL) is used.
+   */
+  async start(mode: "market", input: MarketInput, model?: string): Promise<RunView>;
+  async start(mode: "deep_dive", input: DeepDiveInput, model?: string): Promise<RunView>;
+  async start(mode: ReportMode, input: MarketInput | DeepDiveInput, model: string = getConfig().OPENROUTER_MODEL): Promise<RunView> {
     // Checked before anything runs: an invalid input throws InputError with plain messages.
     const checked = mode === "market" ? checkMarketInput(input as MarketInput) : checkDeepDiveInput(input as DeepDiveInput);
     const runId = `run-${randomUUID()}`;
     const { store } = await this.parts(runId);
-    await store.createRun(runId, mode, checked.value as Record<string, string>);
+    await store.createRun(runId, mode, checked.value as Record<string, string>, null, model);
     return this.advance(runId, mode, { runId, input: checked.value });
   }
 
@@ -155,11 +164,16 @@ export class ResearchRunner {
    * Starts a run and returns at once; the run works in the background until it
    * pauses for the user. The page follows it with view() and progress().
    */
-  async startInBackground(mode: ReportMode, input: MarketInput | DeepDiveInput, userId: string | null = null): Promise<{ runId: string; warnings: string[] }> {
+  async startInBackground(
+    mode: ReportMode,
+    input: MarketInput | DeepDiveInput,
+    userId: string | null = null,
+    model: AgentModelId = DEFAULT_AGENT_MODEL,
+  ): Promise<{ runId: string; warnings: string[] }> {
     const checked = mode === "market" ? checkMarketInput(input as MarketInput) : checkDeepDiveInput(input as DeepDiveInput);
     const runId = `run-${randomUUID()}`;
     const { store } = await this.parts(runId);
-    await store.createRun(runId, mode, checked.value as Record<string, string>, userId);
+    await store.createRun(runId, mode, checked.value as Record<string, string>, userId, model);
     this.inBackground(runId, () => this.advance(runId, mode, { runId, input: checked.value }));
     return { runId, warnings: checked.warnings };
   }
@@ -258,13 +272,17 @@ export class ResearchRunner {
       await recordError(db, runId, "This run's saved progress is missing, so it cannot be continued. Start the research again.");
       run.status = "failed";
     }
+    // A saved report lives in the database; the step-by-step progress may be gone (e.g. the
+    // server instance was replaced), so a finished run shows its report from the database.
+    const stored = !values.draft || run.status === "done" ? await store.loadReport(runId) : null;
     return {
       runId,
       mode: run.mode,
       status: run.status,
+      model: modelOfRun(run.model),
       pending,
-      report: values.draft ?? null,
-      saved: values.saved ?? false,
+      report: stored ?? values.draft ?? null,
+      saved: (values.saved ?? false) || stored !== null,
       limitHit: values.limitHit ?? null,
       usage: await recorder.totals(runId),
       error: run.status === "failed" ? await recordedError(db, runId) : null,

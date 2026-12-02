@@ -22,7 +22,15 @@ the evaluation ([eval/results/](../eval/results)) and the live deployment.
   few points are not meaningful. The model comparison is one round per model.
 - **The judges were checked against one person,** on 8 market figures (agreement 8 of 8;
   one judge, Claude Sonnet 5.5, disagreed with the person once).
-- **The prompts were tuned on gpt-4.1-mini** and used unchanged for the other two models.
+- **The prompts were tuned on gpt-4.1-mini** and used unchanged for the other models.
+- **Two models could not be offered.** Claude Haiku 5.5 returned more items than a step
+  allows (over 12 companies) in 3 of 5 runs, and the app refuses such an answer; keeping
+  the first 12 instead would fix it. Mistral Large 4 timed out in all 5 runs (a model call
+  may take 60 seconds, with two retries); a longer limit for slow models might help, but
+  the runs would then hit the five-minute run limit. Other providers tried are blocked by
+  the account's OpenRouter guardrail, so the choice is OpenAI and Google only.
+- **Gemini 3.8 Flash is slow for market runs:** all three hit the five-minute limit (no
+  prices read), at about $0.14 per run on average; it is listed with these numbers.
 - **User tests** are prepared ([eval/user-test.md](../eval/user-test.md)) but not done yet.
 
 ## The deployed app

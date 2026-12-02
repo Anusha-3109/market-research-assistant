@@ -6,7 +6,10 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ModelChoice } from "@/components/markavi/model-choice";
+import { DEFAULT_AGENT_MODEL, type AgentModelId } from "@/lib/agent/models";
 import { limitNotice, type LimitNotice } from "@/lib/auth/limits";
+import type { ModelStat } from "@/lib/eval/results-page";
 import { api, ApiError } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
 
@@ -37,9 +40,10 @@ const MODES: Record<Mode, { title: string; icon: typeof MapPin; description: str
   },
 };
 
-export function StartForm() {
+export function StartForm({ modelStats = {} }: { modelStats?: Record<string, ModelStat> }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("market");
+  const [model, setModel] = useState<AgentModelId>(DEFAULT_AGENT_MODEL);
   const [values, setValues] = useState<Record<string, string>>({});
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -60,8 +64,8 @@ export function StartForm() {
     try {
       const request =
         mode === "market"
-          ? { mode, input: { product: values.product ?? "", country: values.country ?? "" } }
-          : { mode, input: { company: values.company ?? "", market: values.market ?? "" } };
+          ? { mode, input: { product: values.product ?? "", country: values.country ?? "" }, model }
+          : { mode, input: { company: values.company ?? "", market: values.market ?? "" }, model };
       const { runId, warnings } = await api.start(request);
       router.push(`/runs/${runId}${warnings.length ? `?warning=${encodeURIComponent(warnings[0])}` : ""}`);
     } catch (error) {
@@ -123,6 +127,7 @@ export function StartForm() {
             </div>
           ))}
         </div>
+        <ModelChoice value={model} onChange={setModel} stats={modelStats} />
         {limit && (
           <div role="status" className="mt-3 rounded-lg border bg-muted/60 px-3 py-2.5 text-sm">
             <p className="font-medium">{limit.title}</p>

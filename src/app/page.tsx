@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/markavi/app-shell";
 import { StartForm } from "@/components/markavi/start-form";
+import { loadEvaluationPage, modelStats } from "@/lib/eval/results-page";
 
 export default function Home() {
   return (
@@ -13,7 +14,8 @@ export default function Home() {
         </p>
         <div className="mt-8 w-full text-left">
           <div className="flex justify-center">
-            <StartForm />
+            {/* Each model's results from the saved evaluation rounds, shown in the model choice. */}
+            <StartForm modelStats={modelStats(loadEvaluationPage())} />
           </div>
         </div>
       </div>

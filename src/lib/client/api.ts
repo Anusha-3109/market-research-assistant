@@ -42,9 +42,10 @@ export interface AccountInfo {
 
 export type RunState = RunView & { progress: Progress; working: boolean };
 
-export type StartRequest =
+export type StartRequest = (
   | { mode: "market"; input: { product: string; country: string } }
-  | { mode: "deep_dive"; input: { company: string; market: string } };
+  | { mode: "deep_dive"; input: { company: string; market: string } }
+) & { model?: string };
 
 export const api = {
   listRuns: () => call<{ runs: RunSummary[] }>("/api/runs").then((r) => r.runs),

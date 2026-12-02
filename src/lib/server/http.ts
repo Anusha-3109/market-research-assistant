@@ -1,5 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
+import { AGENT_MODELS, isAgentModel } from "@/lib/agent/models";
 import { QuestionError } from "@/lib/agent/ask";
 import { AuthError } from "@/lib/auth/accounts";
 import { LimitReachedError } from "@/lib/agent/budget";
@@ -35,9 +36,15 @@ export async function readJson(request: Request): Promise<unknown> {
 
 // ---------------------------------------------------------- request shapes
 
+/** A model from the list in code (models.ts); anything else is refused. Optional: the default is used. */
+const agentModel = z
+  .string()
+  .refine(isAgentModel, { message: `Choose one of the offered models: ${AGENT_MODELS.map((m) => m.label).join(", ")}.` })
+  .optional();
+
 export const startSchema = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("market"), input: z.object({ product: z.string(), country: z.string() }) }),
-  z.object({ mode: z.literal("deep_dive"), input: z.object({ company: z.string(), market: z.string() }) }),
+  z.object({ mode: z.literal("market"), input: z.object({ product: z.string(), country: z.string() }), model: agentModel }),
+  z.object({ mode: z.literal("deep_dive"), input: z.object({ company: z.string(), market: z.string() }), model: agentModel }),
 ]);
 
 const short = z.string().max(200);

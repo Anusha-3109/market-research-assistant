@@ -11,6 +11,8 @@ export interface Run {
   status: RunStatus;
   createdAt: string;
   updatedAt: string;
+  /** The model chosen for the run; null for runs made before the choice existed. */
+  model: string | null;
 }
 
 /** Thrown when a report breaks a rule; nothing is saved. */
@@ -38,14 +40,17 @@ export class ReportStore {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  /** userId: the account the run belongs to (none for runs made by scripts and tests). */
-  async createRun(id: string, mode: ReportMode, input: Record<string, string>, userId: string | null = null): Promise<Run> {
+  /**
+   * userId: the account the run belongs to (none for runs made by scripts and tests).
+   * model: the language model chosen for the run (none means the default).
+   */
+  async createRun(id: string, mode: ReportMode, input: Record<string, string>, userId: string | null = null, model: string | null = null): Promise<Run> {
     const at = this.now().toISOString();
     await this.db.execute({
-      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES (?, ?, ?, 'running', ?, ?, ?)`,
-      args: [id, mode, JSON.stringify(input), at, at, userId],
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id, model) VALUES (?, ?, ?, 'running', ?, ?, ?, ?)`,
+      args: [id, mode, JSON.stringify(input), at, at, userId, model],
     });
-    return { id, mode, input, status: "running", createdAt: at, updatedAt: at };
+    return { id, mode, input, status: "running", createdAt: at, updatedAt: at, model };
   }
 
   async setRunStatus(id: string, status: RunStatus): Promise<void> {
@@ -67,6 +72,7 @@ export class ReportStore {
       status: row.status as RunStatus,
       createdAt: String(row.created_at),
       updatedAt: String(row.updated_at),
+      model: row.model == null ? null : String(row.model),
     };
   }
 

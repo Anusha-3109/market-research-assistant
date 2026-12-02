@@ -1,4 +1,5 @@
 import { Check, ChevronDown, X } from "lucide-react";
+import { isAgentModel } from "@/lib/agent/models";
 import type { CaseRun } from "@/lib/eval/run";
 import { compareModels, compareRounds, costRange, type ChangeRow, type EvaluationPage, type JudgeStat, type Round } from "@/lib/eval/results-page";
 
@@ -130,8 +131,8 @@ function Bars({ rows }: { rows: ChangeRow[] }) {
   );
 }
 
-/** Fixed colours per series, in order (the same three as the judges and models charts). */
-const SERIES = ["bg-[#2a78d6]", "bg-[#eb6834]", "bg-[#1baf7a]"];
+/** Fixed colours per series, in order (the judges use the first three; up to six models). */
+const SERIES = ["bg-[#2a78d6]", "bg-[#eb6834]", "bg-[#1baf7a]", "bg-[#eda100]", "bg-[#e87ba4]", "bg-[#6250d6]"];
 const short = (model: string) => model.split("/").pop() ?? model;
 
 /** Horizontal bars, one group per measure and one bar per series, in percent. */
@@ -201,11 +202,20 @@ function JudgeComparison({ judges }: { judges: JudgeStat[] }) {
 }
 
 function ModelComparison({ models }: { models: Round[] }) {
-  const names = models.map((m) => short(m.model));
+  // Models evaluated but not offered in the app are marked, so their numbers are not read as a recommendation.
+  const names = models.map((m) => `${short(m.model)}${isAgentModel(m.model) ? "" : " (not offered)"}`);
   const rows = compareModels(models.map((m) => m.totals));
+  const failed = models.filter((m) => m.totals.failedRuns > 0);
   return (
     <>
       <GroupedBars names={names} groups={rows.filter((r) => r.bars)} />
+      {failed.length > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Percentages count only the runs that finished.{" "}
+          {failed.map((m) => `${short(m.model)}: ${m.totals.failedRuns} of ${m.totals.runs} runs failed`).join("; ")}.
+          Only models whose round worked are offered in the app.
+        </p>
+      )}
       <div className="mt-5 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-muted-foreground">
@@ -367,7 +377,7 @@ export function EvaluationView({ data }: { data: EvaluationPage | null }) {
       {data.models.length > 1 && (
         <Section
           title="Agent models compared"
-          intro={`The same ${t.runs} cases, run by each model that wrote the research (its latest full round). The judges stay the same for every model and come from other companies than the agent models.`}
+          intro={`The same ${t.runs} cases, run by each model that wrote the research (its latest full round); each round is checked to have used only its own model. The judges stay the same for every model; they grade only the market figures, everything else is scored by code.`}
         >
           <ModelComparison models={data.models} />
         </Section>

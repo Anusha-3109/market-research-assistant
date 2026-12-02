@@ -26,6 +26,20 @@ import type { RunTotals } from "@/lib/usage/types";
 
 export const CASES_DIR = path.join(process.cwd(), "eval", "cases");
 
+/** Thrown when an evaluation run used another model than the one being evaluated. */
+export class WrongModelError extends Error {}
+
+/** Every recorded model call of these runs used the expected model; otherwise WrongModelError names the others. */
+export async function checkModelsUsed(db: Client, runIds: string[], expected: string): Promise<void> {
+  const marks = runIds.map(() => "?").join(", ");
+  const { rows } = await db.execute({
+    sql: `SELECT DISTINCT model FROM usage_events WHERE kind = 'model' AND run_id IN (${marks})`,
+    args: runIds,
+  });
+  const others = rows.map((r) => String(r.model)).filter((m) => m !== expected);
+  if (others.length) throw new WrongModelError(`This round evaluates ${expected}, but the run used ${others.join(", ")}. The round was stopped so its results are not saved under the wrong model.`);
+}
+
 export function loadCases(dir = CASES_DIR): EvalCase[] {
   return readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
@@ -147,7 +161,9 @@ export async function runCase(c: EvalCase, log: (line: string) => void = () => u
   });
   const started = Date.now();
   const startedAt = new Date(started).toISOString();
-  let view = c.mode === "market" ? await runner.start("market", c.input) : await runner.start("deep_dive", c.input);
+  // The model being evaluated is saved with the run (like a user's choice), and checked afterwards.
+  const evaluated = getConfig().OPENROUTER_MODEL;
+  let view = c.mode === "market" ? await runner.start("market", c.input, evaluated) : await runner.start("deep_dive", c.input, evaluated);
   log(`  run ${view.runId}`);
   while (view.status === "waiting_review" && view.pending) {
     log(`  pause: ${view.pending.kind}, approved`);
@@ -165,6 +181,9 @@ export async function runCase(c: EvalCase, log: (line: string) => void = () => u
       log(`  asked: ${q.question}`);
     }
   }
+
+  // A round must measure the model it is named after: stop if any call of the run or its questions used another.
+  await checkModelsUsed(db, [view.runId, `ask:${view.runId}`], evaluated);
 
   const texts = recordings.get(view.runId)?.texts ?? new Map<string, string>();
   const run: CaseRun = {

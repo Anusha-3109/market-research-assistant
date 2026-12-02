@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/markavi/status-badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { SaveRequest } from "@/lib/agent/common";
+import { modelLabel } from "@/lib/agent/models";
 import type { DeepDiveReviewRequest } from "@/lib/agent/deep-dive";
 import type { MarketReviewRequest } from "@/lib/agent/market";
 import { api, ApiError, type RunState } from "@/lib/client/api";
@@ -87,7 +88,8 @@ export function RunView({ runId }: { runId: string }) {
             <StatusBadge status={state.status} saved={state.saved} />
             <span>
               Model cost ${state.usage.costUsd.toFixed(3)}
-              {state.usage.costIncomplete ? " (at least)" : ""} · search credits {state.usage.credits} · {Math.round(state.usage.latencyMs / 1000)} s active
+              {state.usage.costIncomplete ? " (at least)" : ""} · search credits {state.usage.credits} · {Math.round(state.usage.latencyMs / 1000)} s active · model{" "}
+              {modelLabel(state.model)}
             </span>
           </p>
         </div>

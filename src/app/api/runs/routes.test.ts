@@ -10,7 +10,9 @@ import { Accounts } from "@/lib/auth/accounts";
 import { LogMailer } from "@/lib/auth/email";
 import { openDatabase } from "@/lib/db";
 import type { MarketReport } from "@/lib/report/schema";
-import { setAppForTests, type AppSettings } from "@/lib/server/app";
+import { cerenceDeepDive } from "@/lib/report/fixtures";
+import { ReportStore } from "@/lib/report/store";
+import { askModelId, setAppForTests, type AppSettings } from "@/lib/server/app";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
 import { GET as exportReport } from "./[id]/export/route";
 import { POST as resume } from "./[id]/resume/route";
@@ -256,6 +258,63 @@ describe("a run whose saved progress is missing", () => {
     const s = await runState("run-lost");
     expect(s.status).toBe("failed");
     expect(s.error).toMatch(/saved progress is missing/);
+  });
+});
+
+describe("the model choice", () => {
+  it("saves the chosen model with the run, uses the default without one, and refuses a model not on the list", async () => {
+    const chosen = await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" }, model: "openai/gpt-4o-mini" }));
+    expect(chosen.status).toBe(202);
+    const id = ((await chosen.json()) as { runId: string }).runId;
+    expect(((await until(id, (s) => s.status === "waiting_review")) as unknown as { model: string }).model).toBe("openai/gpt-4o-mini");
+    expect(await askModelId(db, id)).toBe("openai/gpt-4o-mini"); // Ask uses the model that wrote the report
+
+    const plain = await startMarket();
+    expect(((await until(plain, (s) => s.status === "waiting_review")) as unknown as { model: string }).model).toBe("openai/gpt-4.1-mini");
+
+    const refused = await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" }, model: "openai/o3-pro" }));
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { problems: string[] }).problems[0]).toMatch(/Choose one of the offered models/);
+    // Taken off the list after their evaluation rounds (most or all runs failed), so refused like any other.
+    for (const left of ["anthropic/claude-haiku-5.5", "mistralai/mistral-large-4-0"]) {
+      expect((await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" }, model: left }))).status).toBe(400);
+    }
+    const gemini = await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" }, model: "google/gemini-3.8-flash" }));
+    expect(gemini.status).toBe(202);
+  });
+
+  it("saves the model a script starts a run with, also one not offered to users (as the evaluation does)", async () => {
+    const runner = new ResearchRunner({
+      db,
+      checkpointer: new MemorySaver(),
+      makeDeps: async (runId, { recorder, budget }) => ({
+        sources: new BudgetedSources(new FakeSources(data, recorder, runId), budget),
+        model: new ScriptedModel(script, recorder, runId),
+        now: () => new Date("2026-11-30T12:00:00Z"),
+      }),
+    });
+    const view = await runner.start("market", { product: "AI meeting assistant", country: "Germany" }, "anthropic/claude-haiku-5.5");
+    expect(view.model).toBe("anthropic/claude-haiku-5.5");
+    expect((await new ReportStore(db).getRun(view.runId))?.model).toBe("anthropic/claude-haiku-5.5");
+    expect(await askModelId(db, view.runId)).toBe("anthropic/claude-haiku-5.5");
+  });
+
+  it("treats a run made before the choice existed as using the default model", async () => {
+    await db.execute(`INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES ('run-older', 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'stopped', '2026-11-30T10:00:00Z', '2026-11-30T10:00:00Z', (SELECT id FROM users))`);
+    expect(((await runState("run-older")) as unknown as { model: string }).model).toBe("openai/gpt-4.1-mini");
+    expect(await askModelId(db, "run-older")).toBe("openai/gpt-4.1-mini");
+  });
+});
+
+describe("a saved report when the run's progress is gone", () => {
+  it("is still shown, asked about and downloaded, from the database", async () => {
+    await db.execute(`INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES ('run-cerence', 'deep_dive', '{"company":"Cerence (CRNC)","market":"In-car voice AI"}', 'done', '2026-11-30T10:00:00Z', '2026-11-30T10:00:00Z', (SELECT id FROM users))`);
+    await new ReportStore(db).saveReport({ ...cerenceDeepDive(), runId: "run-cerence" });
+    const s = await runState("run-cerence");
+    expect(s.status).toBe("done");
+    expect(s.report?.title).toBe(cerenceDeepDive().title);
+    expect(((await (await getRun(get(), ctx("run-cerence"))).json()) as { saved: boolean }).saved).toBe(true);
+    expect((await ask(post({ question: "What do customers say in reviews?" }), ctx("run-cerence"))).status).toBe(200);
   });
 });
 

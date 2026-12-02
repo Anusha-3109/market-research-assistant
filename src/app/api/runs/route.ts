@@ -1,3 +1,4 @@
+import { chosenModel } from "@/lib/agent/models";
 import { checkDailyLimits } from "@/lib/auth/accounts";
 import { getApp } from "@/lib/server/app";
 import { accounts, requireUser, requireUserForChange } from "@/lib/server/auth";
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
     const app = getApp();
     const { dailyRuns, dailyCostUsd } = app.settings();
     await checkDailyLimits(await accounts(), user.id, { runs: dailyRuns, costUsd: dailyCostUsd });
-    const { runId, warnings } = await app.runner.startInBackground(body.mode, body.input, user.id);
+    const { runId, warnings } = await app.runner.startInBackground(body.mode, body.input, user.id, chosenModel(body.model));
     return Response.json({ runId, warnings }, { status: 202 });
   } catch (error) {
     return errorResponse(error);

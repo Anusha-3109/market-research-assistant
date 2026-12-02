@@ -45,6 +45,23 @@ comparison of three models on the same five cases kept gpt-4.1-mini: it found th
 companies (40%) and answered Ask best (83%); gpt-4o-mini was about 4× cheaper but found
 fewer. *Cost:* one more service between the app and the model provider.
 
+**A model choice from a fixed list, with its evaluation shown.** The founder may choose
+the model for a run on the start screen (folded away; most keep the recommended one).
+The server accepts only the four models listed in `src/lib/agent/models.ts` (three from
+OpenAI, one from Google), never free text, so nobody can make the app call an expensive
+or untested model through the API. The model is saved with the run, used for every step
+and for Ask, and shown on the run page. Next to each model the start screen shows its
+results from the saved evaluation rounds, so the choice is made on evidence. A model is
+offered only after a round in which it worked: Claude Haiku 5.5 (3 of 5 runs failed) and
+Mistral Large 4 (5 of 5 failed) were evaluated and left out. *Cost:* the prompts are tuned
+on one model; the others are measured, not tuned.
+
+**Every evaluation round checks the model it used.** The evaluation saves the model it
+measures with each run, and afterwards checks every recorded model call. A round that
+called another model is stopped and nothing is written. This came from a real mistake:
+after the model choice was added, two rounds silently ran on the default model, and their
+results nearly went out under another model's name.
+
 **Market figures judged by three models plus a fixed rule, checked against a person.**
 Whether a market size "fits" a product and country is a judgement, so three models from
 other companies than the agent's (Claude Sonnet 5.5, Gemini 3.8 Flash, Mistral Large 4)

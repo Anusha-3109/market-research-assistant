@@ -2,6 +2,8 @@ import type { Client } from "@libsql/client";
 import { MAX_QUESTIONS_PER_REPORT } from "@/lib/agent/ask";
 import { DEFAULT_LIMITS, RunBudget } from "@/lib/agent/budget";
 import { OpenRouterCaller, type ModelCaller } from "@/lib/agent/model";
+import { modelOfRun } from "@/lib/agent/models";
+import { ReportStore } from "@/lib/report/store";
 import { ResearchRunner } from "@/lib/agent/runner";
 import { getConfig } from "@/lib/config";
 import { getDatabase } from "@/lib/db";
@@ -31,6 +33,11 @@ export interface AppSettings {
   appUrl: string;
 }
 
+/** Questions about a report are answered by the model that wrote it (the default for older runs). */
+export async function askModelId(db: Client, runId: string): Promise<string> {
+  return modelOfRun((await new ReportStore(db).getRun(runId))?.model);
+}
+
 function realApp(): AppServices {
   return {
     runner: new ResearchRunner(),
@@ -40,7 +47,7 @@ function realApp(): AppServices {
       const askId = `ask:${runId}`;
       // Questions have their own small budget, apart from the research run's.
       const budget = new RunBudget(db, askId, { ...DEFAULT_LIMITS, modelCalls: MAX_QUESTIONS_PER_REPORT, costUsd: 0.1 });
-      return new OpenRouterCaller(askId, new UsageRecorder(db), budget, getConfig());
+      return new OpenRouterCaller(askId, new UsageRecorder(db), budget, { ...getConfig(), OPENROUTER_MODEL: await askModelId(db, runId) });
     },
     settings() {
       const config = getConfig();

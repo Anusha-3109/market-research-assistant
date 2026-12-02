@@ -1,0 +1,173 @@
+{
+ "stamp": "2026-12-02T09-20-01",
+ "model": "mistralai/mistral-large-4-0",
+ "totals": {
+  "figures": "–",
+  "runs": 5,
+  "checkedRuns": 5,
+  "failedRuns": 5,
+  "recall": null,
+  "wrongCompanies": 0,
+  "prices": "–",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "–",
+  "numbers": "–",
+  "ask": "–",
+  "avgCostUsd": 0.01357048,
+  "avgSeconds": 282
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-4a9719c8-2417-43d3-bf52-1486cb482a78",
+   "startedAt": "2026-12-02T09:20:01.747Z",
+   "status": "failed",
+   "error": "Request timed out.",
+   "limitHit": null,
+   "seconds": 204,
+   "usage": {
+    "runId": "run-4a9719c8-2417-43d3-bf52-1486cb482a78",
+    "steps": 9,
+    "failedSteps": 1,
+    "inputTokens": 405,
+    "outputTokens": 773,
+    "credits": 4,
+    "costUsd": 0.0019068,
+    "costIncomplete": true,
+    "latencyMs": 203996,
+    "searches": 5,
+    "pages": 2
+   },
+   "scores": {
+    "integrity": null,
+    "market": null,
+    "deepDive": null,
+    "ask": null,
+    "figures": null
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-22689b39-7756-43cb-8363-4f747021980a",
+   "startedAt": "2026-12-02T09:23:26.085Z",
+   "status": "failed",
+   "error": "Request timed out.",
+   "limitHit": null,
+   "seconds": 217,
+   "usage": {
+    "runId": "run-22689b39-7756-43cb-8363-4f747021980a",
+    "steps": 9,
+    "failedSteps": 1,
+    "inputTokens": 406,
+    "outputTokens": 1352,
+    "credits": 6,
+    "costUsd": 0.0031234,
+    "costIncomplete": true,
+    "latencyMs": 216651,
+    "searches": 5,
+    "pages": 2
+   },
+   "scores": {
+    "integrity": null,
+    "market": null,
+    "deepDive": null,
+    "ask": null,
+    "figures": null
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-194c35f9-879e-490a-81bc-3863655e27b7",
+   "startedAt": "2026-12-02T09:27:02.933Z",
+   "status": "failed",
+   "error": "Request timed out.",
+   "limitHit": null,
+   "seconds": 454,
+   "usage": {
+    "runId": "run-194c35f9-879e-490a-81bc-3863655e27b7",
+    "steps": 28,
+    "failedSteps": 13,
+    "inputTokens": 43395,
+    "outputTokens": 12543,
+    "credits": 9,
+    "costUsd": 0.03316992,
+    "costIncomplete": true,
+    "latencyMs": 453278,
+    "searches": 8,
+    "pages": 4
+   },
+   "scores": {
+    "integrity": null,
+    "market": null,
+    "deepDive": null,
+    "ask": null,
+    "figures": null
+   }
+  },
+  {
+   "caseId": "cerence",
+   "keyStatus": "checked",
+   "runId": "run-3062b8ff-83b7-4251-bb22-d2d080239e19",
+   "startedAt": "2026-12-02T09:34:36.670Z",
+   "status": "failed",
+   "error": "Request timed out.",
+   "limitHit": null,
+   "seconds": 330,
+   "usage": {
+    "runId": "run-3062b8ff-83b7-4251-bb22-d2d080239e19",
+    "steps": 27,
+    "failedSteps": 1,
+    "inputTokens": 9990,
+    "outputTokens": 8197,
+    "credits": 0,
+    "costUsd": 0.01872318,
+    "costIncomplete": true,
+    "latencyMs": 330010,
+    "searches": 24,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": null,
+    "market": null,
+    "deepDive": null,
+    "ask": null,
+    "figures": null
+   }
+  },
+  {
+   "caseId": "soundhound",
+   "keyStatus": "checked",
+   "runId": "run-85057662-fe16-4038-bf25-8fa8e47a9119",
+   "startedAt": "2026-12-02T09:40:06.865Z",
+   "status": "failed",
+   "error": "Request timed out.",
+   "limitHit": null,
+   "seconds": 205,
+   "usage": {
+    "runId": "run-85057662-fe16-4038-bf25-8fa8e47a9119",
+    "steps": 31,
+    "failedSteps": 1,
+    "inputTokens": 9091,
+    "outputTokens": 2174,
+    "credits": 0,
+    "costUsd": 0.0109291,
+    "costIncomplete": true,
+    "latencyMs": 204456,
+    "searches": 29,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": null,
+    "market": null,
+    "deepDive": null,
+    "ask": null,
+    "figures": null
+   }
+  }
+ ]
+}

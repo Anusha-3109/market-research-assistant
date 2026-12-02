@@ -112,6 +112,8 @@ const SCHEMA = [
 /** Changes to tables that already exist in older databases. Each runs once; a column that exists is skipped. */
 const MIGRATIONS: { table: string; column: string; sql: string }[] = [
   { table: "runs", column: "user_id", sql: `ALTER TABLE runs ADD COLUMN user_id TEXT` },
+  // The model chosen for the run; empty for runs made before the choice existed (they used the default).
+  { table: "runs", column: "model", sql: `ALTER TABLE runs ADD COLUMN model TEXT` },
 ];
 
 export async function openDatabase(url: string, authToken?: string): Promise<Client> {
