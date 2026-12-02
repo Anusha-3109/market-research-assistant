@@ -143,9 +143,15 @@ minimum.
    and length (short, balanced, detailed) of the answers are set in Settings.
    **Rating:** thumbs up or down under each answer, and "Was this report useful?" at the
    end of a saved report; a thumbs down asks what could be better (reasons and an
-   optional comment). Clicking the same thumb again takes the rating back. The ratings
-   never change a prompt: when your last 10 answer ratings say "too long" (or "too
-   short") at least twice, the Ask panel suggests the Length setting that fits.
+   optional comment). Clicking the same thumb again takes the rating back. When your last
+   10 answer ratings say "too long" (or "too short") at least twice, the Ask panel suggests
+   the Length setting that fits. **Learning from ratings** (as in Sprint 3): a reason given
+   at least twice in your last 10 answer ratings (wrong facts, missing sources, off topic,
+   too long, too short) adds a fixed tip to your Ask instructions, e.g. "a source for every
+   sentence". Only these fixed sentences are added, never a comment you typed; the rules
+   and checks stay the same, and research runs are not changed, so the evaluation still
+   holds. The Ask panel shows what was learned, with **Forget** (earlier ratings then stop
+   counting). "Too long" and "too short" cancel out, and a Length you chose in Settings wins.
 7. **Evaluation** (top bar): how well Markavi does its job, from the saved evaluation
    rounds: the headline, each case, the judges next to a person's ratings, the three
    agent models and the three judges compared, and before and after. Read-only: it
@@ -170,7 +176,9 @@ minimum.
    **Admin** (the owner, i.e. the first account, only): today's cost and answers, the
    week's saved reports and active accounts, and cost per day; **Feedback**: the share of
    ratings that were helpful, what was rated, the top reason and the newest comments, each
-   with the model, tone and length it was written with (last 7 days); and **temperature and max
+   with the model, tone and length it was written with (last 7 days); **Learn from ratings**:
+   on or off for every account, with the helpful share of answers written with and without
+   lessons; and **temperature and max
    tokens** for the owner's own runs and their Ask answers (0 to 1, and no limit, 8,000,
    4,000 or 2,000 tokens per model call). The defaults are the tested values (0, no limit);
    other accounts always use them. Each run keeps its values, and the run page shows them
@@ -449,7 +457,7 @@ following [eval/user-test.md](eval/user-test.md); each session's notes go in
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 447 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 454 tests cover, and the checks with real services
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 
 ## Build plan

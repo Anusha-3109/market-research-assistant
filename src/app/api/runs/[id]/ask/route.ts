@@ -1,6 +1,7 @@
 import { answerStyle } from "@/lib/agent/answer-style";
 import { askReport, checkQuestion, listAnswers, MAX_QUESTIONS_PER_REPORT, QuestionError, saveAnswer } from "@/lib/agent/ask";
 import { checkDailyLimits } from "@/lib/auth/accounts";
+import { learnedLessons } from "@/lib/learning";
 import { getApp } from "@/lib/server/app";
 import { accounts, requireOwnedRun, requireUser, requireUserForChange } from "@/lib/server/auth";
 import { askSchema, errorResponse, readJson } from "@/lib/server/http";
@@ -34,9 +35,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if ((await listAnswers(db, id)).length >= MAX_QUESTIONS_PER_REPORT) {
       throw new QuestionError(`This report has reached its limit of ${MAX_QUESTIONS_PER_REPORT} questions.`);
     }
-    // Worded in the tone and length chosen in Settings; the rules and checks are the same for every style.
+    // Worded in the tone and length chosen in Settings, with what was learned from this account's ratings;
+    // the rules and checks are the same for every style.
     const style = answerStyle(await (await accounts()).settings(user.id));
-    const answer = await askReport(view.report, question, await app.askModel(id), undefined, style);
+    const lessons = await learnedLessons(db, user.id, style.length);
+    const answer = await askReport(view.report, question, await app.askModel(id), undefined, style, lessons);
     await saveAnswer(db, id, answer);
     return Response.json(answer);
   } catch (error) {

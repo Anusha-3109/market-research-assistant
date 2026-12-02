@@ -5,6 +5,7 @@ import { DEFAULT_STYLE, styleInstruction, type AnswerStyle } from "@/lib/agent/a
 import { amountInQuote, numbersIn } from "@/lib/agent/evidence";
 import type { ModelCaller } from "@/lib/agent/model";
 import { system } from "@/lib/agent/prompts";
+import { lessonInstruction, type Lesson } from "@/lib/learning";
 import { INSTRUCTION_LIKE } from "@/lib/agent/validate-output";
 import { collectItems } from "@/lib/report/check";
 import type { Report } from "@/lib/report/schema";
@@ -36,6 +37,8 @@ export interface AskAnswer {
   citations: Citation[];
   notInReport: boolean;
   createdAt: string;
+  /** What Ask had learned from this account's ratings when it answered (learning.ts); missing on older answers. */
+  learned?: Lesson[];
 }
 
 export const MAX_QUESTION = 500;
@@ -72,6 +75,7 @@ export async function askReport(
   model: ModelCaller,
   now = () => new Date(),
   style: AnswerStyle = DEFAULT_STYLE,
+  lessons: readonly Lesson[] = [],
 ): Promise<AskAnswer> {
   const sourceNumber = new Map(report.sources.map((s, i) => [s.id, i + 1]));
   const items = collectItems(report.body).map((x) => x.item);
@@ -90,6 +94,8 @@ export async function askReport(
         "Every sentence that states a fact must end with the ID of that fact in brackets, like [F12]; list the same IDs in factIds. An answer without these markers is not shown. " +
         "Do not use outside knowledge, do not guess, and do not add figures the facts do not state. " +
         "If the facts do not answer the question, set notInReport to true and say briefly what the report does not cover. " +
+        // Learned from this account's ratings: fixed tips only, never a user's comment (learning.ts).
+        lessonInstruction(lessons) +
         // Tone and length from Settings: fixed choices only (answer-style.ts).
         styleInstruction(style),
     ),
@@ -102,7 +108,7 @@ export async function askReport(
   ]);
   const cited = [...new Set([...reply.factIds, ...[...reply.answer.matchAll(/\[(F\d+|D\d+)\]/g)].map((m) => m[1])])].filter((id) => known.has(id));
 
-  const base = { id: randomUUID(), question, createdAt: now().toISOString() };
+  const base = { id: randomUUID(), question, createdAt: now().toISOString(), learned: [...lessons] };
   const support = cited.map((id) => `${known.get(id)!.claim} ${known.get(id)!.quote}`).join(" ");
   const sourceHosts = new Set(report.sources.map((s) => new URL(s.url).hostname.replace(/^www\./, "")));
   const urls = reply.answer.match(/https?:\/\/[^\s)\]]+/g) ?? [];

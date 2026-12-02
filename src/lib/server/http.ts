@@ -98,6 +98,8 @@ export const settingsSchema = z
     maxTokens: z.union([z.null(), z.number()]).refine(isMaxTokens, { message: `Max tokens must be one of ${MAX_TOKEN_CHOICES.join(", ")}, or no limit.` }).optional(),
     // The owner only (checked in the route): the tools turned off for every account's new runs.
     disabledTools: z.array(z.enum(TOOLS)).max(TOOLS.length).optional(),
+    // The owner only (checked in the route): whether Ask learns from every account's ratings.
+    learnFromRatings: z.boolean().optional(),
   })
   .strict();
 export const forgotPasswordSchema = z.object({ email: field }).strict();

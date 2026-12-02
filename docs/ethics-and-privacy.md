@@ -30,7 +30,10 @@ No data is sold or shared for any other purpose, and nothing is used to train a 
   you delete them with your account.
 - **Your ratings:** thumbs up or down, the reasons and any comment you type, with the
   model and settings the answer was written with. The owner sees the totals and the
-  newest comments (Settings, Admin), shown as plain text; ratings never change a prompt.
+  newest comments (Settings, Admin), shown as plain text. A reason you give more than
+  once adds a fixed tip to your own Ask instructions (never your comment, never another
+  account's); the Ask panel shows it, and **Forget** stops earlier ratings counting. The
+  owner can turn learning off for everyone.
 - **Deleting your account** (Account page, with your password and the word DELETE)
   removes your runs, reports, sources, questions, ratings, usage records, sessions and
   reset links in one step. Not removed by it: LangSmith traces, the request log of Cloud Run,

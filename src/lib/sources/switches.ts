@@ -1,4 +1,5 @@
 import type { Client } from "@libsql/client";
+import { readAppSetting, writeAppSetting } from "@/lib/app-settings";
 import type { ProviderName } from "@/lib/sources/types";
 
 /**
@@ -67,17 +68,12 @@ const KEY = "disabled_tools";
 
 /** The tools turned off for new runs (none until the owner turns one off). */
 export async function loadDisabledTools(db: Client): Promise<ToolName[]> {
-  const { rows } = await db.execute({ sql: `SELECT value_json FROM app_settings WHERE key = ?`, args: [KEY] });
-  return rows[0] ? disabledToolsOf(String(rows[0].value_json)) : [];
+  return disabledToolsOf(await readAppSetting(db, KEY));
 }
 
 export async function saveDisabledTools(db: Client, disabled: readonly ToolName[], now: Date = new Date()): Promise<ToolName[]> {
   const clean = disabledToolsOf([...disabled]);
   checkSwitches(clean);
-  await db.execute({
-    sql: `INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?)
-          ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
-    args: [KEY, JSON.stringify(clean), now.toISOString()],
-  });
+  await writeAppSetting(db, KEY, clean, now);
   return clean;
 }

@@ -16,6 +16,7 @@ import { howItWorksFacts } from "@/lib/eval/how-it-works-facts";
 import { loadEvaluationPage, modelStats } from "@/lib/eval/results-page";
 import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
 import { loadDisabledTools } from "@/lib/sources/switches";
+import { learningOn } from "@/lib/learning";
 
 export const metadata = { title: "Settings · Markavi" };
 
@@ -41,6 +42,7 @@ async function Settings() {
       generation={owner ? generationOf(saved) : null}
       feedback={owner ? await feedbackStats(await getDatabase()) : null}
       disabledTools={disabledTools}
+      learning={owner ? await learningOn(await getDatabase()) : null}
       // Whether each tool can work at all (a key is set); never the key itself.
       toolKeys={{ firecrawl: Boolean(config.FIRECRAWL_API_KEY), tavily: Boolean(config.TAVILY_API_KEY), free: true, sec: Boolean(config.SEC_EDGAR_USER_AGENT) }}
     />

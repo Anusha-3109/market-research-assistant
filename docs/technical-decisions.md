@@ -39,6 +39,14 @@ results for 24 hours (SEC for 7 days) so nothing is paid for twice, and reads pa
 through a safe download layer that checks the address at connection time (no private
 networks), and limits size and type. *Cost:* three providers to keep working.
 
+**Learning from ratings with fixed tips, for Ask only.** A thumbs-down reason given twice
+in an account's last 10 answer ratings adds a fixed sentence to that account's Ask prompt,
+as in Sprint 3. Fixed sentences, not the user's comments, so a rating can never put
+instructions in a prompt; Ask only, so the research runs stay the ones the evaluation
+measured. Each answer keeps what it was written with, and the owner sees the helpful share
+with and without lessons. *Cost:* the tips are general; a comment's details only reach the
+owner, not the model.
+
 **Tool switches in that one entry point, not in the workflows.** The owner turns a tool
 off in Settings (Admin); `SourceTools` skips it like a tool without a key, also its cached
 results, so the workflows need no change and the usual backups take over. The list is

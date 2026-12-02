@@ -2,24 +2,27 @@ import { listAnswers } from "@/lib/agent/ask";
 import { answerStyle } from "@/lib/agent/answer-style";
 import { modelOfRun } from "@/lib/agent/models";
 import { feedbackHint, listRatings, RatingError, saveRating } from "@/lib/feedback";
+import { learnedLessons } from "@/lib/learning";
 import { ReportStore } from "@/lib/report/store";
 import { getApp } from "@/lib/server/app";
 import { accounts, requireOwnedRun, requireUser, requireUserForChange } from "@/lib/server/auth";
 import { errorResponse, ratingSchema, readJson } from "@/lib/server/http";
 
-async function hintFor(userId: string) {
-  const store = await accounts();
-  return feedbackHint(await getApp().db(), userId, answerStyle(await store.settings(userId)).length);
+/** The Length hint and what Ask has learned for this account. */
+async function learningFor(userId: string) {
+  const db = await getApp().db();
+  const { length } = answerStyle(await (await accounts()).settings(userId));
+  return { hint: await feedbackHint(db, userId, length), lessons: await learnedLessons(db, userId, length) };
 }
 
-/** Your ratings for this run, and the Length setting your recent ratings suggest (or null). */
+/** Your ratings for this run, the Length setting your recent ratings suggest (or null), and what Ask has learned from them. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
     const user = await requireUser(request);
     const db = await getApp().db();
     await requireOwnedRun(db, id, user.id);
-    return Response.json({ ratings: await listRatings(db, user.id, id), hint: await hintFor(user.id) });
+    return Response.json({ ratings: await listRatings(db, user.id, id), ...(await learningFor(user.id)) });
   } catch (error) {
     return errorResponse(error);
   }
@@ -38,9 +41,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     await requireOwnedRun(db, id, user.id);
     const body = ratingSchema.parse(await readJson(request));
     const reports = new ReportStore(db);
+    const answer = body.target === "report" ? null : (await listAnswers(db, id)).find((a) => a.id === body.target);
     if (body.target === "report") {
       if (!(await reports.loadReport(id))) throw new RatingError("Only a saved report can be rated.");
-    } else if (!(await listAnswers(db, id)).some((a) => a.id === body.target)) {
+    } else if (!answer) {
       throw new RatingError("This answer does not exist.");
     }
     const run = await reports.getRun(id);
@@ -58,9 +62,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         length: body.target === "report" ? null : style.length,
         temperature: run?.generation.temperature ?? null,
         maxTokens: run?.generation.maxTokens ?? null,
+        learned: answer ? (answer.learned ?? []) : null,
       },
     });
-    return Response.json({ ratings: await listRatings(db, user.id, id), hint: await hintFor(user.id) });
+    return Response.json({ ratings: await listRatings(db, user.id, id), ...(await learningFor(user.id)) });
   } catch (error) {
     return errorResponse(error);
   }

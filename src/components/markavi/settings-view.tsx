@@ -8,6 +8,7 @@ import { AnswerStyleChoice } from "@/components/markavi/answer-style-choice";
 import { FeedbackDashboard } from "@/components/markavi/feedback-dashboard";
 import { GenerationSettings } from "@/components/markavi/generation-settings";
 import { ToolSwitches } from "@/components/markavi/tool-switches";
+import { LearningSettings } from "@/components/markavi/learning-settings";
 import type { ToolName } from "@/lib/sources/switches";
 import { HowItWorks, type HowItWorksFacts } from "@/components/markavi/how-it-works";
 import { ModelChoice } from "@/components/markavi/model-choice";
@@ -30,6 +31,7 @@ export function SettingsView({
   feedback,
   disabledTools,
   toolKeys,
+  learning,
 }: {
   model: string;
   style: AnswerStyle;
@@ -40,6 +42,7 @@ export function SettingsView({
   feedback: FeedbackStats | null;
   disabledTools: ToolName[];
   toolKeys: Record<ToolName, boolean>;
+  learning: boolean | null;
 }) {
   const t = useT();
   // A link such as /settings?tab=how (from Help) opens that tab.
@@ -85,6 +88,7 @@ export function SettingsView({
           <div className="space-y-4">
             <AdminDashboard stats={admin} />
             {feedback && <FeedbackDashboard stats={feedback} />}
+            {feedback && learning !== null && <LearningSettings initial={learning} stats={feedback.learning} />}
             {generation && <GenerationSettings initial={generation} model={model} />}
             <ToolSwitches initial={disabledTools} keys={toolKeys} />
           </div>

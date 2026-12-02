@@ -3,6 +3,7 @@ import type { Rating } from "@/lib/feedback";
 import type { Progress } from "@/lib/agent/progress";
 import type { RunSummary, RunView } from "@/lib/agent/runner";
 import type { ToolName } from "@/lib/sources/switches";
+import type { Lesson } from "@/lib/learning";
 import { browserLanguage, translateServerMessage } from "@/lib/i18n/server-messages";
 
 /** Calls to the app's own API from the browser. Errors carry the server's plain message. */
@@ -52,12 +53,16 @@ export interface AccountSettings {
   owner?: boolean;
   /** Tools the owner turned off for every account (Settings, Admin). */
   disabledTools?: ToolName[];
+  /** Whether Ask learns from ratings (the owner sets it for every account). */
+  learnFromRatings?: boolean;
 }
 
 /** Your ratings for a run, and the Length setting your recent ratings suggest. */
 export interface RatingsReply {
   ratings: Rating[];
   hint: "short" | "detailed" | null;
+  /** What Ask has learned from your ratings (fixed tips), in a fixed order. */
+  lessons: Lesson[];
 }
 
 export interface AccountInfo {
@@ -89,10 +94,11 @@ export const api = {
   resetPassword: (token: string, password: string) => call<{ user: AccountInfo["user"] }>("/api/auth/reset-password", { method: "POST", body: { token, password } }),
   account: () => call<AccountInfo>("/api/account"),
   settings: () => call<AccountSettings>("/api/account/settings"),
-  saveSettings: (changes: { model?: string; language?: string; tone?: string; length?: string; temperature?: number; maxTokens?: number | null; disabledTools?: ToolName[] }) => call<AccountSettings>("/api/account/settings", { method: "PATCH", body: changes }),
+  saveSettings: (changes: { model?: string; language?: string; tone?: string; length?: string; temperature?: number; maxTokens?: number | null; disabledTools?: ToolName[]; learnFromRatings?: boolean }) => call<AccountSettings>("/api/account/settings", { method: "PATCH", body: changes }),
   changePassword: (currentPassword: string, newPassword: string) => call<{ ok: true }>("/api/account", { method: "PATCH", body: { currentPassword, newPassword } }),
   deleteAccount: (password: string, confirm: string) => call<{ ok: true }>("/api/account", { method: "DELETE", body: { password, confirm } }),
   ratings: (id: string) => call<RatingsReply>(`/api/runs/${encodeURIComponent(id)}/rating`),
+  forgetLessons: () => call<{ ok: true }>("/api/account/lessons", { method: "DELETE" }),
   rate: (id: string, body: { target: string; rating: "up" | "down" | null; reasons?: string[]; comment?: string | null }) =>
     call<RatingsReply>(`/api/runs/${encodeURIComponent(id)}/rating`, { method: "PUT", body }),
   ask: (id: string, question: string) => call<AskAnswer>(`/api/runs/${encodeURIComponent(id)}/ask`, { method: "POST", body: { question } }),

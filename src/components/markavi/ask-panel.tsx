@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import type { AskAnswer } from "@/lib/agent/ask";
 import { RatingControl } from "@/components/markavi/rating";
 import { api, ApiError, type RatingsReply } from "@/lib/client/api";
+import type { MessageKey } from "@/lib/i18n/translate";
 
 /** Plain text with [n] citations turned into links to the cited source. */
 function AnswerText({ answer }: { answer: AskAnswer }) {
@@ -45,6 +46,15 @@ export function AskPanel({ runId }: { runId: string }) {
     api.answers(runId).then(setAnswers).catch(() => setAnswers([]));
     api.ratings(runId).then(setRatings).catch(() => setRatings(null));
   }, [runId]);
+
+  async function forget() {
+    try {
+      await api.forgetLessons();
+      setRatings(await api.ratings(runId));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : (e as Error).message);
+    }
+  }
 
   async function send(event: React.FormEvent) {
     event.preventDefault();
@@ -113,6 +123,14 @@ export function AskPanel({ runId }: { runId: string }) {
           <Link href="/settings" className="text-foreground underline underline-offset-4">
             {t("rating.hintLink")}
           </Link>
+        </p>
+      )}
+      {ratings && ratings.lessons.length > 0 && (
+        <p role="status" className="border-t bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+          {t("learn.applied", { lessons: ratings.lessons.map((l) => t(`learn.lesson.${l}` as MessageKey)).join(" · ") })}{" "}
+          <button type="button" onClick={forget} className="text-foreground underline underline-offset-4">
+            {t("learn.forget")}
+          </button>
         </p>
       )}
       <form onSubmit={send} className="flex gap-2 border-t p-3">

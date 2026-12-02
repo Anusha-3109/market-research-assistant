@@ -194,11 +194,11 @@ describe("account settings", () => {
   it("starts with the recommended model and English, saves a listed model and a language, and keeps the language in a cookie", async () => {
     const cookie = await signedUp();
     const first = await (await getSettings(request("GET", undefined, cookie))).json();
-    expect(first).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null, owner: true, disabledTools: [] });
+    expect(first).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null, owner: true, disabledTools: [], learnFromRatings: true });
 
     const saved = await saveSettings(request("PATCH", { model: "openai/gpt-4o-mini", language: "de" }, cookie));
     expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({ model: "openai/gpt-4o-mini", language: "de", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null, disabledTools: [] });
+    expect(await saved.json()).toEqual({ model: "openai/gpt-4o-mini", language: "de", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null, disabledTools: [], learnFromRatings: true });
     expect(saved.headers.get("set-cookie")).toMatch(/^markavi_lang=de;/);
     expect((await (await getSettings(request("GET", undefined, cookie))).json()).model).toBe("openai/gpt-4o-mini");
   });
@@ -207,7 +207,7 @@ describe("account settings", () => {
     const cookie = await signedUp();
     const saved = await saveSettings(request("PATCH", { tone: "friendly", length: "detailed" }, cookie));
     expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "friendly", length: "detailed", temperature: 0, maxTokens: null, disabledTools: [] });
+    expect(await saved.json()).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "friendly", length: "detailed", temperature: 0, maxTokens: null, disabledTools: [], learnFromRatings: true });
     expect(saved.headers.get("set-cookie")).toBeNull();
     await saveSettings(request("PATCH", { length: "short" }, cookie));
     expect(await (await getSettings(request("GET", undefined, cookie))).json()).toMatchObject({ tone: "friendly", length: "short" });
@@ -233,13 +233,16 @@ describe("account settings", () => {
     expect((await saveSettings(request("PATCH", { tone: "formal" }, other))).status).toBe(200); // other settings still work
   });
 
-  it("lets only the owner turn tools off, for every account, and keeps one search tool on", async () => {
+  it("lets only the owner turn tools off and learning on or off, for every account, and keeps one search tool on", async () => {
     const cookie = await signedUp();
     const saved = await saveSettings(request("PATCH", { disabledTools: ["sec", "firecrawl"] }, cookie));
     expect(saved.status).toBe(200);
     expect(await saved.json()).toMatchObject({ disabledTools: ["firecrawl", "sec"] });
     const other = cookieFrom(await signUp(request("POST", { email: "tester@example.com", password: PASSWORD, inviteCode: "join-markavi-2026" })));
     expect(await (await getSettings(request("GET", undefined, other))).json()).toMatchObject({ disabledTools: ["firecrawl", "sec"] }); // the same for everyone
+    expect((await saveSettings(request("PATCH", { learnFromRatings: false }, other))).status).toBe(403);
+    expect((await saveSettings(request("PATCH", { learnFromRatings: false }, cookie))).status).toBe(200);
+    expect(await (await getSettings(request("GET", undefined, other))).json()).toMatchObject({ learnFromRatings: false });
     const refused = await saveSettings(request("PATCH", { disabledTools: [] }, other));
     expect(refused.status).toBe(403);
     expect(await refused.json()).toEqual({ error: "Only the owner can turn tools on and off." });

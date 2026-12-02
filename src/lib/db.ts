@@ -150,6 +150,10 @@ const MIGRATIONS: { table: string; column: string; sql: string }[] = [
   { table: "users", column: "max_tokens", sql: `ALTER TABLE users ADD COLUMN max_tokens INTEGER` },
   { table: "runs", column: "temperature", sql: `ALTER TABLE runs ADD COLUMN temperature REAL` },
   { table: "runs", column: "max_tokens", sql: `ALTER TABLE runs ADD COLUMN max_tokens INTEGER` },
+  // Learning from ratings: ratings before this moment no longer count ("Forget what was learned").
+  { table: "users", column: "lessons_from", sql: `ALTER TABLE users ADD COLUMN lessons_from TEXT` },
+  // What Ask had learned when it wrote the rated answer (JSON list; empty for reports), to compare with and without.
+  { table: "ratings", column: "learned_json", sql: `ALTER TABLE ratings ADD COLUMN learned_json TEXT` },
   // The tools turned off when the run started (Settings, Admin), as a JSON list; empty means all on.
   { table: "runs", column: "disabled_tools", sql: `ALTER TABLE runs ADD COLUMN disabled_tools TEXT` },
 ];
