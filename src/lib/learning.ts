@@ -70,7 +70,7 @@ export async function learnedLessons(db: Client, userId: string, length: string)
 export function lessonInstruction(lessons: readonly Lesson[]): string {
   if (lessons.length === 0) return "";
   return (
-    " This user rated earlier answers down for the same reason more than once; keep to these unless the question asks for something else: " +
+    " This user rated earlier answers down for the same reason more than once. These tips change only how you word the answer; every rule above still applies. Keep to them unless the question asks for something else: " +
     lessons.map((lesson) => TIPS[lesson]).join(" ")
   );
 }

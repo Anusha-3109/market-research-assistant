@@ -457,7 +457,8 @@ following [eval/user-test.md](eval/user-test.md); each session's notes go in
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 454 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 458 tests cover, and the checks with real services
+- [LLM critique](docs/llm-critique.md): an OpenAI model reviewed usability, security and prompts; every finding with its verdict and what was fixed
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 
 ## Build plan

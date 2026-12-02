@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Loader2, Square } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AskPanel } from "@/components/markavi/ask-panel";
@@ -169,6 +170,11 @@ export function RunView({ runId }: { runId: string }) {
       )}
 
       {!working && !pending && !state.report && state.status !== "failed" && <p className="text-sm text-muted-foreground">{t("run.noReport")}</p>}
+      {!working && !pending && !state.report && (state.status === "failed" || state.status === "stopped") && (
+        <Link href="/" className="inline-flex text-sm font-medium underline underline-offset-4">
+          {t("run.newResearch")}
+        </Link>
+      )}
     </div>
   );
 }

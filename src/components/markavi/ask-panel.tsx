@@ -15,6 +15,7 @@ import type { MessageKey } from "@/lib/i18n/translate";
 
 /** Plain text with [n] citations turned into links to the cited source. */
 function AnswerText({ answer }: { answer: AskAnswer }) {
+  const t = useT();
   const parts = answer.answer.split(/(\[\d+\])/g);
   return (
     <p className="leading-relaxed">
@@ -22,7 +23,7 @@ function AnswerText({ answer }: { answer: AskAnswer }) {
         const n = part.match(/^\[(\d+)\]$/)?.[1];
         const c = n ? answer.citations.find((x) => x.n === Number(n)) : undefined;
         return c ? (
-          <a key={i} href={c.url} target="_blank" rel="noopener noreferrer" title={`“${c.quote}” — ${c.title}`} className="align-super text-[11px] text-blue-700 hover:underline dark:text-blue-400">
+          <a key={i} href={c.url} target="_blank" rel="noopener noreferrer" title={`“${c.quote}” — ${c.title}`} aria-label={t("report.citeLabel", { n: c.n, quote: c.quote, title: c.title })} className="align-super text-[11px] text-blue-700 hover:underline dark:text-blue-400">
             {part}
           </a>
         ) : (

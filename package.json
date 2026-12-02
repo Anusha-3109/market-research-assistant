@@ -12,6 +12,7 @@
     "demo:check": "tsx --env-file-if-exists=.env.local scripts/check-demo.ts",
     "demo:sources": "tsx --env-file-if-exists=.env.local scripts/sources-demo.ts",
     "check:models": "tsx --env-file-if-exists=.env.local scripts/check-models.ts",
+    "critique": "tsx --env-file-if-exists=.env.local scripts/critique.ts",
     "check:firecrawl": "tsx --env-file-if-exists=.env.local scripts/check-firecrawl.ts",
     "check:tavily": "tsx --env-file-if-exists=.env.local scripts/check-tavily.ts",
     "demo:research": "tsx --env-file-if-exists=.env.local scripts/research-demo.ts",

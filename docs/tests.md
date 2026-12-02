@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-454 tests in 36 files (Vitest). They replace the model and every outside service with
+458 tests in 37 files (Vitest). They replace the model and every outside service with
 fakes (`src/lib/agent/test-fakes.ts`, `src/lib/sources/test-helpers.ts`), so they need no
 API keys, credit or internet, and run in a few seconds. Each piece of logic has a test
 for what it should do and for the case where it must refuse or fail.
@@ -36,6 +36,7 @@ GitHub runs all three on every push to `main` and `nextjs-rebuild`
 | Languages (`lib/i18n`) | 7 | Every English text has a German one with the same placeholders; server messages shown in German, also with values in them; the daily limit notice and the How it works diagrams in both languages; the reset email in the asker's language (account routes) |
 | Ratings and learning (`lib/feedback`, `lib/learning`, `runs/[id]/rating`) | 14 | One rating per answer, replaced or taken back; reasons and comments only with a thumbs down, and only reasons that fit an answer or a report; saved with the model, tone, length and settings; deleted with the account; the Length hint after two "too long" or "too short" in the last 10 answer ratings, never when both are equal or the setting already fits; the owner's 7-day numbers and newest comments; learning: a reason given twice in the last 10 answer ratings adds its fixed tip, never a comment, "too long" and "too short" cancel out, the Length setting wins, Forget stops earlier ratings counting (also for the hint), the owner's switch, answers with and without lessons compared. The routes (in the API row): only your own run, only an existing answer or a saved report |
 | Help page (`lib/help`) | 3 | The Try buttons fill the start form only for a known example (not `__proto__` or made-up names); the help texts use only the numbers the page passes in, in both languages; no promise of a feature the app does not have |
+| LLM critique (`lib/critique`) | 4 | Only listed project files are sent, never `.env.local` or `data/`; a key or a real email in the bundle stops the run (the message does not repeat the address); findings only in the fixed shape |
 | Downloads (`lib/export`) | 13 | Markdown, PDF and slides valid for both kinds of report; web-page text cannot add links or HTML; an unnamed customer stays unnamed; the revenue chart's split |
 
 ## Checks with real services
@@ -48,6 +49,7 @@ These spend a little money or credit, so they are run by hand, not with every pu
 | `npm run eval:live` | The evaluation: five checked cases, scored by code and the judge panel (about $0.25) |
 | `npm run demo:research` | Both workflows end to end with the real model and sources |
 | `npm run check:tracing` | One LangSmith test trace, read back |
+| `npm run critique` | An OpenAI model reviews usability, security and prompts; findings saved in `docs/critique/`, verdicts in [llm-critique.md](llm-critique.md) (about $0.06) |
 
 The deployed app was also checked end to end on 1 December 2026: a market run with both
 pauses, Ask, and all three downloads (see [deployment](deployment.md)).

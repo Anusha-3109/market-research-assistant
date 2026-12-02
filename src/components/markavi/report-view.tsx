@@ -18,13 +18,14 @@ function useNumbers(report: Report) {
 }
 
 function Cite({ fact, report }: { fact: Fact; report: Report }) {
+  const t = useT();
   const { number, source } = useNumbers(report);
   return (
     <>
       {fact.sourceIds.map((id) => {
         const s = source.get(id);
         return s ? (
-          <a key={id} href={s.url} target="_blank" rel="noopener noreferrer" title={`“${fact.quote}” — ${s.title}`} className="ml-0.5 align-super text-[11px] text-blue-700 hover:underline dark:text-blue-400">
+          <a key={id} href={s.url} target="_blank" rel="noopener noreferrer" title={`“${fact.quote}” — ${s.title}`} aria-label={t("report.citeLabel", { n: number.get(id) ?? "", quote: fact.quote, title: s.title })} className="ml-0.5 align-super text-[11px] text-blue-700 hover:underline dark:text-blue-400">
             [{number.get(id)}]
           </a>
         ) : null;

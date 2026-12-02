@@ -77,6 +77,7 @@ feature worked, never edit it.
 - `src/lib/agent/models.ts`: the models a user may choose (a fixed list; the server refuses others); `model-choice.tsx` shows them in Settings with their evaluation results
 - `src/lib/agent/relevance.ts`: the rule for whether a market figure fits (used by the workflow and the judges)
 - `scripts/eval-live.ts`: `npm run eval:live` runs the evaluation for real (about $0.25); `eval:rescore` and `eval:latest` score saved rounds again
+- `scripts/critique.ts`, `src/lib/critique.ts`: `npm run critique` has an OpenAI model review usability, security and prompts from a fixed list of files (never `.env.local` or `data/`; stops on a key or an email); findings in `docs/critique/`, verdicts in `docs/llm-critique.md`
 - `scripts/check-firecrawl.ts`, `scripts/check-models.ts`: credits left; which models the OpenRouter guardrail allows
 - `scripts/check-email.ts`: `npm run check:email` checks the Brevo key (add `-- you@example.com` to send one test email)
 - `scripts/reset-password.ts`: `npm run reset-password -- you@example.com` gives an account a new random password (owner only, on the server)

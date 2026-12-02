@@ -91,7 +91,7 @@ export async function askReport(
     answerSchema,
     system(
       `Answer the founder's question using only the facts below from the report "${report.title}". ` +
-        "Every sentence that states a fact must end with the ID of that fact in brackets, like [F12]; list the same IDs in factIds. An answer without these markers is not shown. " +
+        "Every sentence that states a fact must end with the ID of that fact in brackets, like [F12]; list the same IDs in factIds. An answer that names no fact IDs is not shown; markers missing from the text are added at the end. " +
         "Do not use outside knowledge, do not guess, and do not add figures the facts do not state. " +
         "If the facts do not answer the question, set notInReport to true and say briefly what the report does not cover. " +
         // Learned from this account's ratings: fixed tips only, never a user's comment (learning.ts).

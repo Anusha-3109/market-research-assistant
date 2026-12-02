@@ -1,0 +1,186 @@
+{
+  "model": "openai/gpt-5.4-mini",
+  "date": "2026-12-02",
+  "costUsd": 0.0642,
+  "usability": {
+    "files": [
+      "src/lib/i18n/en.ts",
+      "src/components/markavi/start-form.tsx",
+      "src/components/markavi/run-view.tsx",
+      "src/components/markavi/report-view.tsx",
+      "src/components/markavi/ask-panel.tsx",
+      "src/components/markavi/rating.tsx",
+      "src/components/markavi/help-view.tsx"
+    ],
+    "tokens": {
+      "input": 20619,
+      "output": 1215
+    },
+    "costUsd": 0.02093175,
+    "summary": "The app is generally clear about the two research modes and the source-backed nature of the output, but there are a few usability gaps that could confuse a first-time founder, especially around the run state, review/save flow, and what happens when actions fail or are blocked. I also saw some wording and accessibility issues in English/German-facing UI text that could make the product feel less trustworthy or harder to use.",
+    "findings": [
+      {
+        "title": "Run can appear to do nothing after stop or failure",
+        "severity": "high",
+        "file": "src/components/markavi/run-view.tsx",
+        "evidence": "`{!working && !pending && !state.report && state.status !== \"failed\" && <p className=\"text-sm text-muted-foreground\">{t(\"run.noReport\")}</p>}`",
+        "problem": "If a run is stopped or fails before producing a report, the page does not show a clear end-state message. A first-time founder may only see the progress area disappear and be left unsure whether the run ended, failed, or is still loading.",
+        "suggestion": "Show a clear empty/end state for stopped and failed runs, with a plain next step such as retrying, viewing the error, or going back to start a new run."
+      },
+      {
+        "title": "Save flow can be hard to understand when a problem happens",
+        "severity": "high",
+        "file": "src/components/markavi/run-view.tsx",
+        "evidence": "`{state.status !== \"failed\" && <p className=\"text-sm text-muted-foreground\">{t(\"run.noReport\")}</p>}`",
+        "problem": "The page only distinguishes 'no report' versus 'failed', but the review/save cards themselves are not explained here, and errors are surfaced in different places. For a non-research founder, it is not obvious what to do when the run pauses for review or save, or whether anything has already been kept.",
+        "suggestion": "Add short status text around each pause state, e.g. 'Review companies before the report is written' and 'Approve saving this report', plus a clear explanation when a pause/error blocks progress."
+      },
+      {
+        "title": "Deep-dive mode is described inconsistently",
+        "severity": "medium",
+        "file": "src/components/markavi/start-form.tsx",
+        "evidence": "`",
+        "problem": "The mode uses the label 'Incumbent deep-dive' in one place, but the tab and button copy use only 'Analyse company'. This makes it less obvious that the company must be a listed incumbent and may confuse first-time users about what they are starting.",
+        "suggestion": "Repeat the mode name consistently in the button and supporting text, e.g. 'Start deep-dive' or 'Analyse incumbent company', and keep the requirement for a listed company visible near the field."
+      },
+      {
+        "title": "Country and company guidance is too implicit",
+        "severity": "medium",
+        "file": "src/components/markavi/start-form.tsx",
+        "evidence": "`[",
+        "problem": "The form fields only show examples in placeholders, not stable labels or helper text explaining what belongs in each mode. A first-time founder may not realize that the deep-dive needs a stock ticker, while the market mode needs a country and a product, until after an error.",
+        "suggestion": "Add helper text under each field, especially 'Company and ticker' and 'Country', and make the deep-dive requirement for a listed company explicit before submission."
+      },
+      {
+        "title": "Review instructions use domain language without explaining the consequence",
+        "severity": "medium",
+        "file": "src/lib/i18n/en.ts",
+        "evidence": "`\"review.marketIntro\": \"Each company was checked on its own website. Untick a company to leave it out, or add one you know.\",`",
+        "problem": "The review step tells users what to do, but not what happens next if they leave something out or add a company. First-time founders may not understand whether this changes the final report, or whether the report is only saved after they approve again.",
+        "suggestion": "Clarify the consequence in the review text, e.g. that changes affect the report before it is written and that nothing is saved until final approval."
+      },
+      {
+        "title": "Some trust wording overpromises or is ambiguous",
+        "severity": "low",
+        "file": "src/lib/i18n/en.ts",
+        "evidence": "`\"home.subtitle\": \"Verified competitors, first-hand prices and the leaders' own filings. Every fact linked to its source.\",`",
+        "problem": "This marketing copy is strong, but on a first screen it can sound absolute. Later text says some market figures are estimates and some sources are not found, so the wording may create an expectation that every statement is equally verified in the same way.",
+        "suggestion": "Soften the claim slightly, e.g. mention that some figures are estimates and that every fact still carries a source or an explicit not-found label."
+      },
+      {
+        "title": "German support is visible but not actually present in these screens",
+        "severity": "low",
+        "file": "src/lib/i18n/en.ts",
+        "evidence": "`\"lang.de\": \"Deutsch\",`",
+        "problem": "The UI exposes a German language switch, but the provided files only show English strings. From the screens here, a German-speaking founder may click Deutsch and still not know whether the whole flow is properly localized.",
+        "suggestion": "Ensure the same screens have complete German equivalents, or hide the switch until the translated flows are available and verified."
+      },
+      {
+        "title": "Source view is readable but may not be accessible enough for non-mouse users",
+        "severity": "low",
+        "file": "src/components/markavi/report-view.tsx",
+        "evidence": "`title={`“${fact.quote}” — ${s.title}`}`",
+        "problem": "Source quotes are exposed only via hover/tooltips on citation links. That is hard to discover for keyboard and touch users, and it hides the evidence needed to trust a fact.",
+        "suggestion": "Show the quote on focus/activation or provide an always-visible expandable source detail so the evidence is available without hover."
+      }
+    ]
+  },
+  "security": {
+    "files": [
+      "src/lib/server/auth.ts",
+      "src/lib/server/http.ts",
+      "src/lib/auth/accounts.ts",
+      "src/proxy.ts",
+      "src/lib/config.ts",
+      "src/lib/net/safe-fetch.ts",
+      "src/lib/net/ip.ts",
+      "src/lib/sources/untrusted.ts",
+      "src/app/api/runs/route.ts",
+      "src/app/api/runs/[id]/ask/route.ts",
+      "src/app/api/runs/[id]/rating/route.ts",
+      "src/app/api/runs/[id]/export/route.ts",
+      "src/app/api/runs/[id]/resume/route.ts",
+      "src/app/api/account/settings/route.ts",
+      "next.config.ts"
+    ],
+    "tokens": {
+      "input": 16852,
+      "output": 710
+    },
+    "costUsd": 0.015834,
+    "summary": "The app has solid baseline protections for sessions, same-origin checks, and private-run ownership. I only found a few concrete security issues in the shown files, mainly around password-reset token handling, SSRF edge cases in URL fetching, and cookie scope/flags.",
+    "findings": [
+      {
+        "title": "Password-reset token can be reused as long as it has not been used yet",
+        "severity": "high",
+        "file": "src/lib/auth/accounts.ts",
+        "evidence": "\"await this.db.batch([\\n        { sql: `UPDATE users SET password_hash = ? WHERE id = ?`, args: [await hashPassword(password), user.id] },\\n        { sql: `UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL`, args: [this.now().toISOString(), user.id] },\"",
+        "problem": "When a reset token is presented, the code updates the user's password before marking all reset tokens for that user as used. If two valid reset links exist for the same account, an attacker who gets one link can use it to change the password even after a different link has already been used, because the second step only marks unused tokens after the password update.",
+        "suggestion": "Mark the specific token as used and invalidate the other tokens in a single transaction before changing the password, or include the token hash in the invalidation step and commit both updates atomically."
+      },
+      {
+        "title": "Cookie set without SameSite on language preference",
+        "severity": "medium",
+        "file": "src/app/api/account/settings/route.ts",
+        "evidence": "\"{ headers: body.language ? { `Set-Cookie`: `${LANGUAGE_COOKIE}=${language}; Path=/; Max-Age=31536000; SameSite=Lax` } : {} },\"",
+        "problem": "The language cookie is written without the HttpOnly or Secure flags. While it is not an auth cookie, it is still ambient state and can be read or modified by client-side scripts and sent over plain HTTP if the app is ever served without TLS, which weakens cookie hygiene compared with the session cookie.",
+        "suggestion": "Set `HttpOnly` and `Secure` on the language cookie as well, or store the preference server-side if script access is not needed."
+      },
+      {
+        "title": "Safe fetch still allows DNS rebinding to special hostnames that are not blocked",
+        "severity": "medium",
+        "file": "src/lib/net/safe-fetch.ts",
+        "evidence": "\"if (host === \\\"localhost\\\" || host.endsWith(\\\".localhost\\\") || host.endsWith(\\\".internal\\\") || host.endsWith(\\\".local\\\")) {\\n    throw new BlockedUrlError(`${host} is a local address.`);\\n  }\"",
+        "problem": "The URL filter blocks several obvious local suffixes, but it does not block other DNS names that can resolve to internal services, such as attacker-controlled public hostnames that later rebind to private IPs or nonstandard internal hostnames. The code relies on DNS-time IP blocking, but only after following redirects and only for the resolved address; a hostile name can still be used to probe infrastructure that is not covered by the suffix checks.",
+        "suggestion": "Tighten the SSRF policy by validating every hostname against a denylist/allowlist strategy appropriate for the deployment, and consider rejecting all non-public suffixes plus enforcing per-request resolved-IP checks on the final destination before any response body is read."
+      }
+    ]
+  },
+  "prompts": {
+    "files": [
+      "src/lib/agent/prompts.ts",
+      "src/lib/agent/market.ts",
+      "src/lib/agent/deep-dive.ts",
+      "src/lib/agent/common.ts",
+      "src/lib/agent/ask.ts",
+      "src/lib/agent/answer-style.ts",
+      "src/lib/learning.ts",
+      "src/lib/agent/validate-input.ts",
+      "src/lib/agent/validate-output.ts",
+      "src/lib/agent/evidence.ts",
+      "src/lib/sources/untrusted.ts"
+    ],
+    "tokens": {
+      "input": 33427,
+      "output": 522
+    },
+    "costUsd": 0.02741925,
+    "summary": "The prompt layer is generally well-structured: it separates system rules from step instructions, wraps fetched content as untrusted, and pairs prompt constraints with code-side checks. The main issues are a few places where the prompt asks for stronger guarantees than the code actually enforces, and one deep-dive instruction that can mislead the model about available source IDs.",
+    "findings": [
+      {
+        "title": "Deep-dive prompt says SEC facts use S IDs, but code passes raw text",
+        "severity": "high",
+        "file": "src/lib/agent/deep-dive.ts",
+        "evidence": "\"Cite each item's source ID or result ID in sourceRef.\"",
+        "problem": "The prompt tells the model to cite source IDs, but for earnings releases and news it is given concatenated text like \"News results:\\n...\" rather than explicit per-item IDs. This makes the citation task ambiguous and increases the chance of unusable or invented sourceRef values before code can correct them.",
+        "suggestion": "Show each release and news item with explicit IDs in the prompt input, or change the instruction to say exactly which IDs are available in each block and how they map to the text."
+      },
+      {
+        "title": "Ask prompt allows fallback citations even when the model omits markers",
+        "severity": "medium",
+        "file": "src/lib/agent/ask.ts",
+        "evidence": "\"An answer without these markers is not shown.\"",
+        "problem": "The prompt promises answers without citation markers will not be shown, but the code later repairs such answers by appending source numbers from the cited facts. That weakens the prompt's instruction and can hide a model compliance failure instead of surfacing it.",
+        "suggestion": "Either tighten the prompt to say markers are preferred but may be auto-added by the app, or remove the fallback so the UI really rejects uncited answers."
+      },
+      {
+        "title": "Learning tips can conflict with the core Ask rules",
+        "severity": "medium",
+        "file": "src/lib/agent/learning.ts",
+        "evidence": "\"off_topic\": \"Answer exactly the question asked, in the first sentence; leave out facts that do not help answer it.\"",
+        "problem": "These added tips can steer the model to answer tersely in ways that may conflict with the base Ask instruction to use only report facts and to cite every factual sentence. The prompt does not clearly separate \"style tips\" from hard rules, so the model may treat them as equivalent constraints.",
+        "suggestion": "Label the learned text explicitly as non-binding style guidance, or integrate it into a separate instruction block that cannot override the base factual and citation rules."
+      }
+    ]
+  }
+}
