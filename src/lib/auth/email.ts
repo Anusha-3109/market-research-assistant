@@ -1,3 +1,5 @@
+import { translator, type Translate } from "@/lib/i18n/translate";
+
 /**
  * Sending email: password reset links. Brevo's transactional email API when
  * BREVO_API_KEY and EMAIL_FROM are set; otherwise the link is written to the
@@ -66,19 +68,12 @@ export class LogMailer implements Mailer {
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-/** The password reset email: plain words, the link, and what to do if you did not ask for it. */
-export function resetEmail(to: string, link: string, minutes: number): Email {
-  const lines = [
-    "Someone (hopefully you) asked to reset the password of your Markavi account.",
-    "",
-    `Set a new password here. The link works once, for ${minutes} minutes:`,
-    link,
-    "",
-    "If you did not ask for this, ignore this email: your password stays as it is.",
-  ];
-  const html = `<p>Someone (hopefully you) asked to reset the password of your Markavi account.</p>
-<p><a href="${escapeHtml(link)}">Set a new password</a>. The link works once, for ${minutes} minutes.</p>
-<p style="color:#666">If the button does not work, copy this address into your browser:<br>${escapeHtml(link)}</p>
-<p style="color:#666">If you did not ask for this, ignore this email: your password stays as it is.</p>`;
-  return { to, subject: "Reset your Markavi password", text: lines.join("\n"), html };
+/** The password reset email, in the language of the person asking: plain words, the link, and what to do if you did not ask for it. */
+export function resetEmail(to: string, link: string, minutes: number, t: Translate = translator("en")): Email {
+  const lines = [t("email.asked"), "", t("email.setHereText", { minutes }), link, "", t("email.ignore")];
+  const html = `<p>${escapeHtml(t("email.asked"))}</p>
+<p><a href="${escapeHtml(link)}">${escapeHtml(t("email.setLink"))}</a>. ${escapeHtml(t("email.works", { minutes }))}</p>
+<p style="color:#666">${escapeHtml(t("email.copy"))}<br>${escapeHtml(link)}</p>
+<p style="color:#666">${escapeHtml(t("email.ignore"))}</p>`;
+  return { to, subject: t("email.subject"), text: lines.join("\n"), html };
 }

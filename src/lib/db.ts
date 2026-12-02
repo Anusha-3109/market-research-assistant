@@ -114,6 +114,9 @@ const MIGRATIONS: { table: string; column: string; sql: string }[] = [
   { table: "runs", column: "user_id", sql: `ALTER TABLE runs ADD COLUMN user_id TEXT` },
   // The model chosen for the run; empty for runs made before the choice existed (they used the default).
   { table: "runs", column: "model", sql: `ALTER TABLE runs ADD COLUMN model TEXT` },
+  // Account settings: the model for new research runs, and the language of the app.
+  { table: "users", column: "model", sql: `ALTER TABLE users ADD COLUMN model TEXT` },
+  { table: "users", column: "language", sql: `ALTER TABLE users ADD COLUMN language TEXT` },
 ];
 
 export async function openDatabase(url: string, authToken?: string): Promise<Client> {

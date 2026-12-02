@@ -1,52 +1,89 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { AGENT_MODELS, DEFAULT_AGENT_MODEL, type AgentModelId } from "@/lib/agent/models";
+import { useState } from "react";
+import { useT } from "@/components/i18n-provider";
+import { Button } from "@/components/ui/button";
+import { AGENT_MODELS, DEFAULT_AGENT_MODEL } from "@/lib/agent/models";
+import { api, ApiError } from "@/lib/client/api";
 import type { ModelStat } from "@/lib/eval/results-page";
 import { cn } from "@/lib/utils";
 
 /**
- * The model choice on the start screen, folded away: most people keep the
- * recommended model. Each model shows its results from the evaluation (the
- * saved rounds), or that it has not been evaluated.
+ * Settings, General: the model for new research runs, saved with the account.
+ * Each model shows its results from the evaluation (the saved rounds).
  */
-export function ModelChoice({ value, onChange, stats }: { value: AgentModelId; onChange: (id: AgentModelId) => void; stats: Record<string, ModelStat> }) {
-  const chosen = AGENT_MODELS.find((m) => m.id === value)!;
+export function ModelChoice({ initial, stats }: { initial: string; stats: Record<string, ModelStat> }) {
+  const t = useT();
+  const [value, setValue] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    setState("saving");
+    setError(null);
+    try {
+      const result = await api.saveSettings({ model: value });
+      setSaved(result.model);
+      setState("saved");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : (e as Error).message);
+      setState("idle");
+    }
+  }
+
   return (
-    <details className="mt-4 rounded-lg border px-3 py-2 text-sm">
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
-        <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
-        <span>
-          Model: <span className="font-medium">{chosen.label}</span>
-          {value === DEFAULT_AGENT_MODEL && <span className="text-muted-foreground"> (recommended)</span>}
-        </span>
-        <span className="ml-auto text-xs text-muted-foreground">optional</span>
-      </summary>
-      <fieldset className="mt-3 grid gap-1.5">
-        <legend className="sr-only">Language model for this research</legend>
+    <section className="rounded-xl border bg-card p-5 shadow-sm">
+      <h2 className="font-medium">{t("settings.model")}</h2>
+      <p className="mt-1 mb-3 text-sm text-muted-foreground">{t("settings.modelIntro")}</p>
+      <fieldset className="grid gap-1.5">
+        <legend className="sr-only">{t("settings.model")}</legend>
         {AGENT_MODELS.map((m) => {
           const s = stats[m.id];
           return (
             <label
               key={m.id}
-              className={cn("flex cursor-pointer items-start gap-2.5 rounded-md border px-2.5 py-2", m.id === value ? "border-primary/60 bg-muted/50" : "hover:bg-muted/40")}
+              className={cn("flex cursor-pointer items-start gap-2.5 rounded-md border px-2.5 py-2 text-sm", m.id === value ? "border-primary/60 bg-muted/50" : "hover:bg-muted/40")}
             >
-              <input type="radio" name="model" value={m.id} checked={m.id === value} onChange={() => onChange(m.id)} className="mt-1" />
+              <input
+                type="radio"
+                name="model"
+                value={m.id}
+                checked={m.id === value}
+                onChange={() => {
+                  setValue(m.id);
+                  setState("idle");
+                }}
+                className="mt-1"
+              />
               <span className="min-w-0 flex-1">
                 <span className="font-medium">{m.label}</span> <span className="text-xs text-muted-foreground">{m.company}</span>
-                {m.id === DEFAULT_AGENT_MODEL && <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px]">recommended</span>}
+                {m.id === DEFAULT_AGENT_MODEL && <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px]">{t("settings.recommended")}</span>}
                 <span className={cn("block text-xs", s ? "text-muted-foreground" : "text-amber-700 dark:text-amber-400")}>
-                  {s ? `Companies found ${s.companies ?? "–"}% · Ask right ${s.ask ?? "–"}%` : "Not evaluated yet"}
+                  {s ? t("settings.modelStats", { companies: s.companies ?? "–", ask: s.ask ?? "–" }) : t("settings.notEvaluated")}
                 </span>
               </span>
-              <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{s ? `$${s.costUsd.toFixed(3)} / run` : "–"}</span>
+              <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{s ? `$${s.costUsd.toFixed(3)} ${t("common.perRun")}` : "–"}</span>
             </label>
           );
         })}
       </fieldset>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Results from the evaluation (five checked cases, average per run). The checks on sources, quotes and names are the same for every model, and your daily cost limit applies.
-      </p>
-    </details>
+      <p className="mt-2 text-xs text-muted-foreground">{t("settings.modelNote")}</p>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="mt-3 flex items-center gap-3">
+        <Button onClick={save} disabled={state === "saving" || value === saved}>
+          {state === "saving" ? t("common.oneMoment") : t("common.save")}
+        </Button>
+        {state === "saved" && (
+          <span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+            {t("common.saved")}
+          </span>
+        )}
+      </div>
+    </section>
   );
 }

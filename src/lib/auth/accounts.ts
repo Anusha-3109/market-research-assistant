@@ -175,6 +175,25 @@ export class Accounts {
     return Number(rows[0]?.n ?? 0);
   }
 
+  /** The account's settings: the model for new research runs and the language (null: not chosen yet). */
+  async settings(userId: string): Promise<{ model: string | null; language: string | null }> {
+    const { rows } = await this.db.execute({ sql: `SELECT model, language FROM users WHERE id = ?`, args: [userId] });
+    const row = rows[0];
+    return { model: row?.model == null ? null : String(row.model), language: row?.language == null ? null : String(row.language) };
+  }
+
+  /** Saves settings; values are checked by the caller (the API route) against what is offered. */
+  async updateSettings(userId: string, changes: { model?: string; language?: string }): Promise<void> {
+    if (changes.model !== undefined) await this.db.execute({ sql: `UPDATE users SET model = ? WHERE id = ?`, args: [changes.model, userId] });
+    if (changes.language !== undefined) await this.db.execute({ sql: `UPDATE users SET language = ? WHERE id = ?`, args: [changes.language, userId] });
+  }
+
+  /** The owner is the first account (created without an invite code); only the owner sees the admin numbers. */
+  async isOwner(userId: string): Promise<boolean> {
+    const { rows } = await this.db.execute(`SELECT id FROM users ORDER BY created_at, rowid LIMIT 1`);
+    return rows[0]?.id === userId;
+  }
+
   private async checkPassword(userId: string, password: unknown): Promise<void> {
     const { rows } = await this.db.execute({ sql: `SELECT password_hash FROM users WHERE id = ?`, args: [userId] });
     if (!rows[0] || !(await verifyPassword(String(password ?? ""), String(rows[0].password_hash)))) {

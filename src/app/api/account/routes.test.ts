@@ -13,6 +13,7 @@ import { POST as signIn } from "../auth/sign-in/route";
 import { POST as signOut } from "../auth/sign-out/route";
 import { POST as signUp } from "../auth/sign-up/route";
 import { DELETE as deleteAccount, GET as getAccount, PATCH as changePassword } from "./route";
+import { GET as getSettings, PATCH as saveSettings } from "./settings/route";
 
 const PASSWORD = "correct horse battery";
 let db: Client;
@@ -186,5 +187,37 @@ describe("password reset by email", () => {
 describe("the health check", () => {
   it("needs sign-in, because it spends a little money", async () => {
     expect((await health(request("GET", undefined))).status).toBe(401);
+  });
+});
+
+describe("account settings", () => {
+  it("starts with the recommended model and English, saves a listed model and a language, and keeps the language in a cookie", async () => {
+    const cookie = await signedUp();
+    const first = await (await getSettings(request("GET", undefined, cookie))).json();
+    expect(first).toEqual({ model: "openai/gpt-4.1-mini", language: "en", owner: true });
+
+    const saved = await saveSettings(request("PATCH", { model: "openai/gpt-4o-mini", language: "de" }, cookie));
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({ model: "openai/gpt-4o-mini", language: "de" });
+    expect(saved.headers.get("set-cookie")).toMatch(/^markavi_lang=de;/);
+    expect((await (await getSettings(request("GET", undefined, cookie))).json()).model).toBe("openai/gpt-4o-mini");
+  });
+
+  it("refuses a model not on the list, another language, unknown fields, and requests without a session", async () => {
+    const cookie = await signedUp();
+    for (const body of [{ model: "mistralai/mistral-large-4-0" }, { language: "fr" }, { theme: "dark" }]) {
+      expect((await saveSettings(request("PATCH", body, cookie))).status).toBe(400);
+    }
+    expect((await getSettings(request("GET", undefined))).status).toBe(401);
+    expect((await saveSettings(request("PATCH", { language: "de" }))).status).toBe(401);
+  });
+
+  it("sends the reset email in the language of the person asking", async () => {
+    await signedUp();
+    const ask = new Request("http://local/api", { method: "POST", body: JSON.stringify({ email: "owner@example.com" }), headers: { cookie: "markavi_lang=de" } });
+    expect((await forgotPassword(ask)).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 20)); // the email is sent after answering
+    expect(sent[0].subject).toBe("Ihr Markavi-Passwort zurücksetzen");
+    expect(sent[0].text).toContain("Der Link funktioniert einmal, für 30 Minuten");
   });
 });

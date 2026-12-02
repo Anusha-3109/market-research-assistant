@@ -3,6 +3,7 @@
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useT } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +34,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function AccountView() {
+  const t = useT();
   const router = useRouter();
   const [info, setInfo] = useState<AccountInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -47,43 +49,43 @@ export function AccountView() {
   }
 
   if (loadError) return <p role="alert" className="text-sm text-destructive">{loadError}</p>;
-  if (!info) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!info) return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
 
   return (
     <div className="mx-auto grid max-w-xl gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("nav.account")}</h1>
 
-      <Section title="You">
+      <Section title={t("account.you")}>
         <p className="text-sm">{info.user.email}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Signed in on {info.sessions} {info.sessions === 1 ? "device" : "devices"}.
+          {t(info.sessions === 1 ? "account.devicesOne" : "account.devices", { n: info.sessions })}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => signOut(false)}>
-            <LogOut className="size-4" aria-hidden="true" /> Sign out
+            <LogOut className="size-4" aria-hidden="true" /> {t("account.signOut")}
           </Button>
           <Button variant="outline" onClick={() => signOut(true)}>
-            Sign out on all devices
+            {t("account.signOutAll")}
           </Button>
         </div>
       </Section>
 
-      <Section title="Today's use">
+      <Section title={t("account.today")}>
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <dt className="text-muted-foreground">Research runs</dt>
+            <dt className="text-muted-foreground">{t("account.runs")}</dt>
             <dd className="text-lg font-medium">
-              {info.today.runs} <span className="text-sm font-normal text-muted-foreground">of {info.limits.runs}</span>
+              {info.today.runs} <span className="text-sm font-normal text-muted-foreground">{t("account.of", { n: info.limits.runs })}</span>
             </dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Model cost</dt>
+            <dt className="text-muted-foreground">{t("account.cost")}</dt>
             <dd className="text-lg font-medium">
-              ${info.today.costUsd.toFixed(2)} <span className="text-sm font-normal text-muted-foreground">of ${info.limits.costUsd.toFixed(2)}</span>
+              ${info.today.costUsd.toFixed(2)} <span className="text-sm font-normal text-muted-foreground">{t("account.of", { n: `$${info.limits.costUsd.toFixed(2)}` })}</span>
             </dd>
           </div>
         </dl>
-        <p className="mt-2 text-xs text-muted-foreground">Questions about a report count toward the cost. The limits start again at midnight (UTC).</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t("account.todayNote")}</p>
       </Section>
 
       <ChangePassword />
@@ -93,6 +95,7 @@ export function AccountView() {
 }
 
 function ChangePassword() {
+  const t = useT();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [problems, setProblems] = useState<string[]>([]);
@@ -116,20 +119,20 @@ function ChangePassword() {
   }
 
   return (
-    <Section title="Change password">
+    <Section title={t("account.changePassword")}>
       <form onSubmit={submit} className="grid gap-3">
         <div className="grid gap-1.5">
-          <Label htmlFor="current" className="text-xs text-muted-foreground">Current password</Label>
+          <Label htmlFor="current" className="text-xs text-muted-foreground">{t("account.currentPassword")}</Label>
           <Input id="current" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="new" className="text-xs text-muted-foreground">New password (at least 12 characters)</Label>
+          <Label htmlFor="new" className="text-xs text-muted-foreground">{t("reset.newPassword")}</Label>
           <Input id="new" type="password" autoComplete="new-password" required minLength={12} value={next} onChange={(e) => setNext(e.target.value)} />
         </div>
         <Problems items={problems} />
-        {done && <p role="status" className="text-sm text-muted-foreground">Password changed. Your other devices are signed out.</p>}
+        {done && <p role="status" className="text-sm text-muted-foreground">{t("account.passwordChanged")}</p>}
         <Button type="submit" variant="outline" disabled={busy} className="w-fit">
-          Change password
+          {t("account.changePassword")}
         </Button>
       </form>
     </Section>
@@ -137,6 +140,7 @@ function ChangePassword() {
 }
 
 function DeleteAccount() {
+  const t = useT();
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -151,28 +155,28 @@ function DeleteAccount() {
       await api.deleteAccount(password, confirm);
       router.replace("/sign-in");
     } catch (error) {
-      setProblems(confirm !== "DELETE" ? ["Type DELETE to confirm."] : messages(error));
+      setProblems(confirm !== "DELETE" ? [t("account.typeDeleteDot")] : messages(error));
       setBusy(false);
     }
   }
 
   return (
-    <Section title="Delete account">
+    <Section title={t("account.delete")}>
       <p className="mb-3 text-sm text-muted-foreground">
-        Deletes your account with all its reports, sources and questions. This cannot be undone.
+        {t("account.deleteNote")}
       </p>
       <form onSubmit={submit} className="grid gap-3">
         <div className="grid gap-1.5">
-          <Label htmlFor="delete-password" className="text-xs text-muted-foreground">Password</Label>
+          <Label htmlFor="delete-password" className="text-xs text-muted-foreground">{t("common.password")}</Label>
           <Input id="delete-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="delete-confirm" className="text-xs text-muted-foreground">Type DELETE to confirm</Label>
+          <Label htmlFor="delete-confirm" className="text-xs text-muted-foreground">{t("account.typeDelete")}</Label>
           <Input id="delete-confirm" autoComplete="off" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </div>
         <Problems items={problems} />
         <Button type="submit" variant="destructive" disabled={busy || confirm !== "DELETE"} className="w-fit">
-          Delete my account
+          {t("account.deleteMine")}
         </Button>
       </form>
     </Section>

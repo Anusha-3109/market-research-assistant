@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
+import { LanguageRoot } from "@/components/language-root";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -26,7 +28,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="markavi-bg flex min-h-full flex-col font-sans text-foreground">{children}</body>
+      <body className="markavi-bg flex min-h-full flex-col font-sans text-foreground">
+        {/* The language is read from the request's cookie, so it streams in with the page. */}
+        <Suspense fallback={null}>
+          <LanguageRoot>{children}</LanguageRoot>
+        </Suspense>
+      </body>
     </html>
   );
 }

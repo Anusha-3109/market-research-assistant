@@ -1,7 +1,9 @@
 import { RESET_MINUTES } from "@/lib/auth/accounts";
 import { resetEmail } from "@/lib/auth/email";
 import { getApp } from "@/lib/server/app";
-import { accounts, checkSameOrigin, clientIp } from "@/lib/server/auth";
+import { asLanguage, LANGUAGE_COOKIE } from "@/lib/i18n/languages";
+import { translator } from "@/lib/i18n/translate";
+import { accounts, checkSameOrigin, clientIp, readCookie } from "@/lib/server/auth";
 import { errorResponse, forgotPasswordSchema, readJson } from "@/lib/server/http";
 import { describeError } from "@/lib/usage/recorder";
 
@@ -23,7 +25,8 @@ export async function POST(request: Request) {
       const link = new URL(`/reset-password?token=${encodeURIComponent(reset.token)}`, app.settings().appUrl).toString();
       void app
         .mailer()
-        .send(resetEmail(reset.email, link, RESET_MINUTES))
+        // In the language the person asking uses (their browser's language cookie).
+        .send(resetEmail(reset.email, link, RESET_MINUTES, translator(asLanguage(readCookie(request, LANGUAGE_COOKIE)))))
         .catch((error) => console.error("Password reset email failed:", describeError(error)));
     }
     return Response.json({ message: SENT_MESSAGE });

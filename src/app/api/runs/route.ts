@@ -22,7 +22,9 @@ export async function POST(request: Request) {
     const app = getApp();
     const { dailyRuns, dailyCostUsd } = app.settings();
     await checkDailyLimits(await accounts(), user.id, { runs: dailyRuns, costUsd: dailyCostUsd });
-    const { runId, warnings } = await app.runner.startInBackground(body.mode, body.input, user.id, chosenModel(body.model));
+    // The model chosen in Settings, unless the request names one (already checked against the list).
+    const model = chosenModel(body.model ?? (await (await accounts()).settings(user.id)).model);
+    const { runId, warnings } = await app.runner.startInBackground(body.mode, body.input, user.id, model);
     return Response.json({ runId, warnings }, { status: 202 });
   } catch (error) {
     return errorResponse(error);

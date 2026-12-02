@@ -1,19 +1,24 @@
-import { Badge } from "@/components/ui/badge";
+"use client";
 
-const LABEL: Record<string, string> = {
-  running: "Working",
-  waiting_review: "Waiting for you",
-  done: "Saved",
-  stopped: "Stopped",
-  failed: "Failed",
+import { useT } from "@/components/i18n-provider";
+import { Badge } from "@/components/ui/badge";
+import type { MessageKey } from "@/lib/i18n/translate";
+
+const LABEL: Record<string, MessageKey> = {
+  running: "status.running",
+  waiting_review: "status.waiting_review",
+  done: "status.done",
+  stopped: "status.stopped",
+  failed: "status.failed",
 };
 
 export function StatusBadge({ status, saved }: { status: string; saved?: boolean }) {
-  const label = status === "stopped" && saved ? "Saved" : (LABEL[status] ?? status);
+  const t = useT();
+  const key = status === "stopped" && saved ? "status.done" : LABEL[status];
   const variant = status === "failed" ? "destructive" : status === "waiting_review" ? "default" : "secondary";
   return (
     <Badge variant={variant} className="text-[11px]">
-      {label}
+      {key ? t(key) : status}
     </Badge>
   );
 }

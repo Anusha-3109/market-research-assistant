@@ -1,6 +1,8 @@
 "use client";
 
+import { useT } from "@/components/i18n-provider";
 import { Badge } from "@/components/ui/badge";
+import type { MessageKey } from "@/lib/i18n/translate";
 import type { Analysis, DeepDiveReport, Fact, MarketReport, Report, Source } from "@/lib/report/schema";
 
 /**
@@ -32,15 +34,17 @@ function Cite({ fact, report }: { fact: Fact; report: Report }) {
 }
 
 function Section({ title, children, empty }: { title: string; children: React.ReactNode; empty?: boolean }) {
+  const t = useT();
   return (
     <section className="py-3">
       <h3 className="mb-2 text-sm font-semibold">{title}</h3>
-      {empty ? <p className="text-sm text-muted-foreground">Nothing found.</p> : children}
+      {empty ? <p className="text-sm text-muted-foreground">{t("common.nothingFound")}</p> : children}
     </section>
   );
 }
 
 function AnalysisList({ items, report }: { items: Analysis[]; report: Report }) {
+  const t = useT();
   const { number } = useNumbers(report);
   const factSource = new Map<string, string[]>();
   const walk = (v: unknown) => {
@@ -59,11 +63,11 @@ function AnalysisList({ items, report }: { items: Analysis[]; report: Report }) 
         return (
           <li key={a.id} className="flex items-start gap-2 text-sm">
             <Badge variant="outline" className="mt-0.5 shrink-0 text-[10px]">
-              analysis
+              {t("report.analysis")}
             </Badge>
             <span>
               {a.text}
-              {refs.length > 0 && <span className="ml-1 text-[11px] text-muted-foreground">rests on {refs.map((n) => `[${n}]`).join(" ")}</span>}
+              {refs.length > 0 && <span className="ml-1 text-[11px] text-muted-foreground">{t("report.restsOn", { refs: refs.map((n) => `[${n}]`).join(" ") })}</span>}
             </span>
           </li>
         );
@@ -73,6 +77,7 @@ function AnalysisList({ items, report }: { items: Analysis[]; report: Report }) 
 }
 
 export function SourcesList({ report }: { report: Report }) {
+  const t = useT();
   return (
     <ol className="space-y-2 text-sm">
       {report.sources.map((s: Source, i) => (
@@ -85,7 +90,7 @@ export function SourcesList({ report }: { report: Report }) {
             <span className="ml-2 text-xs text-muted-foreground">{s.site}</span>
             {s.official && (
               <Badge variant="secondary" className="ml-2 text-[10px]">
-                {s.type === "sec_filing" || s.type === "earnings_release" ? "official filing" : "own website"}
+                {s.type === "sec_filing" || s.type === "earnings_release" ? t("report.officialFiling") : t("report.ownWebsite")}
               </Badge>
             )}
           </span>
@@ -96,14 +101,15 @@ export function SourcesList({ report }: { report: Report }) {
 }
 
 function MarketBody({ report }: { report: MarketReport }) {
+  const t = useT();
   const b = report.body;
   const name = (id: string) => b.competitors.find((c) => c.id === id)?.name ?? id;
   return (
     <div className="divide-y">
-      <Section title="Overview" empty={b.overview.length === 0}>
+      <Section title={t("report.overview")} empty={b.overview.length === 0}>
         <AnalysisList items={b.overview.filter((x): x is Analysis => x.kind === "analysis")} report={report} />
       </Section>
-      <Section title="Competitors" empty={b.competitors.length === 0}>
+      <Section title={t("report.competitors")} empty={b.competitors.length === 0}>
         <ul className="space-y-1.5 text-sm">
           {b.competitors.map((c) => (
             <li key={c.id}>
@@ -122,7 +128,7 @@ function MarketBody({ report }: { report: MarketReport }) {
           ))}
         </ul>
       </Section>
-      <Section title="Prices (from each company's own website)" empty={b.prices.length === 0}>
+      <Section title={t("report.prices")} empty={b.prices.length === 0}>
         <ul className="space-y-1.5 text-sm">
           {b.prices.map((p, i) => (
             <li key={i}>
@@ -133,13 +139,13 @@ function MarketBody({ report }: { report: MarketReport }) {
                   {p.fact && <Cite fact={p.fact} report={report} />}
                 </>
               ) : (
-                <span className="text-muted-foreground">not found on its website</span>
+                <span className="text-muted-foreground">{t("report.priceNotFound")}</span>
               )}
             </li>
           ))}
         </ul>
       </Section>
-      <Section title="Market size" empty={b.marketFigures.length === 0}>
+      <Section title={t("report.marketSize")} empty={b.marketFigures.length === 0}>
         <ul className="space-y-1.5 text-sm">
           {b.marketFigures.map((m, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2">
@@ -149,13 +155,13 @@ function MarketBody({ report }: { report: MarketReport }) {
                 <Cite fact={m.fact} report={report} />
               </span>
               <Badge variant="outline" className="text-[10px]">
-                estimate by others
+                {t("report.estimateByOthers")}
               </Badge>
             </li>
           ))}
         </ul>
       </Section>
-      <Section title="Trends" empty={b.trends.length === 0}>
+      <Section title={t("report.trends")} empty={b.trends.length === 0}>
         <ul className="space-y-1.5 text-sm">
           {b.trends.map((t) => (
             <li key={t.id}>
@@ -166,7 +172,7 @@ function MarketBody({ report }: { report: MarketReport }) {
         </ul>
       </Section>
       {(["strengths", "weaknesses", "opportunities", "threats"] as const).map((k) => (
-        <Section key={k} title={`SWOT: ${k}`} empty={b.swot[k].length === 0}>
+        <Section key={k} title={t(`report.swot.${k}` as MessageKey)} empty={b.swot[k].length === 0}>
           <AnalysisList items={b.swot[k]} report={report} />
         </Section>
       ))}
@@ -175,21 +181,22 @@ function MarketBody({ report }: { report: MarketReport }) {
 }
 
 function DeepDiveBody({ report }: { report: DeepDiveReport }) {
+  const t = useT();
   const b = report.body;
   const groups = (["competitor", "partner", "supplier", "customer"] as const).map((t) => [t, b.relationships.filter((r) => r.type === t)] as const);
   return (
     <div className="divide-y">
       <Section title={`${b.company.name} (${b.company.ticker})`}>
-        <p className="text-sm text-muted-foreground">Market: {b.company.market}. Figures are as the company reported them to the SEC.</p>
+        <p className="text-sm text-muted-foreground">{t("report.deepIntro", { market: b.company.market })}</p>
       </Section>
-      <Section title="Revenue" empty={b.revenue.length === 0}>
+      <Section title={t("report.revenue")} empty={b.revenue.length === 0}>
         <ul className="space-y-1.5 text-sm">
           {b.revenue.map((r) => (
             <li key={r.fact.id} className="flex flex-wrap items-center gap-2">
               <span>
                 {r.period}: {r.label} ${r.amount}M<Cite fact={r.fact} report={report} />
               </span>
-              {r.type === "one_off" && <Badge className="text-[10px]">one-off</Badge>}
+              {r.type === "one_off" && <Badge className="text-[10px]">{t("report.oneOff")}</Badge>}
             </li>
           ))}
           {b.derived.map((d) => (
@@ -198,14 +205,14 @@ function DeepDiveBody({ report }: { report: DeepDiveReport }) {
                 {d.claim}: <span className="font-medium">${d.amount}M</span>
               </span>
               <Badge variant="outline" className="text-[10px]">
-                worked out: {d.formula}
+                {t("report.workedOut", { formula: d.formula })}
               </Badge>
             </li>
           ))}
         </ul>
       </Section>
       {groups.map(([type, list]) => (
-        <Section key={type} title={`${type[0].toUpperCase()}${type.slice(1)}s`} empty={list.length === 0}>
+        <Section key={type} title={t(`report.group.${type}` as MessageKey)} empty={list.length === 0}>
           <ul className="space-y-1.5 text-sm">
             {list.map((r) => (
               <li key={r.fact.id}>
@@ -217,17 +224,17 @@ function DeepDiveBody({ report }: { report: DeepDiveReport }) {
           </ul>
         </Section>
       ))}
-      <Section title="Customer wins" empty={b.customerWins.length === 0}>
+      <Section title={t("review.customerWins")} empty={b.customerWins.length === 0}>
         <ul className="space-y-1.5 text-sm">
           {b.customerWins.map((w) => (
             <li key={w.fact.id}>
-              {w.customerName ?? <span className="italic">{w.customerDescription} (not named by the source)</span>}: {w.product}
+              {w.customerName ?? <span className="italic">{w.customerDescription} {t("review.notNamed")}</span>}: {w.product}
               <Cite fact={w.fact} report={report} />
             </li>
           ))}
         </ul>
       </Section>
-      <Section title="Events" empty={b.events.length === 0}>
+      <Section title={t("report.events")} empty={b.events.length === 0}>
         <ul className="space-y-1.5 text-sm">
           {b.events.map((e) => (
             <li key={e.fact.id}>
@@ -237,13 +244,13 @@ function DeepDiveBody({ report }: { report: DeepDiveReport }) {
           ))}
         </ul>
       </Section>
-      <Section title="Where a small company could fit" empty={b.openings.smallCompany.length === 0}>
+      <Section title={t("report.smallCompany")} empty={b.openings.smallCompany.length === 0}>
         <AnalysisList items={b.openings.smallCompany} report={report} />
       </Section>
-      <Section title="Only for large companies" empty={b.openings.largeCompanyOnly.length === 0}>
+      <Section title={t("report.largeOnly")} empty={b.openings.largeCompanyOnly.length === 0}>
         <AnalysisList items={b.openings.largeCompanyOnly} report={report} />
       </Section>
-      <Section title="Risks" empty={b.risks.length === 0}>
+      <Section title={t("report.risks")} empty={b.risks.length === 0}>
         <AnalysisList items={b.risks} report={report} />
       </Section>
     </div>

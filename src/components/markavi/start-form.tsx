@@ -1,61 +1,68 @@
 "use client";
 
 import { ArrowRight, Building2, MapPin } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ModelChoice } from "@/components/markavi/model-choice";
-import { DEFAULT_AGENT_MODEL, type AgentModelId } from "@/lib/agent/models";
+import { DEFAULT_AGENT_MODEL, modelLabel } from "@/lib/agent/models";
 import { limitNotice, type LimitNotice } from "@/lib/auth/limits";
-import type { ModelStat } from "@/lib/eval/results-page";
 import { api, ApiError } from "@/lib/client/api";
+import type { MessageKey } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 
 type Mode = "market" | "deep_dive";
 
-const MODES: Record<Mode, { title: string; icon: typeof MapPin; description: string; fields: [string, string, string][]; note: string; button: string }> = {
+const MODES: Record<Mode, { title: MessageKey; icon: typeof MapPin; description: MessageKey; fields: [string, MessageKey, string][]; note: MessageKey; button: MessageKey }> = {
   market: {
-    title: "Market for a product",
+    title: "start.market",
     icon: MapPin,
-    description: "Find who really competes in a country, and read their prices from their own websites.",
+    description: "start.marketDescription",
     fields: [
-      ["product", "Product", "AI meeting assistant"],
-      ["country", "Country", "Germany"],
+      ["product", "start.product", "AI meeting assistant"],
+      ["country", "start.country", "Germany"],
     ],
-    note: "You review the competitor list before the report is written.",
-    button: "Start research",
+    note: "start.marketNote",
+    button: "start.marketButton",
   },
   deep_dive: {
-    title: "Incumbent deep-dive",
+    title: "start.deepDive",
     icon: Building2,
-    description: "Analyse a listed company that leads the market, from its SEC filings, earnings releases and news.",
+    description: "start.deepDescription",
     fields: [
-      ["company", "Company and ticker", "Cerence (CRNC)"],
-      ["market", "Market", "In-car voice AI"],
+      ["company", "start.company", "Cerence (CRNC)"],
+      ["market", "start.marketField", "In-car voice AI"],
     ],
-    note: "Ends with the gaps a small company could fill.",
-    button: "Analyse company",
+    note: "start.deepNote",
+    button: "start.deepButton",
   },
 };
 
-export function StartForm({ modelStats = {} }: { modelStats?: Record<string, ModelStat> }) {
+export function StartForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("market");
-  const [model, setModel] = useState<AgentModelId>(DEFAULT_AGENT_MODEL);
   const [values, setValues] = useState<Record<string, string>>({});
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [limit, setLimit] = useState<LimitNotice | null>(null);
+  const [model, setModel] = useState<string>(DEFAULT_AGENT_MODEL);
   const config = MODES[mode];
 
   useEffect(() => {
     api.account().then(
-      (info) => setLimit(limitNotice(info.today, info.limits, new Date())),
+      (info) => setLimit(limitNotice(info.today, info.limits, new Date(), { runs: true }, t)),
       () => undefined, // no notice if the account cannot be read; the server still checks the limit
     );
-  }, []);
+    // The model chosen in Settings; the server uses the same one for the run.
+    api.settings().then(
+      (s) => setModel(s.model),
+      () => undefined,
+    );
+  }, [t]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -64,14 +71,14 @@ export function StartForm({ modelStats = {} }: { modelStats?: Record<string, Mod
     try {
       const request =
         mode === "market"
-          ? { mode, input: { product: values.product ?? "", country: values.country ?? "" }, model }
-          : { mode, input: { company: values.company ?? "", market: values.market ?? "" }, model };
+          ? { mode, input: { product: values.product ?? "", country: values.country ?? "" } }
+          : { mode, input: { company: values.company ?? "", market: values.market ?? "" } };
       const { runId, warnings } = await api.start(request);
       router.push(`/runs/${runId}${warnings.length ? `?warning=${encodeURIComponent(warnings[0])}` : ""}`);
     } catch (error) {
       if (error instanceof ApiError && error.status === 429) {
         const account = await api.account().catch(() => null);
-        const notice = account && limitNotice(account.today, account.limits, new Date());
+        const notice = account && limitNotice(account.today, account.limits, new Date(), { runs: true }, t);
         if (notice) setLimit(notice);
         else setProblems([error.message]);
       } else {
@@ -83,7 +90,7 @@ export function StartForm({ modelStats = {} }: { modelStats?: Record<string, Mod
 
   return (
     <div className="w-full max-w-xl">
-      <div role="tablist" aria-label="Research mode" className="mx-auto mb-4 flex w-fit gap-1 rounded-lg border bg-card p-1">
+      <div role="tablist" aria-label={t("start.mode")} className="mx-auto mb-4 flex w-fit gap-1 rounded-lg border bg-card p-1">
         {(Object.keys(MODES) as Mode[]).map((m) => {
           const Icon = MODES[m].icon;
           return (
@@ -102,19 +109,19 @@ export function StartForm({ modelStats = {} }: { modelStats?: Record<string, Mod
               )}
             >
               <Icon className="size-4" aria-hidden="true" />
-              {MODES[m].title}
+              {t(MODES[m].title)}
             </button>
           );
         })}
       </div>
 
       <form onSubmit={submit} className="rounded-xl border bg-card p-5 shadow-sm">
-        <p className="mb-4 text-sm text-muted-foreground">{config.description}</p>
+        <p className="mb-4 text-sm text-muted-foreground">{t(config.description)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {config.fields.map(([key, label, placeholder]) => (
             <div key={key} className="grid gap-1.5">
               <Label htmlFor={key} className="text-xs text-muted-foreground">
-                {label}
+                {t(label)}
               </Label>
               <Input
                 id={key}
@@ -122,12 +129,11 @@ export function StartForm({ modelStats = {} }: { modelStats?: Record<string, Mod
                 placeholder={placeholder}
                 maxLength={120}
                 onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
-                aria-invalid={problems.some((p) => p.toLowerCase().startsWith(label.split(" ")[0].toLowerCase()))}
+                aria-invalid={problems.some((p) => p.toLowerCase().startsWith(t(label).split(" ")[0].toLowerCase()))}
               />
             </div>
           ))}
         </div>
-        <ModelChoice value={model} onChange={setModel} stats={modelStats} />
         {limit && (
           <div role="status" className="mt-3 rounded-lg border bg-muted/60 px-3 py-2.5 text-sm">
             <p className="font-medium">{limit.title}</p>
@@ -142,9 +148,17 @@ export function StartForm({ modelStats = {} }: { modelStats?: Record<string, Mod
           </ul>
         )}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-muted-foreground">{config.note}</span>
+          <span className="text-xs text-muted-foreground">
+            {t(config.note)}{" "}
+            <span className="whitespace-nowrap">
+              {t("start.model", { model: modelLabel(model) })} ·{" "}
+              <Link href="/settings" className="text-foreground underline-offset-4 hover:underline">
+                {t("start.changeInSettings")}
+              </Link>
+            </span>
+          </span>
           <Button type="submit" disabled={busy || limit !== null}>
-            {busy ? "Starting…" : config.button}
+            {busy ? t("start.starting") : t(config.button)}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Button>
         </div>

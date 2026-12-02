@@ -1,6 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { AGENT_MODELS, isAgentModel } from "@/lib/agent/models";
+import { LANGUAGES } from "@/lib/i18n/languages";
 import { QuestionError } from "@/lib/agent/ask";
 import { AuthError } from "@/lib/auth/accounts";
 import { LimitReachedError } from "@/lib/agent/budget";
@@ -69,6 +70,13 @@ const field = z.string().max(300);
 export const signUpSchema = z.object({ email: field, password: field, inviteCode: field.optional() }).strict();
 export const signInSchema = z.object({ email: field, password: field }).strict();
 export const changePasswordSchema = z.object({ currentPassword: field, newPassword: field }).strict();
+/** Account settings: only a model on the list and a language the app has. */
+export const settingsSchema = z
+  .object({
+    model: z.string().refine(isAgentModel, { message: `Choose one of the offered models: ${AGENT_MODELS.map((m) => m.label).join(", ")}.` }).optional(),
+    language: z.enum(LANGUAGES).optional(),
+  })
+  .strict();
 export const forgotPasswordSchema = z.object({ email: field }).strict();
 export const resetPasswordSchema = z.object({ token: field, password: field }).strict();
 export const deleteAccountSchema = z.object({ password: field, confirm: z.literal("DELETE") }).strict();

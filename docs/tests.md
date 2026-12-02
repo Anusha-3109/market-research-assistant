@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-398 tests in 27 files (Vitest). They replace the model and every outside service with
+412 tests in 29 files (Vitest). They replace the model and every outside service with
 fakes (`src/lib/agent/test-fakes.ts`, `src/lib/sources/test-helpers.ts`), so they need no
 API keys, credit or internet, and run in a few seconds. Each piece of logic has a test
 for what it should do and for the case where it must refuse or fail.
@@ -28,11 +28,12 @@ GitHub runs all three on every push to `main` and `nextjs-rebuild`
 |---|---|---|
 | Sources and safe downloads (`lib/sources`, `lib/net`) | 98 | Firecrawl, then Tavily, then free sources when one fails; the cache; SEC filings and XBRL revenue; no private or reserved addresses, also after a redirect; size and type limits |
 | Workflows (`lib/agent`: market, deep-dive, shared parts, relevance) | 94 | The order of steps and both pauses; a "sells in Germany" claim backed only by data hosting refused; a price must state its amount in its quote; one-off revenue kept apart; the final check repairs, then removes, and lists every change |
-| Accounts and API routes (`lib/auth`, `app/api`) | 64 | Sign-up, invite code, wrong-password waits, sessions, reset links; every route answers 401 without a session and 404 for another account's run; requests from other sites refused; daily limits; downloads only for saved reports; the chosen model saved with the run and used by Ask, a model not on the list refused; a saved report still shown when the run's progress is gone |
+| Accounts, settings, admin and API routes (`lib/auth`, `lib/admin`, `app/api`) | 72 | Sign-up, invite code, wrong-password waits, sessions, reset links; every route answers 401 without a session and 404 for another account's run; requests from other sites refused; daily limits; downloads only for saved reports; the chosen model saved with the run and used by Ask, a model not on the list refused; a saved report still shown when the run's progress is gone; the model saved in Settings used for new runs; settings refused for a model not on the list or another language; the owner's dashboard numbers (cost per day, answers, saved reports, active accounts) and the owner check |
 | Input and output checks (`validate-input`, `validate-output`) | 42 | Instructions in an input refused; web addresses, emails and instruction-like text removed from model output; numbers must be in their quotes |
 | Report rules and storage (`lib/report`) | 30 | Every source ID exists, a customer named only when the quote names it, nothing saved that breaks a rule; a stored report from an unknown version refused |
-| Evaluation (`lib/eval`) | 33 | Scoring against an answer key, the judges' majority rule, the Evaluation page (before and after, models and judges compared), the numbers on the start screen; a round stopped when a run used another model than the one evaluated |
+| Evaluation (`lib/eval`) | 33 | Scoring against an answer key, the judges' majority rule, the Evaluation page (before and after, models and judges compared), the model numbers in Settings; a round stopped when a run used another model than the one evaluated |
 | Usage and settings (`lib/usage`, `config`) | 24 | Cost from OpenRouter or token prices, recorded also when a step fails; settings trimmed; a missing key named with what it is for |
+| Languages (`lib/i18n`) | 6 | Every English text has a German one with the same placeholders; server messages shown in German, also with values in them; the daily limit notice and the How it works diagrams in both languages; the reset email in the asker's language (account routes) |
 | Downloads (`lib/export`) | 13 | Markdown, PDF and slides valid for both kinds of report; web-page text cannot add links or HTML; an unnamed customer stays unnamed; the revenue chart's split |
 
 ## Checks with real services

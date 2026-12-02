@@ -2,15 +2,17 @@
 
 import { ChevronDown, Download, FileText, FileType, Presentation } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useT } from "@/components/i18n-provider";
 
 const FORMATS = [
-  { format: "md", label: "Markdown", ext: ".md", icon: FileText },
-  { format: "pdf", label: "PDF", ext: ".pdf", icon: FileType },
-  { format: "pptx", label: "Slides", ext: ".pptx", icon: Presentation },
+  { format: "md", label: "download.markdown", ext: ".md", icon: FileText },
+  { format: "pdf", label: "download.pdf", ext: ".pdf", icon: FileType },
+  { format: "pptx", label: "download.slides", ext: ".pptx", icon: Presentation },
 ] as const;
 
 /** Download a saved report as Markdown, PDF or slides. The server makes the file; nothing is sent to a model. */
 export function DownloadMenu({ runId }: { runId: string }) {
+  const t = useT();
   const menu = useRef<HTMLDetailsElement>(null);
 
   // Close on a click outside or Escape, like other menus.
@@ -31,7 +33,7 @@ export function DownloadMenu({ runId }: { runId: string }) {
   return (
     <details ref={menu} className="relative">
       <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm hover:bg-muted [&::-webkit-details-marker]:hidden">
-        <Download className="size-3.5" aria-hidden="true" /> Download <ChevronDown className="size-3.5" aria-hidden="true" />
+        <Download className="size-3.5" aria-hidden="true" /> {t("download.button")} <ChevronDown className="size-3.5" aria-hidden="true" />
       </summary>
       <ul className="absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-md border bg-popover text-sm shadow-md">
         {FORMATS.map(({ format, label, ext, icon: Icon }) => (
@@ -43,7 +45,7 @@ export function DownloadMenu({ runId }: { runId: string }) {
               className="flex items-center gap-2 px-3 py-2 hover:bg-muted"
             >
               <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-              {label} <span className="text-xs text-muted-foreground">{ext}</span>
+              {t(label)} <span className="text-xs text-muted-foreground">{ext}</span>
             </a>
           </li>
         ))}

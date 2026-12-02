@@ -56,6 +56,23 @@ offered only after a round in which it worked: Claude Haiku 5.5 (3 of 5 runs fai
 Mistral Large 4 (5 of 5 failed) were evaluated and left out. *Cost:* the prompts are tuned
 on one model; the others are measured, not tuned.
 
+**Settings with the account; the model choice moved there.** The model for new runs is
+a setting saved with the account (Settings, General), not a choice on every start, so
+the start screen stays simple and the choice is the same on every device. A request may
+still name a model (the API checks it against the list). The owner (the first account)
+also sees an Admin tab with the dashboard, computed on the server only for the owner.
+*Cost:* a change in Settings applies to new runs only, which the page says.
+
+**English and German from two word lists, read on the server.** Every text of the app is
+in `src/lib/i18n/en.ts` and `de.ts`; TypeScript refuses a German list that lacks a key,
+and a test checks that the placeholders match. The language comes from a cookie that
+the server reads, so pages are rendered in it from the start (no English flash), and it
+is also saved with the account. Messages from the server stay in English (they are also
+the API's and the log's text) and are translated in one place in the browser's API
+client. Report content is not translated: facts and quotes stay in the language of their
+sources, and the analysis is written in English, because the prompts and the evaluation
+are built on English. *Cost:* every new text needs an entry in both lists.
+
 **Every evaluation round checks the model it used.** The evaluation saves the model it
 measures with each run, and afterwards checks every recorded model call. A round that
 called another model is stopped and nothing is written. This came from a real mistake:

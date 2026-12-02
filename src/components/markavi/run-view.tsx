@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AskPanel } from "@/components/markavi/ask-panel";
 import { DownloadMenu } from "@/components/markavi/download-menu";
+import { useT } from "@/components/i18n-provider";
 import { ReportView, SourcesList } from "@/components/markavi/report-view";
 import { DeepDiveReviewCard, MarketReviewCard, SaveCard } from "@/components/markavi/review-cards";
 import { StatusBadge } from "@/components/markavi/status-badge";
@@ -12,15 +13,20 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { SaveRequest } from "@/lib/agent/common";
 import { modelLabel } from "@/lib/agent/models";
+import type { MessageKey } from "@/lib/i18n/translate";
+import { en } from "@/lib/i18n/en";
 import type { DeepDiveReviewRequest } from "@/lib/agent/deep-dive";
 import type { MarketReviewRequest } from "@/lib/agent/market";
 import { api, ApiError, type RunState } from "@/lib/client/api";
+import { browserLanguage, translateServerMessage } from "@/lib/i18n/server-messages";
 
 const POLL_MS = 1500;
 
 /** One run: progress while it works, the review and save cards when it pauses, then the report. */
 export function RunView({ runId }: { runId: string }) {
-  const warning = useSearchParams().get("warning");
+  const t = useT();
+  const rawWarning = useSearchParams().get("warning");
+  const warning = rawWarning && translateServerMessage(rawWarning, browserLanguage());
   const [state, setState] = useState<RunState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,9 +36,9 @@ export function RunView({ runId }: { runId: string }) {
       setState(await api.run(runId));
       setError(null);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "The run could not be loaded.");
+      setError(e instanceof ApiError ? e.message : t("run.notLoaded"));
     }
-  }, [runId]);
+  }, [runId, t]);
 
   // Poll while the run works; stop when it waits for you or has ended.
   useEffect(() => {
@@ -56,7 +62,7 @@ export function RunView({ runId }: { runId: string }) {
       await api.resume(runId, decision);
       await load();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Your decision could not be sent.");
+      setError(e instanceof ApiError ? e.message : t("run.notSent"));
     } finally {
       setBusy(false);
     }
@@ -73,11 +79,11 @@ export function RunView({ runId }: { runId: string }) {
   }
 
   if (error && !state) return <p role="alert" className="text-sm text-destructive">{error}</p>;
-  if (!state) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!state) return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
 
   const pending = state.pending;
   const working = state.status === "running";
-  const title = state.report?.title ?? (state.mode === "market" ? "Market for a product" : "Incumbent deep-dive");
+  const title = state.report?.title ?? (state.mode === "market" ? t("start.market") : t("start.deepDive"));
 
   return (
     <div className="space-y-4">
@@ -87,15 +93,18 @@ export function RunView({ runId }: { runId: string }) {
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <StatusBadge status={state.status} saved={state.saved} />
             <span>
-              Model cost ${state.usage.costUsd.toFixed(3)}
-              {state.usage.costIncomplete ? " (at least)" : ""} · search credits {state.usage.credits} · {Math.round(state.usage.latencyMs / 1000)} s active · model{" "}
-              {modelLabel(state.model)}
+              {t("run.usage", {
+                cost: `$${state.usage.costUsd.toFixed(3)}${state.usage.costIncomplete ? ` ${t("run.atLeast")}` : ""}`,
+                credits: state.usage.credits,
+                seconds: Math.round(state.usage.latencyMs / 1000),
+                model: modelLabel(state.model),
+              })}
             </span>
           </p>
         </div>
         {working && (
           <Button variant="outline" size="sm" onClick={stop} disabled={busy}>
-            <Square className="size-3.5" aria-hidden="true" /> Stop
+            <Square className="size-3.5" aria-hidden="true" /> {t("run.stop")}
           </Button>
         )}
         {state.saved && state.report && <DownloadMenu runId={runId} />}
@@ -110,13 +119,13 @@ export function RunView({ runId }: { runId: string }) {
           {state.progress.lines.map((l) => (
             <li key={l.label} className="flex items-center gap-2">
               <Check className="size-3.5 text-emerald-600" aria-hidden="true" />
-              {l.label}
+              {`progress.${l.step}` in en ? t(`progress.${l.step}` as MessageKey) : l.label}
               {l.count > 1 ? ` (${l.count})` : ""}
             </li>
           ))}
           {working && (
             <li className="flex items-center gap-2">
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Working…
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> {t("run.working")}
             </li>
           )}
         </ul>
@@ -129,9 +138,9 @@ export function RunView({ runId }: { runId: string }) {
       {state.report && (
         <Tabs defaultValue="report">
           <TabsList>
-            <TabsTrigger value="report">Report</TabsTrigger>
-            <TabsTrigger value="ask">Ask</TabsTrigger>
-            <TabsTrigger value="sources">Sources ({state.report.sources.length})</TabsTrigger>
+            <TabsTrigger value="report">{t("run.tabReport")}</TabsTrigger>
+            <TabsTrigger value="ask">{t("run.tabAsk")}</TabsTrigger>
+            <TabsTrigger value="sources">{t("run.tabSources", { n: state.report.sources.length })}</TabsTrigger>
           </TabsList>
           <TabsContent value="report" className="rounded-xl border bg-card px-5 py-2">
             <ReportView report={state.report} />
@@ -145,7 +154,7 @@ export function RunView({ runId }: { runId: string }) {
         </Tabs>
       )}
 
-      {!working && !pending && !state.report && state.status !== "failed" && <p className="text-sm text-muted-foreground">This run ended without a report.</p>}
+      {!working && !pending && !state.report && state.status !== "failed" && <p className="text-sm text-muted-foreground">{t("run.noReport")}</p>}
     </div>
   );
 }

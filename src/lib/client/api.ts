@@ -1,6 +1,7 @@
 import type { AskAnswer } from "@/lib/agent/ask";
 import type { Progress } from "@/lib/agent/progress";
 import type { RunSummary, RunView } from "@/lib/agent/runner";
+import { browserLanguage, translateServerMessage } from "@/lib/i18n/server-messages";
 
 /** Calls to the app's own API from the browser. Errors carry the server's plain message. */
 
@@ -29,8 +30,20 @@ async function call<T>(url: string, init?: { method?: string; body?: unknown }):
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
   }
-  if (!response.ok) throw new ApiError(data.error ?? "Something went wrong.", response.status, data.problems ?? []);
+  if (!response.ok) {
+    // The server answers in English; shown in the language the page is in.
+    const language = browserLanguage();
+    const tr = (m: string) => translateServerMessage(m, language);
+    throw new ApiError(tr(data.error ?? "Something went wrong. Please try again."), response.status, (data.problems ?? []).map(tr));
+  }
   return data as T;
+}
+
+/** The account's settings (Settings page): the model for new runs, the language, and whether it is the owner. */
+export interface AccountSettings {
+  model: string;
+  language: string;
+  owner?: boolean;
 }
 
 export interface AccountInfo {
@@ -61,6 +74,8 @@ export const api = {
   forgotPassword: (email: string) => call<{ message: string }>("/api/auth/forgot-password", { method: "POST", body: { email } }),
   resetPassword: (token: string, password: string) => call<{ user: AccountInfo["user"] }>("/api/auth/reset-password", { method: "POST", body: { token, password } }),
   account: () => call<AccountInfo>("/api/account"),
+  settings: () => call<AccountSettings>("/api/account/settings"),
+  saveSettings: (changes: { model?: string; language?: string }) => call<AccountSettings>("/api/account/settings", { method: "PATCH", body: changes }),
   changePassword: (currentPassword: string, newPassword: string) => call<{ ok: true }>("/api/account", { method: "PATCH", body: { currentPassword, newPassword } }),
   deleteAccount: (password: string, confirm: string) => call<{ ok: true }>("/api/account", { method: "DELETE", body: { password, confirm } }),
   ask: (id: string, question: string) => call<AskAnswer>(`/api/runs/${encodeURIComponent(id)}/ask`, { method: "POST", body: { question } }),

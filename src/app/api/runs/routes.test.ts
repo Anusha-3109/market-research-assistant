@@ -299,6 +299,13 @@ describe("the model choice", () => {
     expect(await askModelId(db, view.runId)).toBe("anthropic/claude-haiku-5.5");
   });
 
+  it("uses the model saved in Settings when the request names none", async () => {
+    const owner = (await db.execute(`SELECT id FROM users`)).rows[0].id as string;
+    await new Accounts(db).updateSettings(owner, { model: "google/gemini-3.8-flash" });
+    const id = await startMarket();
+    expect(((await until(id, (s) => s.status === "waiting_review")) as unknown as { model: string }).model).toBe("google/gemini-3.8-flash");
+  });
+
   it("treats a run made before the choice existed as using the default model", async () => {
     await db.execute(`INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES ('run-older', 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'stopped', '2026-11-30T10:00:00Z', '2026-11-30T10:00:00Z', (SELECT id FROM users))`);
     expect(((await runState("run-older")) as unknown as { model: string }).model).toBe("openai/gpt-4.1-mini");

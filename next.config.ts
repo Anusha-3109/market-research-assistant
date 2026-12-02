@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   // The Evaluation page and the model choice on the start screen read the saved results on the server; ship them with the build.
   outputFileTracingIncludes: {
     "/evaluation": ["./eval/results/*.json", "./eval/cases/*.json", "./eval/human-ratings.json"],
-    "/": ["./eval/results/*.json", "./eval/cases/*.json", "./eval/human-ratings.json"],
+    "/settings": ["./eval/results/*.json", "./eval/cases/*.json", "./eval/human-ratings.json"],
   },
   turbopack: {
     rules: {

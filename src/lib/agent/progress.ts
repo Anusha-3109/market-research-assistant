@@ -6,6 +6,8 @@ import type { Client } from "@libsql/client";
  */
 
 export interface ProgressLine {
+  /** The step's name in the usage record (e.g. web_search), so the page can show it in its language. */
+  step: string;
   label: string;
   count: number;
 }
@@ -17,7 +19,7 @@ export interface Progress {
   latest: string | null;
 }
 
-const LABELS: Record<string, string> = {
+export const PROGRESS_LABELS: Record<string, string> = {
   plan_searches: "Planned searches",
   web_search: "Searched the web",
   news_search: "Searched the news",
@@ -52,10 +54,11 @@ export async function runProgress(db: Client, runId: string): Promise<Progress> 
   let latest: string | null = null;
   for (const row of rows) {
     if (row.status !== "ok") continue; // failed attempts of a backup are not progress
-    const label = LABELS[String(row.step)] ?? String(row.step).replace(/_/g, " ");
+    const step = String(row.step);
+    const label = PROGRESS_LABELS[step] ?? step.replace(/_/g, " ");
     const line = lines.find((l) => l.label === label);
     if (line) line.count++;
-    else lines.push({ label, count: 1 });
+    else lines.push({ step, label, count: 1 });
     latest = label;
   }
   return { lines, latest };

@@ -4,6 +4,7 @@ import { ArrowUp, MessageCircleQuestion } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent } from "@/components/ai-elements/message";
+import { useT } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AskAnswer } from "@/lib/agent/ask";
@@ -31,6 +32,7 @@ function AnswerText({ answer }: { answer: AskAnswer }) {
 
 /** "Ask about this report": answered only from the report's facts, with numbered sources. */
 export function AskPanel({ runId }: { runId: string }) {
+  const t = useT();
   const [answers, setAnswers] = useState<AskAnswer[]>([]);
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function AskPanel({ runId }: { runId: string }) {
       const answer = await api.ask(runId, q);
       setAnswers((a) => [...a, answer]);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "The question could not be sent. Please try again.");
+      setError(e instanceof ApiError ? e.message : t("ask.notSent"));
       setQuestion(q);
     } finally {
       setPending(null);
@@ -65,8 +67,8 @@ export function AskPanel({ runId }: { runId: string }) {
           {answers.length === 0 && !pending ? (
             <ConversationEmptyState
               icon={<MessageCircleQuestion className="size-6" />}
-              title="Ask about this report"
-              description="Answers come only from this report's facts, each with its source. Nothing new is searched."
+              title={t("ask.title")}
+              description={t("ask.intro")}
             />
           ) : (
             answers.map((a) => (
@@ -77,7 +79,7 @@ export function AskPanel({ runId }: { runId: string }) {
                 <Message from="assistant">
                   <MessageContent>
                     <AnswerText answer={a} />
-                    {a.notInReport && <p className="text-xs text-muted-foreground">Not covered by this report. You can start a new research run for it.</p>}
+                    {a.notInReport && <p className="text-xs text-muted-foreground">{t("ask.notCovered")}</p>}
                   </MessageContent>
                 </Message>
               </div>
@@ -90,7 +92,7 @@ export function AskPanel({ runId }: { runId: string }) {
               </Message>
               <Message from="assistant">
                 <MessageContent>
-                  <p className="text-muted-foreground">Reading the report…</p>
+                  <p className="text-muted-foreground">{t("ask.reading")}</p>
                 </MessageContent>
               </Message>
             </div>
@@ -99,8 +101,8 @@ export function AskPanel({ runId }: { runId: string }) {
         <ConversationScrollButton />
       </Conversation>
       <form onSubmit={send} className="flex gap-2 border-t p-3">
-        <Input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Which competitor is cheapest for a 5-person team?" maxLength={500} aria-label="Your question" />
-        <Button type="submit" size="icon" disabled={!question.trim() || Boolean(pending)} aria-label="Send question">
+        <Input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t("ask.placeholder")} maxLength={500} aria-label={t("ask.yourQuestion")} />
+        <Button type="submit" size="icon" disabled={!question.trim() || Boolean(pending)} aria-label={t("ask.send")}>
           <ArrowUp className="size-4" />
         </Button>
       </form>

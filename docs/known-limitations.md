@@ -47,6 +47,17 @@ the evaluation ([eval/results/](../eval/results)) and the live deployment.
   evaluation round about $0.08 on average), a deep-dive about $0.01. The daily limits per
   account keep this in check.
 
+## Languages
+
+- **Reports stay in English** (facts and quotes in the language of their sources); only
+  the app's own words, messages and the reset email switch to German. Writing the
+  analysis in German would need its prompts and the evaluation redone in German.
+- **The German texts were written for this app and not yet reviewed by a native
+  speaker;** a review would catch wording that sounds translated.
+- **A few texts from a run stay in English in the German app:** the reasons a company was
+  left out, and what the final check changed, since they are written while the run works.
+- **Downloads are in English** (Markdown, PDF and slides), like the report.
+
 ## Downloads
 
 - **The PDF uses the built-in Helvetica font,** so a few signs it lacks are written plainly

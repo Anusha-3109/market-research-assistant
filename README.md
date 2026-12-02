@@ -126,11 +126,8 @@ minimum.
    `INVITE_CODE` from `.env.local`; without one set, nobody else can sign up.
 1. **Start:** choose *Market for a product* (product and country) or *Incumbent
    deep-dive* (a listed company with its ticker, and its market). Input that is not a
-   name, or looks like instructions, is refused with a plain message. *Model* (folded
-   away, optional): GPT-4.1 mini is recommended; GPT-4o mini, GPT-5.4 mini and Gemini 3.8
-   Flash can be chosen, each shown with its evaluation results and cost per run. Only
-   models on this list in code are accepted. The run page shows which model wrote the
-   report, and Ask uses the same model.
+   name, or looks like instructions, is refused with a plain message. The line
+   under the form shows the model the run will use, with a link to Settings.
 2. **While it runs:** progress in plain words, the cost so far, and a **Stop** button.
    The run works on the server, so you can open other reports meanwhile. Stop ends it
    after its current step; what was found is kept and you are still asked before saving.
@@ -153,6 +150,19 @@ minimum.
    with its source number, the source list with links, analysis and estimates labelled,
    unnamed customers unnamed. A deep-dive deck has a revenue chart with one-off items
    shown apart. Text from web pages stays plain text in every format.
+
+9. **Settings** (top bar): **General** sets the model for new runs (GPT-4.1 mini
+   recommended; GPT-4o mini, GPT-5.4 mini and Gemini 3.8 Flash, each shown with its
+   evaluation results and cost per run), saved with your account. Only models on the
+   list in code are accepted; the run page shows which model wrote the report, and Ask
+   uses the same model. **How it works** explains a run with two Mermaid diagrams (market
+   and deep-dive), the tools and their backups, where the data comes from, the checks and
+   the limits, with numbers read from the app's settings and the saved evaluation.
+   **Admin** (the owner, i.e. the first account, only): today's cost and answers, the
+   week's saved reports and active accounts, and cost per day.
+10. **Language:** EN | DE at the top right switches every screen, message and the reset
+   email between English and German; the choice is saved with your account (and in a
+   cookie, so pages start in it). Report content stays in the language of its sources.
 
 Works in light and dark mode and at phone width.
 
@@ -412,7 +422,7 @@ following [eval/user-test.md](eval/user-test.md); each session's notes go in
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 398 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 412 tests cover, and the checks with real services
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 
 ## Build plan

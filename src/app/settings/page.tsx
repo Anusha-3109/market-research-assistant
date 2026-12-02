@@ -1,0 +1,46 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { AppShell } from "@/components/markavi/app-shell";
+import { SettingsView } from "@/components/markavi/settings-view";
+import { adminStats } from "@/lib/admin/stats";
+import { DEFAULT_LIMITS } from "@/lib/agent/budget";
+import { chosenModel } from "@/lib/agent/models";
+import { getConfig } from "@/lib/config";
+import { getDatabase } from "@/lib/db";
+import { howItWorksFacts } from "@/lib/eval/how-it-works-facts";
+import { loadEvaluationPage, modelStats } from "@/lib/eval/results-page";
+import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
+
+export const metadata = { title: "Settings · Markavi" };
+
+/** Read on the server: the account's model, the evaluation numbers, and the admin numbers only for the owner. */
+async function Settings() {
+  await connection(); // checked at request time: the session check reads the clock
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? null;
+  const store = await accounts();
+  const user = await store.userForSession(token);
+  if (!user) redirect("/sign-in?next=%2Fsettings");
+  const page = loadEvaluationPage();
+  const config = getConfig();
+  const owner = await store.isOwner(user.id);
+  return (
+    <SettingsView
+      model={chosenModel((await store.settings(user.id)).model)}
+      stats={modelStats(page)}
+      facts={howItWorksFacts(page, DEFAULT_LIMITS, { runs: config.DAILY_RUN_LIMIT, costUsd: config.DAILY_COST_LIMIT_USD })}
+      admin={owner ? await adminStats(await getDatabase()) : null}
+    />
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <AppShell>
+      <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">…</p>}>
+        <Settings />
+      </Suspense>
+    </AppShell>
+  );
+}

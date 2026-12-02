@@ -70,7 +70,9 @@ feature worked, never edit it.
 - `scripts/check-tracing.ts`: `npm run check:tracing` sends one LangSmith test trace and reads it back
 - `scripts/injection-check.ts`: `npm run demo:injection` checks prompt injection with the real model (about $0.002)
 - `src/lib/eval/`: the evaluation (cases.ts: case and key shapes; score.ts: scoring in code; judge.ts: the three-judge panel for market figures; run.ts: runs a case for real; summary.ts: results page); cases in `eval/cases/`, results in `eval/results/`
-- `src/lib/agent/models.ts`: the models a user may choose (a fixed list; the server refuses others); `model-choice.tsx` shows them on the start screen with their evaluation results
+- `src/lib/i18n/`: English and German words (en.ts is the source; de.ts must have every key), `translate.ts`, `server.ts` (the request's language from its cookie), `server-messages.ts` (server messages shown in the chosen language); `components/i18n-provider.tsx` and `language-root.tsx` give every client component `useT()`. New UI text goes in both word lists, never inline
+- `src/app/settings/`, `settings-view.tsx`: Settings (General: the model, saved with the account; How it works: `how-it-works.tsx` with Mermaid diagrams; Admin: `admin-dashboard.tsx`, owner only, numbers from `src/lib/admin/stats.ts`); `src/app/api/account/settings/`: read and save the model and language
+- `src/lib/agent/models.ts`: the models a user may choose (a fixed list; the server refuses others); `model-choice.tsx` shows them in Settings with their evaluation results
 - `src/lib/agent/relevance.ts`: the rule for whether a market figure fits (used by the workflow and the judges)
 - `scripts/eval-live.ts`: `npm run eval:live` runs the evaluation for real (about $0.25); `eval:rescore` and `eval:latest` score saved rounds again
 - `scripts/check-firecrawl.ts`, `scripts/check-models.ts`: credits left; which models the OpenRouter guardrail allows
