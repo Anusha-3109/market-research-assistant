@@ -171,6 +171,12 @@ minimum.
 10. **Language:** EN | DE at the top right switches every screen, message and the reset
    email between English and German; the choice is saved with your account (and in a
    cookie, so pages start in it). Report content stays in the language of its sources.
+11. **Help** (top bar, and "New here?" under the start form): how to use Markavi in
+   fixed text, so it opens at once and spends nothing: the five steps of a run, which
+   mode to pick, what the source numbers and badges mean, the two pauses, Ask,
+   downloads, limits (the numbers come from the app's settings) and who can see your
+   reports. Two *Try* buttons fill in the start form with an example of each mode;
+   nothing runs until you press Start. Settings, How it works has the technical side.
 
 Works in light and dark mode and at phone width.
 
@@ -430,7 +436,7 @@ following [eval/user-test.md](eval/user-test.md); each session's notes go in
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 425 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 428 tests cover, and the checks with real services
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 
 ## Build plan

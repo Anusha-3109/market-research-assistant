@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-425 tests in 32 files (Vitest). They replace the model and every outside service with
+428 tests in 33 files (Vitest). They replace the model and every outside service with
 fakes (`src/lib/agent/test-fakes.ts`, `src/lib/sources/test-helpers.ts`), so they need no
 API keys, credit or internet, and run in a few seconds. Each piece of logic has a test
 for what it should do and for the case where it must refuse or fail.
@@ -34,6 +34,7 @@ GitHub runs all three on every push to `main` and `nextjs-rebuild`
 | Evaluation (`lib/eval`) | 33 | Scoring against an answer key, the judges' majority rule, the Evaluation page (before and after, models and judges compared), the model numbers in Settings; a round stopped when a run used another model than the one evaluated |
 | Usage and settings (`lib/usage`, `config`) | 24 | Cost from OpenRouter or token prices, recorded also when a step fails; settings trimmed; a missing key named with what it is for |
 | Languages (`lib/i18n`) | 7 | Every English text has a German one with the same placeholders; server messages shown in German, also with values in them; the daily limit notice and the How it works diagrams in both languages; the reset email in the asker's language (account routes) |
+| Help page (`lib/help`) | 3 | The Try buttons fill the start form only for a known example (not `__proto__` or made-up names); the help texts use only the numbers the page passes in, in both languages; no promise of a feature the app does not have |
 | Downloads (`lib/export`) | 13 | Markdown, PDF and slides valid for both kinds of report; web-page text cannot add links or HTML; an unnamed customer stays unnamed; the revenue chart's split |
 
 ## Checks with real services

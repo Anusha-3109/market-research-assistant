@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { AdminDashboard } from "@/components/markavi/admin-dashboard";
@@ -17,7 +18,9 @@ type Tab = "general" | "how" | "admin";
 /** The Settings page: General (the research model), How it works, and Admin for the owner only. */
 export function SettingsView({ model, style, stats, facts, admin, generation }: { model: string; style: AnswerStyle; stats: Record<string, ModelStat>; facts: HowItWorksFacts; admin: AdminStats | null; generation: Generation | null }) {
   const t = useT();
-  const [tab, setTab] = useState<Tab>("general");
+  // A link such as /settings?tab=how (from Help) opens that tab.
+  const asked = useSearchParams().get("tab");
+  const [tab, setTab] = useState<Tab>(asked === "how" || (asked === "admin" && admin) ? asked : "general");
   const tabs: [Tab, string][] = [
     ["general", t("settings.general")],
     ["how", t("settings.how")],

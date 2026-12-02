@@ -2,7 +2,7 @@
 
 import { ArrowRight, Building2, MapPin } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { DEFAULT_AGENT_MODEL, modelLabel } from "@/lib/agent/models";
 import { limitNotice, type LimitNotice } from "@/lib/auth/limits";
 import { api, ApiError } from "@/lib/client/api";
+import { exampleFromQuery } from "@/lib/help";
 import type { MessageKey } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 
@@ -44,8 +45,10 @@ const MODES: Record<Mode, { title: MessageKey; icon: typeof MapPin; description:
 export function StartForm() {
   const { t } = useI18n();
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("market");
-  const [values, setValues] = useState<Record<string, string>>({});
+  // An example from the Help page (?example=...) fills the form; the user still presses Start.
+  const example = exampleFromQuery(`?${useSearchParams().toString()}`);
+  const [mode, setMode] = useState<Mode>(example?.mode ?? "market");
+  const [values, setValues] = useState<Record<string, string>>(example ? { ...example.values } : {});
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [limit, setLimit] = useState<LimitNotice | null>(null);
@@ -163,6 +166,11 @@ export function StartForm() {
           </Button>
         </div>
       </form>
+      <p className="mt-3 text-center text-sm">
+        <Link href="/help" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+          {t("start.newHere")}
+        </Link>
+      </p>
     </div>
   );
 }

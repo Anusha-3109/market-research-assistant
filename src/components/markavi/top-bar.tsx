@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Compass, Settings, UserRound } from "lucide-react";
+import { BarChart3, CircleHelp, Compass, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LanguageSwitch } from "@/components/markavi/language-switch";
@@ -11,9 +11,10 @@ const LINKS: { href: string; label: MessageKey; icon?: typeof BarChart3; active:
   { href: "/", label: "nav.research", active: (p) => p === "/" || p.startsWith("/runs/") },
   { href: "/evaluation", label: "nav.evaluation", icon: BarChart3, active: (p) => p.startsWith("/evaluation") },
   { href: "/settings", label: "nav.settings", icon: Settings, active: (p) => p.startsWith("/settings") },
+  { href: "/help", label: "nav.help", icon: CircleHelp, active: (p) => p.startsWith("/help") },
 ];
 
-/** The bar across the top of every page: the name, Research, Evaluation and Settings, a new research run, the language and the account. */
+/** The bar across the top of every page: the name, Research, Evaluation, Settings and Help, a new research run, the language and the account. */
 export function TopBar() {
   const t = useT();
   const pathname = usePathname() ?? "/";

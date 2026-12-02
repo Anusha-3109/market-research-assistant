@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/markavi/app-shell";
 import { HomeHeading } from "@/components/markavi/home-heading";
+import { Suspense } from "react";
 import { StartForm } from "@/components/markavi/start-form";
 
 export default function Home() {
@@ -9,7 +10,10 @@ export default function Home() {
         <HomeHeading />
         <div className="mt-8 w-full text-left">
           <div className="flex justify-center">
-            <StartForm />
+            {/* The form reads ?example= from the address, which is only known at request time. */}
+            <Suspense fallback={<div className="h-64 w-full max-w-xl" />}>
+              <StartForm />
+            </Suspense>
           </div>
         </div>
       </div>
