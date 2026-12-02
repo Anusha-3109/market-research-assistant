@@ -39,6 +39,14 @@ results for 24 hours (SEC for 7 days) so nothing is paid for twice, and reads pa
 through a safe download layer that checks the address at connection time (no private
 networks), and limits size and type. *Cost:* three providers to keep working.
 
+**Tool switches in that one entry point, not in the workflows.** The owner turns a tool
+off in Settings (Admin); `SourceTools` skips it like a tool without a key, also its cached
+results, so the workflows need no change and the usual backups take over. The list is
+saved with each run, like the model, so a run never changes tools halfway. Two rules are
+checked in code: at least one search tool stays on, and a deep-dive cannot start without
+SEC EDGAR. *Cost:* with Firecrawl off, results differ from the evaluated setup, so the
+Admin card warns and offers "Turn all on (tested)".
+
 **OpenRouter for the models.** One key reaches models from several companies, which
 made the three-judge panel possible and let the agent model be compared. The
 comparison of three models on the same five cases kept gpt-4.1-mini: it found the most

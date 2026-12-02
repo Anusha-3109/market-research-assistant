@@ -1,4 +1,5 @@
 import type { FetchImpl } from "@/lib/net/safe-fetch";
+import { toolOf, type ToolName } from "@/lib/sources/switches";
 import { cacheKey, FetchCache, TTL } from "@/lib/sources/cache";
 import type { FirecrawlClient } from "@/lib/sources/firecrawl";
 import { duckDuckGoSearch, googleNewsSearch, plainRead, wikipediaLookup, type CompanyBasics } from "@/lib/sources/free";
@@ -49,7 +50,7 @@ export function describeSourceUsed(result: Fetched<unknown>): string {
   const label = PROVIDER_LABEL[result.provider] + (result.fromCache ? ", from cache" : "");
   if (result.fallbacks.length === 0) return `Source used: ${label}`;
   const why = result.fallbacks
-    .map((f) => `${PROVIDER_LABEL[f.provider]} unavailable: ${f.failure.replace(/_/g, " ")}`)
+    .map((f) => (f.failure === "turned_off" ? `${PROVIDER_LABEL[f.provider]} turned off` : `${PROVIDER_LABEL[f.provider]} unavailable: ${f.failure.replace(/_/g, " ")}`))
     .join("; ");
   return `Source used: ${label} (${why})`;
 }
@@ -82,6 +83,8 @@ export interface SourceToolsDeps {
   sec: SecClient | null;
   /** For tests: replaces network access of the free backups. */
   fetchImpl?: FetchImpl;
+  /** Tools the owner turned off for this run: skipped like a tool without a key. */
+  disabled?: readonly ToolName[];
 }
 
 export interface SearchOptions {
@@ -219,8 +222,14 @@ export class SourceTools {
     const { recorder, cache, runId } = this.deps;
     const step = job.replace(/\s+/g, "_");
 
+    const off = (provider: ProviderName) => {
+      const tool = toolOf(provider);
+      return tool !== null && (this.deps.disabled ?? []).includes(tool);
+    };
+
+    // A saved result from a tool that is now off is not used: the run asks the tools that are on.
     const hit = await cache.get<{ value: T; fallbacks: Fallback[] }>(key);
-    if (hit) {
+    if (hit && !off(hit.provider as ProviderName)) {
       await recorder.save(
         { runId, step, kind, provider: `${hit.provider} (cache)` },
         { credits: 0, costUsd: 0, costSource: "estimated" },
@@ -231,6 +240,10 @@ export class SourceTools {
 
     const fallbacks: Fallback[] = [];
     for (const attempt of attempts) {
+      if (off(attempt.provider)) {
+        fallbacks.push({ provider: attempt.provider, failure: "turned_off", message: "skipped: turned off in Settings" });
+        continue;
+      }
       const until = outOfCredits.get(attempt.provider);
       if (until && until > Date.now()) {
         fallbacks.push({ provider: attempt.provider, failure: "out_of_credits", message: "skipped: it said it was out of credits less than an hour ago" });

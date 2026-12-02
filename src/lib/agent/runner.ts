@@ -17,6 +17,7 @@ import { getDatabase } from "@/lib/db";
 import type { Report, ReportMode } from "@/lib/report/schema";
 import { ReportStore, type RunStatus } from "@/lib/report/store";
 import { createSourceTools } from "@/lib/sources";
+import type { ToolName } from "@/lib/sources/switches";
 import { describeError, UsageRecorder } from "@/lib/usage/recorder";
 import type { RunTotals } from "@/lib/usage/types";
 
@@ -38,6 +39,8 @@ export interface RunView {
   model: string;
   /** Temperature and token limit the run uses. */
   generation: Generation;
+  /** Tools turned off for this run (Settings, Admin). */
+  disabledTools: ToolName[];
   /** What the run is waiting for, when status is "waiting_review". */
   pending: PendingRequest | null;
   report: Report | null;
@@ -121,13 +124,13 @@ export class ResearchRunner {
     const recorder = new UsageRecorder(db);
     const budget = new RunBudget(db, runId, this.options.limits ?? DEFAULT_LIMITS);
     const custom = (await this.options.makeDeps?.(runId, { store, recorder, budget })) ?? {};
-    // Every step of a run uses the model, temperature and token limit saved with it.
+    // Every step of a run uses the model, temperature, token limit and tool switches saved with it.
     const run = await store.getRun(runId);
     const model = modelOfRun(run?.model);
     const deps: AgentDeps = {
       runId,
       store,
-      sources: custom.sources ?? new BudgetedSources(await createSourceTools(runId), budget),
+      sources: custom.sources ?? new BudgetedSources(await createSourceTools(runId, getConfig(), run?.disabledTools ?? []), budget),
       model: custom.model ?? (new OpenRouterCaller(runId, recorder, budget, { ...getConfig(), OPENROUTER_MODEL: model }, run?.generation) as ModelCaller),
       now: custom.now,
     };
@@ -174,11 +177,12 @@ export class ResearchRunner {
     userId: string | null = null,
     model: AgentModelId = DEFAULT_AGENT_MODEL,
     generation: Generation = TESTED_GENERATION,
+    disabledTools: readonly ToolName[] = [],
   ): Promise<{ runId: string; warnings: string[] }> {
     const checked = mode === "market" ? checkMarketInput(input as MarketInput) : checkDeepDiveInput(input as DeepDiveInput);
     const runId = `run-${randomUUID()}`;
     const { store } = await this.parts(runId);
-    await store.createRun(runId, mode, checked.value as Record<string, string>, userId, model, generation);
+    await store.createRun(runId, mode, checked.value as Record<string, string>, userId, model, generation, disabledTools);
     this.inBackground(runId, () => this.advance(runId, mode, { runId, input: checked.value }));
     return { runId, warnings: checked.warnings };
   }
@@ -286,6 +290,7 @@ export class ResearchRunner {
       status: run.status,
       model: modelOfRun(run.model),
       generation: run.generation,
+      disabledTools: run.disabledTools,
       pending,
       report: stored ?? values.draft ?? null,
       saved: (values.saved ?? false) || stored !== null,

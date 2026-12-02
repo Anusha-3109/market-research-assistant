@@ -1,5 +1,6 @@
 "use client";
 
+import type { ToolName } from "@/lib/sources/switches";
 import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import type { MessageKey, Translate } from "@/lib/i18n/translate";
@@ -151,7 +152,7 @@ function Table({ head, rows }: { head: string[]; rows: (string | React.ReactNode
 }
 
 /** Settings, How it works: the flow, the tools, the workflow, where the data comes from, the checks, and good to know. */
-export function HowItWorks({ facts }: { facts: HowItWorksFacts }) {
+export function HowItWorks({ facts, disabledTools = [] }: { facts: HowItWorksFacts; disabledTools?: ToolName[] }) {
   const t = useT();
   const [flow, setFlow] = useState<"market" | "deep">("market");
   const usd = (n: number) => `$${n.toFixed(2)}`;
@@ -176,6 +177,11 @@ export function HowItWorks({ facts }: { facts: HowItWorksFacts }) {
 
       <section className="rounded-xl border bg-card p-5 shadow-sm">
         <h2 className="mb-3 font-medium">{t("how.tools")}</h2>
+        {disabledTools.length > 0 && (
+          <p role="status" className="mb-3 rounded-lg border bg-muted/60 px-3 py-2 text-sm">
+            {t("how.toolsOff", { tools: disabledTools.map((tool) => t(`tools.name.${tool}` as MessageKey)).join(", ") })}
+          </p>
+        )}
         <Table
           head={[t("how.tool"), t("how.main"), t("how.ifFails")]}
           rows={[

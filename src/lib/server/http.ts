@@ -6,6 +6,7 @@ import { isMaxTokens, isTemperature, MAX_TOKEN_CHOICES } from "@/lib/agent/gener
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { QuestionError } from "@/lib/agent/ask";
 import { ALL_REASONS, COMMENT_LIMIT, RatingError } from "@/lib/feedback";
+import { TOOLS, ToolSwitchError } from "@/lib/sources/switches";
 import { AuthError } from "@/lib/auth/accounts";
 import { LimitReachedError } from "@/lib/agent/budget";
 import { RunNotFoundError, RunStateError } from "@/lib/agent/runner";
@@ -20,6 +21,7 @@ export function errorResponse(error: unknown): Response {
   if (error instanceof InputError) return Response.json({ error: "Please check your input.", problems: error.problems }, { status: 400 });
   if (error instanceof QuestionError) return Response.json({ error: error.message }, { status: 400 });
   if (error instanceof RatingError) return Response.json({ error: error.message }, { status: 400 });
+  if (error instanceof ToolSwitchError) return Response.json({ error: error.message }, { status: 400 });
   if (error instanceof z.ZodError) return Response.json({ error: "The request was not understood.", problems: error.issues.map((i) => i.message) }, { status: 400 });
   if (error instanceof RunNotFoundError) return Response.json({ error: "This run does not exist." }, { status: 404 });
   if (error instanceof RunStateError) return Response.json({ error: error.message }, { status: 409 });
@@ -94,6 +96,8 @@ export const settingsSchema = z
     // The owner only (checked in the route): temperature 0 to 1 in steps of 0.1, and a token limit on the list or none.
     temperature: z.number().refine(isTemperature, { message: "Temperature must be between 0 and 1, in steps of 0.1." }).optional(),
     maxTokens: z.union([z.null(), z.number()]).refine(isMaxTokens, { message: `Max tokens must be one of ${MAX_TOKEN_CHOICES.join(", ")}, or no limit.` }).optional(),
+    // The owner only (checked in the route): the tools turned off for every account's new runs.
+    disabledTools: z.array(z.enum(TOOLS)).max(TOOLS.length).optional(),
   })
   .strict();
 export const forgotPasswordSchema = z.object({ email: field }).strict();

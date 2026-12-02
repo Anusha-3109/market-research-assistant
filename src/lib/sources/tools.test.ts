@@ -7,6 +7,7 @@ import { FirecrawlClient } from "@/lib/sources/firecrawl";
 import { plainRead } from "@/lib/sources/free";
 import { SecClient } from "@/lib/sources/sec";
 import { recordedFetch, type Recorded } from "@/lib/sources/test-helpers";
+import type { ToolName } from "@/lib/sources/switches";
 import { AllProvidersFailedError, describeSourceUsed, SourceTools, resetOutOfCredits } from "@/lib/sources/tools";
 import { contentHash, toSource, wrapUntrusted } from "@/lib/sources/untrusted";
 import { UsageRecorder } from "@/lib/usage/recorder";
@@ -22,7 +23,7 @@ beforeEach(async () => {
 const FIRECRAWL = "https://api.firecrawl.test/v2";
 const rss = `<rss><channel><item><title>Backup news</title><link>https://news.google.com/a</link></item></channel></rss>`;
 
-function tools(firecrawlRoutes: Recorded[] | null, freeRoutes: Recorded[] = [], calls: string[] = []) {
+function tools(firecrawlRoutes: Recorded[] | null, freeRoutes: Recorded[] = [], calls: string[] = [], disabled: ToolName[] = []) {
   return new SourceTools({
     runId: "run-1",
     recorder: new UsageRecorder(db, () => clock),
@@ -30,6 +31,7 @@ function tools(firecrawlRoutes: Recorded[] | null, freeRoutes: Recorded[] = [], 
     firecrawl: firecrawlRoutes ? new FirecrawlClient({ apiKey: "fc-test", baseUrl: FIRECRAWL, fetchImpl: recordedFetch(firecrawlRoutes, calls) }) : null,
     sec: new SecClient({ userAgent: "Markavi test@example.com", minIntervalMs: 0, fetchImpl: recordedFetch([{ match: "https://www.sec.gov/files/company_tickers.json", body: { "0": { cik_str: 1768267, ticker: "CRNC", title: "Cerence Inc." } } }], calls) }),
     fetchImpl: recordedFetch(freeRoutes, calls),
+    disabled,
   });
 }
 
@@ -212,5 +214,32 @@ describe("credits and guessed addresses", () => {
     const result = await t.readPage("https://shop.test/impressum", { preferDirect: true });
     expect(result.provider).toBe("plain_reader");
     expect(calls.some((c) => c.startsWith(FIRECRAWL))).toBe(false); // no credits spent
+  });
+});
+
+describe("tool switches (Settings, Admin)", () => {
+  const firecrawlNews: Recorded = { match: `${FIRECRAWL}/search`, body: { success: true, creditsUsed: 2, data: { news: [{ url: "https://n.test/1", title: "Main news" }] } } };
+  const googleNews: Recorded = { match: "https://news.google.com/rss", body: rss, contentType: "application/rss+xml" };
+
+  it("skip a tool that is off like one without a key, and say so", async () => {
+    const calls: string[] = [];
+    const result = await tools([firecrawlNews], [googleNews], calls, ["firecrawl"]).search("Cerence", { kind: "news" });
+    expect(result.provider).toBe("google_news");
+    expect(calls.some((c) => c.startsWith(FIRECRAWL))).toBe(false); // never asked, so no credits spent
+    expect(describeSourceUsed(result)).toBe("Source used: Google News RSS (Firecrawl turned off)");
+    expect(await usageRows()).toEqual([["news_search", "search", "google_news", 0, "ok"]]);
+  });
+
+  it("do not use a saved result from a tool that is now off", async () => {
+    const calls: string[] = [];
+    await tools([firecrawlNews], [googleNews], calls).search("Cerence", { kind: "news" }); // saved from Firecrawl
+    const again = await tools([firecrawlNews], [googleNews], calls, ["firecrawl"]).search("Cerence", { kind: "news" });
+    expect(again).toMatchObject({ provider: "google_news", fromCache: false });
+  });
+
+  it("fail with a plain reason when every tool for a job is off", async () => {
+    const error = await tools(null, [], [], ["sec"]).secCompany("CRNC").catch((e) => e);
+    expect(error).toBeInstanceOf(AllProvidersFailedError);
+    expect(error.fallbacks).toEqual([{ provider: "sec_edgar", failure: "turned_off", message: "skipped: turned off in Settings" }]);
   });
 });

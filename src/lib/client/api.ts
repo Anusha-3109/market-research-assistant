@@ -2,6 +2,7 @@ import type { AskAnswer } from "@/lib/agent/ask";
 import type { Rating } from "@/lib/feedback";
 import type { Progress } from "@/lib/agent/progress";
 import type { RunSummary, RunView } from "@/lib/agent/runner";
+import type { ToolName } from "@/lib/sources/switches";
 import { browserLanguage, translateServerMessage } from "@/lib/i18n/server-messages";
 
 /** Calls to the app's own API from the browser. Errors carry the server's plain message. */
@@ -40,7 +41,7 @@ async function call<T>(url: string, init?: { method?: string; body?: unknown }):
   return data as T;
 }
 
-/** The account's settings (Settings page): the model for new runs, the language, how Ask answers, temperature and token limit, and whether it is the owner. */
+/** The account's settings (Settings page): the model for new runs, the language, how Ask answers, temperature and token limit, whether it is the owner, and the tools turned off. */
 export interface AccountSettings {
   model: string;
   language: string;
@@ -49,6 +50,8 @@ export interface AccountSettings {
   temperature: number;
   maxTokens: number | null;
   owner?: boolean;
+  /** Tools the owner turned off for every account (Settings, Admin). */
+  disabledTools?: ToolName[];
 }
 
 /** Your ratings for a run, and the Length setting your recent ratings suggest. */
@@ -86,7 +89,7 @@ export const api = {
   resetPassword: (token: string, password: string) => call<{ user: AccountInfo["user"] }>("/api/auth/reset-password", { method: "POST", body: { token, password } }),
   account: () => call<AccountInfo>("/api/account"),
   settings: () => call<AccountSettings>("/api/account/settings"),
-  saveSettings: (changes: { model?: string; language?: string; tone?: string; length?: string; temperature?: number; maxTokens?: number | null }) => call<AccountSettings>("/api/account/settings", { method: "PATCH", body: changes }),
+  saveSettings: (changes: { model?: string; language?: string; tone?: string; length?: string; temperature?: number; maxTokens?: number | null; disabledTools?: ToolName[] }) => call<AccountSettings>("/api/account/settings", { method: "PATCH", body: changes }),
   changePassword: (currentPassword: string, newPassword: string) => call<{ ok: true }>("/api/account", { method: "PATCH", body: { currentPassword, newPassword } }),
   deleteAccount: (password: string, confirm: string) => call<{ ok: true }>("/api/account", { method: "DELETE", body: { password, confirm } }),
   ratings: (id: string) => call<RatingsReply>(`/api/runs/${encodeURIComponent(id)}/rating`),

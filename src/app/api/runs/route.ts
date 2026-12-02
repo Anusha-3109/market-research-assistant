@@ -2,6 +2,7 @@ import { generationOf, TESTED_GENERATION } from "@/lib/agent/generation";
 import { chosenModel } from "@/lib/agent/models";
 import { checkDailyLimits } from "@/lib/auth/accounts";
 import { getApp } from "@/lib/server/app";
+import { DEEP_DIVE_OFF, loadDisabledTools, ToolSwitchError } from "@/lib/sources/switches";
 import { accounts, requireUser, requireUserForChange } from "@/lib/server/auth";
 import { errorResponse, readJson, startSchema } from "@/lib/server/http";
 
@@ -15,7 +16,10 @@ export async function GET(request: Request) {
   }
 }
 
-/** Starts a research run in the background. 202 with the run ID; 400 with plain problems for invalid input; 429 at the daily limit. */
+/**
+ * Starts a research run in the background. 202 with the run ID; 400 with plain problems for invalid input
+ * or a deep-dive while SEC EDGAR is turned off; 429 at the daily limit.
+ */
 export async function POST(request: Request) {
   try {
     const user = await requireUserForChange(request);
@@ -29,7 +33,10 @@ export async function POST(request: Request) {
     const model = chosenModel(body.model ?? saved.model);
     // Temperature and token limit: the owner's own, everyone else the tested values.
     const generation = (await store.isOwner(user.id)) ? generationOf(saved) : TESTED_GENERATION;
-    const { runId, warnings } = await app.runner.startInBackground(body.mode, body.input, user.id, model, generation);
+    // The tools the owner turned off (Settings, Admin) apply to every account's new runs.
+    const disabledTools = await loadDisabledTools(await app.db());
+    if (body.mode === "deep_dive" && disabledTools.includes("sec")) throw new ToolSwitchError(DEEP_DIVE_OFF);
+    const { runId, warnings } = await app.runner.startInBackground(body.mode, body.input, user.id, model, generation, disabledTools);
     return Response.json({ runId, warnings }, { status: 202 });
   } catch (error) {
     return errorResponse(error);

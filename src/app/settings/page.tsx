@@ -15,10 +15,11 @@ import { feedbackStats } from "@/lib/feedback";
 import { howItWorksFacts } from "@/lib/eval/how-it-works-facts";
 import { loadEvaluationPage, modelStats } from "@/lib/eval/results-page";
 import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
+import { loadDisabledTools } from "@/lib/sources/switches";
 
 export const metadata = { title: "Settings · Markavi" };
 
-/** Read on the server: the account's settings, the evaluation numbers, and for the owner only the admin numbers, temperature and token limit. */
+/** Read on the server: the account's settings, the evaluation numbers, the tools turned off, and for the owner only the admin numbers, temperature and token limit. */
 async function Settings() {
   await connection(); // checked at request time: the session check reads the clock
   const token = (await cookies()).get(SESSION_COOKIE)?.value ?? null;
@@ -29,6 +30,7 @@ async function Settings() {
   const config = getConfig();
   const owner = await store.isOwner(user.id);
   const saved = await store.settings(user.id);
+  const disabledTools = await loadDisabledTools(await getDatabase());
   return (
     <SettingsView
       model={chosenModel(saved.model)}
@@ -38,6 +40,9 @@ async function Settings() {
       admin={owner ? await adminStats(await getDatabase()) : null}
       generation={owner ? generationOf(saved) : null}
       feedback={owner ? await feedbackStats(await getDatabase()) : null}
+      disabledTools={disabledTools}
+      // Whether each tool can work at all (a key is set); never the key itself.
+      toolKeys={{ firecrawl: Boolean(config.FIRECRAWL_API_KEY), tavily: Boolean(config.TAVILY_API_KEY), free: true, sec: Boolean(config.SEC_EDGAR_USER_AGENT) }}
     />
   );
 }

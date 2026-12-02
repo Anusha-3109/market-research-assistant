@@ -110,6 +110,9 @@ export function RunView({ runId }: { runId: string }) {
                 })}
               </span>
             )}
+            {state.disabledTools?.length > 0 && (
+              <span>{t("run.toolsOff", { tools: state.disabledTools.map((tool) => t(`tools.name.${tool}` as MessageKey)).join(", ") })}</span>
+            )}
           </p>
         </div>
         {working && (

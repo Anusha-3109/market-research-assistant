@@ -2,6 +2,7 @@ import type { Client } from "@libsql/client";
 import { checkReport, formatIssues, type Issue } from "@/lib/report/check";
 import { SCHEMA_VERSION, sourceSchema, type Report, type ReportMode } from "@/lib/report/schema";
 import { generationOf, TESTED_GENERATION, type Generation } from "@/lib/agent/generation";
+import { disabledToolsOf, type ToolName } from "@/lib/sources/switches";
 
 export type RunStatus = "running" | "waiting_review" | "stopped" | "done" | "failed";
 
@@ -16,6 +17,8 @@ export interface Run {
   model: string | null;
   /** Temperature and token limit the run uses (the tested values for older runs). */
   generation: Generation;
+  /** Tools turned off when the run started (none for older runs). */
+  disabledTools: ToolName[];
 }
 
 /** Thrown when a report breaks a rule; nothing is saved. */
@@ -47,6 +50,7 @@ export class ReportStore {
    * userId: the account the run belongs to (none for runs made by scripts and tests).
    * model: the language model chosen for the run (none means the default).
    * generation: temperature and token limit (the tested values unless the owner changed them).
+   * disabledTools: tools the owner turned off for new runs.
    */
   async createRun(
     id: string,
@@ -55,13 +59,15 @@ export class ReportStore {
     userId: string | null = null,
     model: string | null = null,
     generation: Generation = TESTED_GENERATION,
+    disabledTools: readonly ToolName[] = [],
   ): Promise<Run> {
+    const off = disabledToolsOf([...disabledTools]);
     const at = this.now().toISOString();
     await this.db.execute({
-      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id, model, temperature, max_tokens) VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?, ?)`,
-      args: [id, mode, JSON.stringify(input), at, at, userId, model, generation.temperature, generation.maxTokens],
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id, model, temperature, max_tokens, disabled_tools) VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?, ?, ?)`,
+      args: [id, mode, JSON.stringify(input), at, at, userId, model, generation.temperature, generation.maxTokens, off.length ? JSON.stringify(off) : null],
     });
-    return { id, mode, input, status: "running", createdAt: at, updatedAt: at, model, generation };
+    return { id, mode, input, status: "running", createdAt: at, updatedAt: at, model, generation, disabledTools: off };
   }
 
   async setRunStatus(id: string, status: RunStatus): Promise<void> {
@@ -85,6 +91,7 @@ export class ReportStore {
       updatedAt: String(row.updated_at),
       model: row.model == null ? null : String(row.model),
       generation: generationOf({ temperature: row.temperature, maxTokens: row.max_tokens }),
+      disabledTools: row.disabled_tools == null ? [] : disabledToolsOf(String(row.disabled_tools)),
     };
   }
 

@@ -7,6 +7,8 @@ import { AdminDashboard } from "@/components/markavi/admin-dashboard";
 import { AnswerStyleChoice } from "@/components/markavi/answer-style-choice";
 import { FeedbackDashboard } from "@/components/markavi/feedback-dashboard";
 import { GenerationSettings } from "@/components/markavi/generation-settings";
+import { ToolSwitches } from "@/components/markavi/tool-switches";
+import type { ToolName } from "@/lib/sources/switches";
 import { HowItWorks, type HowItWorksFacts } from "@/components/markavi/how-it-works";
 import { ModelChoice } from "@/components/markavi/model-choice";
 import type { AdminStats } from "@/lib/admin/stats";
@@ -18,7 +20,27 @@ import type { ModelStat } from "@/lib/eval/results-page";
 type Tab = "general" | "how" | "admin";
 
 /** The Settings page: General (the research model), How it works, and Admin for the owner only. */
-export function SettingsView({ model, style, stats, facts, admin, generation, feedback }: { model: string; style: AnswerStyle; stats: Record<string, ModelStat>; facts: HowItWorksFacts; admin: AdminStats | null; generation: Generation | null; feedback: FeedbackStats | null }) {
+export function SettingsView({
+  model,
+  style,
+  stats,
+  facts,
+  admin,
+  generation,
+  feedback,
+  disabledTools,
+  toolKeys,
+}: {
+  model: string;
+  style: AnswerStyle;
+  stats: Record<string, ModelStat>;
+  facts: HowItWorksFacts;
+  admin: AdminStats | null;
+  generation: Generation | null;
+  feedback: FeedbackStats | null;
+  disabledTools: ToolName[];
+  toolKeys: Record<ToolName, boolean>;
+}) {
   const t = useT();
   // A link such as /settings?tab=how (from Help) opens that tab.
   const asked = useSearchParams().get("tab");
@@ -58,12 +80,13 @@ export function SettingsView({ model, style, stats, facts, admin, generation, fe
             <AnswerStyleChoice initial={style} />
           </div>
         )}
-        {tab === "how" && <HowItWorks facts={facts} />}
+        {tab === "how" && <HowItWorks facts={facts} disabledTools={disabledTools} />}
         {tab === "admin" && admin && (
           <div className="space-y-4">
             <AdminDashboard stats={admin} />
             {feedback && <FeedbackDashboard stats={feedback} />}
             {generation && <GenerationSettings initial={generation} model={model} />}
+            <ToolSwitches initial={disabledTools} keys={toolKeys} />
           </div>
         )}
       </div>

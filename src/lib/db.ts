@@ -119,6 +119,12 @@ const SCHEMA = [
     created_at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS reset_requests_time ON reset_requests (created_at)`,
+  // Settings for the whole app (the owner sets them in Settings, Admin), e.g. the tools turned off.
+  `CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS sign_in_attempts (
     key TEXT PRIMARY KEY,
     failures INTEGER NOT NULL,
@@ -144,6 +150,8 @@ const MIGRATIONS: { table: string; column: string; sql: string }[] = [
   { table: "users", column: "max_tokens", sql: `ALTER TABLE users ADD COLUMN max_tokens INTEGER` },
   { table: "runs", column: "temperature", sql: `ALTER TABLE runs ADD COLUMN temperature REAL` },
   { table: "runs", column: "max_tokens", sql: `ALTER TABLE runs ADD COLUMN max_tokens INTEGER` },
+  // The tools turned off when the run started (Settings, Admin), as a JSON list; empty means all on.
+  { table: "runs", column: "disabled_tools", sql: `ALTER TABLE runs ADD COLUMN disabled_tools TEXT` },
 ];
 
 export async function openDatabase(url: string, authToken?: string): Promise<Client> {

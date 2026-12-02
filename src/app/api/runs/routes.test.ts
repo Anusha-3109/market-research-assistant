@@ -12,6 +12,7 @@ import { openDatabase } from "@/lib/db";
 import type { MarketReport } from "@/lib/report/schema";
 import { cerenceDeepDive } from "@/lib/report/fixtures";
 import { ReportStore } from "@/lib/report/store";
+import { saveDisabledTools } from "@/lib/sources/switches";
 import { askGeneration, askModelId, setAppForTests, type AppSettings } from "@/lib/server/app";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
 import { GET as exportReport } from "./[id]/export/route";
@@ -342,6 +343,23 @@ describe("temperature and max tokens", () => {
     const theirs = await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }, testerToken));
     const theirId = ((await theirs.json()) as { runId: string }).runId;
     expect(await askGeneration(db, theirId)).toEqual({ temperature: 0, maxTokens: null });
+  });
+});
+
+describe("tool switches", () => {
+  it("are saved with each run when it starts; a deep-dive cannot start while SEC EDGAR is off", async () => {
+    await saveDisabledTools(db, ["firecrawl", "sec"]);
+    const started = await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }));
+    const id = ((await started.json()) as { runId: string }).runId;
+    const view = (await until(id, (s) => s.status === "waiting_review")) as unknown as { disabledTools: string[] };
+    expect(view.disabledTools).toEqual(["firecrawl", "sec"]);
+    await saveDisabledTools(db, []); // a change applies to new runs only
+    expect(((await runState(id)) as unknown as { disabledTools: string[] }).disabledTools).toEqual(["firecrawl", "sec"]);
+
+    await saveDisabledTools(db, ["sec"]);
+    const refused = await start(post({ mode: "deep_dive", input: { company: "Cerence (CRNC)", market: "In-car voice AI" } }));
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { error: string }).error).toMatch(/SEC EDGAR is turned off/);
   });
 });
 

@@ -174,7 +174,13 @@ minimum.
    tokens** for the owner's own runs and their Ask answers (0 to 1, and no limit, 8,000,
    4,000 or 2,000 tokens per model call). The defaults are the tested values (0, no limit);
    other accounts always use them. Each run keeps its values, and the run page shows them
-   when they differ. GPT-5.4 mini ignores temperature, and Settings says so.
+   when they differ. GPT-5.4 mini ignores temperature, and Settings says so. **Tools**: the owner
+   turns Firecrawl, Tavily, the free backups (Google News, DuckDuckGo, direct page download)
+   and SEC EDGAR on or off for every account. A tool that is off is skipped like one without
+   a key, and the next backup is used; "Source used" says it was turned off. At least one
+   search tool stays on; with SEC EDGAR off the deep-dive cannot start (the start screen says
+   so). Each run keeps the list it started with, and the run page and How it works show
+   what is off. "Turn all on (tested)" goes back to the evaluated setup.
 10. **Language:** EN | DE at the top right switches every screen, message and the reset
    email between English and German; the choice is saved with your account (and in a
    cookie, so pages start in it). Report content stays in the language of its sources.
@@ -443,7 +449,7 @@ following [eval/user-test.md](eval/user-test.md); each session's notes go in
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 438 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 447 tests cover, and the checks with real services
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 
 ## Build plan

@@ -48,7 +48,9 @@ export type ProviderFailure =
   | "unavailable"
   | "bad_response"
   | "blocked"
-  | "no_results";
+  | "no_results"
+  /** Turned off by the owner in Settings, Admin. */
+  | "turned_off";
 
 export class ProviderError extends Error {
   constructor(

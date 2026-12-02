@@ -53,6 +53,8 @@ export function StartForm() {
   const [busy, setBusy] = useState(false);
   const [limit, setLimit] = useState<LimitNotice | null>(null);
   const [model, setModel] = useState<string>(DEFAULT_AGENT_MODEL);
+  // SEC EDGAR turned off in Settings (Admin): the deep-dive cannot start (the server checks it too).
+  const [secOff, setSecOff] = useState(false);
   const config = MODES[mode];
 
   useEffect(() => {
@@ -62,7 +64,10 @@ export function StartForm() {
     );
     // The model chosen in Settings; the server uses the same one for the run.
     api.settings().then(
-      (s) => setModel(s.model),
+      (s) => {
+        setModel(s.model);
+        setSecOff(s.disabledTools?.includes("sec") ?? false);
+      },
       () => undefined,
     );
   }, [t]);
@@ -137,6 +142,11 @@ export function StartForm() {
             </div>
           ))}
         </div>
+        {mode === "deep_dive" && secOff && (
+          <p role="status" className="mt-3 rounded-lg border bg-muted/60 px-3 py-2.5 text-sm">
+            {t("start.deepDiveOff")}
+          </p>
+        )}
         {limit && (
           <div role="status" className="mt-3 rounded-lg border bg-muted/60 px-3 py-2.5 text-sm">
             <p className="font-medium">{limit.title}</p>
@@ -160,7 +170,7 @@ export function StartForm() {
               </Link>
             </span>
           </span>
-          <Button type="submit" disabled={busy || limit !== null}>
+          <Button type="submit" disabled={busy || limit !== null || (mode === "deep_dive" && secOff)}>
             {busy ? t("start.starting") : t(config.button)}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Button>

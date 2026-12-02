@@ -194,11 +194,11 @@ describe("account settings", () => {
   it("starts with the recommended model and English, saves a listed model and a language, and keeps the language in a cookie", async () => {
     const cookie = await signedUp();
     const first = await (await getSettings(request("GET", undefined, cookie))).json();
-    expect(first).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null, owner: true });
+    expect(first).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null, owner: true, disabledTools: [] });
 
     const saved = await saveSettings(request("PATCH", { model: "openai/gpt-4o-mini", language: "de" }, cookie));
     expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({ model: "openai/gpt-4o-mini", language: "de", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null });
+    expect(await saved.json()).toEqual({ model: "openai/gpt-4o-mini", language: "de", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null, disabledTools: [] });
     expect(saved.headers.get("set-cookie")).toMatch(/^markavi_lang=de;/);
     expect((await (await getSettings(request("GET", undefined, cookie))).json()).model).toBe("openai/gpt-4o-mini");
   });
@@ -207,7 +207,7 @@ describe("account settings", () => {
     const cookie = await signedUp();
     const saved = await saveSettings(request("PATCH", { tone: "friendly", length: "detailed" }, cookie));
     expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "friendly", length: "detailed", temperature: 0, maxTokens: null });
+    expect(await saved.json()).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "friendly", length: "detailed", temperature: 0, maxTokens: null, disabledTools: [] });
     expect(saved.headers.get("set-cookie")).toBeNull();
     await saveSettings(request("PATCH", { length: "short" }, cookie));
     expect(await (await getSettings(request("GET", undefined, cookie))).json()).toMatchObject({ tone: "friendly", length: "short" });
@@ -231,6 +231,24 @@ describe("account settings", () => {
     expect((await saveSettings(request("PATCH", { temperature: 0.5 }, other))).status).toBe(403);
     expect((await saveSettings(request("PATCH", { maxTokens: 2000 }, other))).status).toBe(403);
     expect((await saveSettings(request("PATCH", { tone: "formal" }, other))).status).toBe(200); // other settings still work
+  });
+
+  it("lets only the owner turn tools off, for every account, and keeps one search tool on", async () => {
+    const cookie = await signedUp();
+    const saved = await saveSettings(request("PATCH", { disabledTools: ["sec", "firecrawl"] }, cookie));
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({ disabledTools: ["firecrawl", "sec"] });
+    const other = cookieFrom(await signUp(request("POST", { email: "tester@example.com", password: PASSWORD, inviteCode: "join-markavi-2026" })));
+    expect(await (await getSettings(request("GET", undefined, other))).json()).toMatchObject({ disabledTools: ["firecrawl", "sec"] }); // the same for everyone
+    const refused = await saveSettings(request("PATCH", { disabledTools: [] }, other));
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toEqual({ error: "Only the owner can turn tools on and off." });
+    const allOff = await saveSettings(request("PATCH", { disabledTools: ["firecrawl", "tavily", "free"], tone: "formal" }, cookie));
+    expect(allOff.status).toBe(400);
+    expect((await allOff.json()).error).toMatch(/at least one/);
+    expect((await saveSettings(request("PATCH", { disabledTools: ["wikipedia"] }, cookie))).status).toBe(400);
+    const after = await (await getSettings(request("GET", undefined, cookie))).json();
+    expect(after).toMatchObject({ disabledTools: ["firecrawl", "sec"], tone: "neutral" }); // nothing from the refused request was saved
   });
 
   it("refuses a model not on the list, another language, unknown fields, and requests without a session", async () => {
