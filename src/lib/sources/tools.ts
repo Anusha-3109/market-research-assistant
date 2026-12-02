@@ -2,7 +2,7 @@ import type { FetchImpl } from "@/lib/net/safe-fetch";
 import { toolOf, type ToolName } from "@/lib/sources/switches";
 import { cacheKey, FetchCache, TTL } from "@/lib/sources/cache";
 import type { FirecrawlClient } from "@/lib/sources/firecrawl";
-import { duckDuckGoSearch, googleNewsSearch, plainRead, wikipediaLookup, type CompanyBasics } from "@/lib/sources/free";
+import { duckDuckGoSearch, googleNewsSearch, plainRead, siteLinks, waybackRead, wikipediaLookup, type CompanyBasics, type PageLink } from "@/lib/sources/free";
 import type { CompanyRef, FilingRef, ReportedFigure, SecClient } from "@/lib/sources/sec";
 import type { TavilyClient } from "@/lib/sources/tavily";
 import {
@@ -14,7 +14,7 @@ import {
   type SearchResult,
 } from "@/lib/sources/types";
 import type { UsageRecorder } from "@/lib/usage/recorder";
-import type { UsageKind } from "@/lib/usage/types";
+import type { DetailUnit, UsageKind } from "@/lib/usage/types";
 
 /**
  * The one entry point the workflows use to fetch information. For each job
@@ -25,10 +25,15 @@ import type { UsageKind } from "@/lib/usage/types";
 /** A service that says it is out of credits is skipped for an hour instead of being asked again on every call. */
 const OUT_OF_CREDITS_PAUSE_MS = 60 * 60 * 1000;
 const outOfCredits = new Map<ProviderName, number>();
+/** A service that says it has had too many requests (Firecrawl's free plan allows a few per minute) is skipped for a minute. */
+export const RATE_LIMIT_PAUSE_MS = 60 * 1000;
+const rateLimited = new Map<ProviderName, number>();
+const PAUSED_WHEN_BUSY = new Set<ProviderName>(["firecrawl", "tavily"]);
 
-/** For tests: forget which services were out of credits. */
+/** For tests: forget which services were out of credits or busy. */
 export function resetOutOfCredits(): void {
   outOfCredits.clear();
+  rateLimited.clear();
 }
 
 export interface Fallback {
@@ -73,6 +78,16 @@ interface Attempt<T> {
   run: () => Promise<{ value: T; credits: number | null }>;
 }
 
+/** What a call was for and how to count what came back, for the Usage panel. */
+interface CallDetail<T> {
+  target: string;
+  count?: (value: T) => { count: number; unit: DetailUnit };
+}
+
+const results = (value: unknown[]) => ({ count: value.length, unit: "results" as const });
+const items = (value: unknown[]) => ({ count: value.length, unit: "items" as const });
+const characters = (value: PageContent) => ({ count: value.text.length, unit: "characters" as const });
+
 export interface SourceToolsDeps {
   runId: string;
   recorder: UsageRecorder;
@@ -94,7 +109,44 @@ export interface SearchOptions {
 }
 
 export class SourceTools {
+  /** Per site: whether its main page answers a plain download (see directRead). */
+  private readonly answersPlainly = new Map<string, Promise<boolean>>();
+
   constructor(private readonly deps: SourceToolsDeps) {}
+
+  /**
+   * The free direct download. Some sites answer 404 to every automated visitor,
+   * also for pages that exist; Firecrawl and Tavily read them like a browser.
+   * So a 404 here counts as "does not exist" only when the site's main page
+   * answers a plain download (one free request per site and run). Otherwise
+   * the error is passed on as "unavailable", and the next tool is asked.
+   */
+  private async directRead(url: string): Promise<PageContent> {
+    try {
+      return await plainRead(url, this.deps.fetchImpl);
+    } catch (error) {
+      if (!(error instanceof ProviderError) || error.failure !== "not_found") throw error;
+      const origin = new URL(url).origin;
+      if (url.replace(/\/$/, "") === origin) throw error; // the main page itself is missing
+      let check = this.answersPlainly.get(origin);
+      if (!check) {
+        const { recorder, runId } = this.deps;
+        check = recorder.track(
+          { runId, step: "page_reading", kind: "page_read", provider: "plain_reader", target: origin },
+          () => plainRead(origin, this.deps.fetchImpl),
+          (page) => ({ credits: 0, costUsd: 0, costSource: "estimated", count: page.text.length, unit: "characters" }),
+        ).then(
+          () => true,
+          // A main page that is too large or has no readable text was still sent to a plain
+          // download (Prime Video's is over 2 MB); only an error answer or no answer counts against the site.
+          (failure) => failure instanceof ProviderError && (failure.failure === "blocked" || failure.failure === "no_results"),
+        );
+        this.answersPlainly.set(origin, check);
+      }
+      if (await check) throw error;
+      throw new ProviderError("plain_reader", "unavailable", "HTTP 404, and the site's main page did not answer a plain download either, so it may turn automated visitors away");
+    }
+  }
 
   async search(query: string, opts: SearchOptions): Promise<Fetched<SearchResult[]>> {
     const { firecrawl, tavily, fetchImpl } = this.deps;
@@ -135,7 +187,7 @@ export class SourceTools {
         run: async () => ({ value: await duckDuckGoSearch(query, { limit }, fetchImpl), credits: 0 }),
       });
     }
-    return this.withFallback(`${opts.kind} search`, "search", cacheKey("search", { query, ...opts, limit }), TTL.search, attempts);
+    return this.withFallback(`${opts.kind} search`, "search", cacheKey("search", { query, ...opts, limit }), TTL.search, attempts, { target: query, count: results });
   }
 
   /**
@@ -143,9 +195,9 @@ export class SourceTools {
    * that may not exist (a guessed /impressum), so a missing page costs no credits.
    */
   async readPage(url: string, opts: { preferDirect?: boolean } = {}): Promise<Fetched<PageContent>> {
-    const { firecrawl, tavily, fetchImpl } = this.deps;
+    const { firecrawl, tavily } = this.deps;
     const attempts: Attempt<PageContent>[] = [];
-    const direct: Attempt<PageContent> = { provider: "plain_reader", run: async () => ({ value: await plainRead(url, fetchImpl), credits: 0 }) };
+    const direct: Attempt<PageContent> = { provider: "plain_reader", run: async () => ({ value: await this.directRead(url), credits: 0 }) };
     if (opts.preferDirect) attempts.push(direct);
     if (firecrawl) {
       attempts.push({
@@ -166,13 +218,22 @@ export class SourceTools {
       });
     }
     if (!opts.preferDirect) attempts.push(direct);
-    return this.withFallback("page reading", "page_read", cacheKey("page", url), TTL.page, attempts);
+    // Last: a saved copy in the Internet Archive, for pages that turn every tool away.
+    attempts.push({ provider: "wayback", run: async () => ({ value: await waybackRead(url, this.deps.fetchImpl), credits: 0 }) });
+    return this.withFallback("page reading", "page_read", cacheKey("page", url), TTL.page, attempts, { target: url, count: characters });
+  }
+
+  /** The links in a page's own HTML, footer included (free direct download only). */
+  async pageLinks(url: string): Promise<Fetched<PageLink[]>> {
+    return this.withFallback("page reading", "page_read", cacheKey("links", url), TTL.page, [
+      { provider: "plain_reader", run: async () => ({ value: await siteLinks(url, this.deps.fetchImpl), credits: 0 }) },
+    ], { target: url, count: items });
   }
 
   async companyBasics(name: string): Promise<Fetched<CompanyBasics>> {
     return this.withFallback("company basics", "search", cacheKey("wikipedia", name), TTL.page, [
       { provider: "wikipedia", run: async () => ({ value: await wikipediaLookup(name, this.deps.fetchImpl), credits: 0 }) },
-    ]);
+    ], { target: name });
   }
 
   // ------------------------------------------------------------ SEC EDGAR
@@ -184,30 +245,36 @@ export class SourceTools {
     return this.deps.sec;
   }
 
-  private sec<T>(job: string, key: unknown, run: (sec: SecClient) => Promise<T>): Promise<Fetched<T>> {
+  private sec<T>(job: string, key: unknown, run: (sec: SecClient) => Promise<T>, detail: CallDetail<T>): Promise<Fetched<T>> {
     return this.withFallback(job, "search", cacheKey("sec", key), TTL.sec, [
       { provider: "sec_edgar", run: async () => ({ value: await run(this.secClient()), credits: 0 }) },
-    ]);
+    ], detail);
   }
 
   secCompany(ticker: string): Promise<Fetched<CompanyRef>> {
-    return this.sec("SEC company lookup", ["ticker", ticker.toUpperCase()], (s) => s.lookupTicker(ticker));
+    return this.sec("SEC company lookup", ["ticker", ticker.toUpperCase()], (s) => s.lookupTicker(ticker), { target: ticker.toUpperCase() });
   }
 
   secFilings(cik: string, forms?: string[], limit = 10): Promise<Fetched<FilingRef[]>> {
-    return this.sec("SEC filings list", ["filings", cik, forms, limit], (s) => s.listFilings(cik, forms, limit));
+    return this.sec("SEC filings list", ["filings", cik, forms, limit], (s) => s.listFilings(cik, forms, limit), {
+      target: `CIK ${cik}${forms?.length ? ` · ${forms.join(", ")}` : ""}`,
+      count: items,
+    });
   }
 
   secPressReleases(filing: FilingRef): Promise<Fetched<string[]>> {
-    return this.sec("SEC filing documents", ["exhibits", filing.accessionNumber], (s) => s.findPressReleases(filing));
+    return this.sec("SEC filing documents", ["exhibits", filing.accessionNumber], (s) => s.findPressReleases(filing), {
+      target: `${filing.form} ${filing.accessionNumber}`,
+      count: items,
+    });
   }
 
   secDocument(url: string): Promise<Fetched<PageContent>> {
-    return this.sec("SEC document", ["document", url], (s) => s.readDocument(url));
+    return this.sec("SEC document", ["document", url], (s) => s.readDocument(url), { target: url, count: characters });
   }
 
   secRevenue(cik: string): Promise<Fetched<ReportedFigure[]>> {
-    return this.sec("SEC reported revenue", ["revenue", cik], (s) => s.reportedRevenue(cik));
+    return this.sec("SEC reported revenue", ["revenue", cik], (s) => s.reportedRevenue(cik), { target: `CIK ${cik}`, count: items });
   }
 
   // ------------------------------------------------------------- shared
@@ -218,21 +285,36 @@ export class SourceTools {
     key: string,
     ttlMs: number,
     attempts: Attempt<T>[],
+    detail?: CallDetail<T>,
   ): Promise<Fetched<T>> {
     const { recorder, cache, runId } = this.deps;
     const step = job.replace(/\s+/g, "_");
+    const target = detail?.target;
+    const counted = (value: T) => (detail?.count ? detail.count(value) : {});
 
     const off = (provider: ProviderName) => {
       const tool = toolOf(provider);
       return tool !== null && (this.deps.disabled ?? []).includes(tool);
     };
 
+    // A page that answered "not found" in the last day is not asked for again (by any tool).
+    const missingKey = `${key}:missing`;
+    if (kind === "page_read") {
+      const missing = await cache.get<{ fallbacks: Fallback[] }>(missingKey);
+      // Unless the tool that found it missing is now off: then the tools that are on are asked.
+      if (missing && !off(missing.provider as ProviderName)) {
+        const error = new AllProvidersFailedError(job, missing.value.fallbacks);
+        await recorder.save({ runId, step, kind, provider: `${missing.provider} (cache)`, target }, { credits: 0, costUsd: 0, costSource: "estimated" }, 0, error);
+        throw error;
+      }
+    }
+
     // A saved result from a tool that is now off is not used: the run asks the tools that are on.
     const hit = await cache.get<{ value: T; fallbacks: Fallback[] }>(key);
     if (hit && !off(hit.provider as ProviderName)) {
       await recorder.save(
-        { runId, step, kind, provider: `${hit.provider} (cache)` },
-        { credits: 0, costUsd: 0, costSource: "estimated" },
+        { runId, step, kind, provider: `${hit.provider} (cache)`, target },
+        { credits: 0, costUsd: 0, costSource: "estimated", ...counted(hit.value.value) },
         0,
       );
       return { value: hit.value.value, provider: hit.provider as ProviderName, fallbacks: hit.value.fallbacks, fromCache: true };
@@ -249,14 +331,19 @@ export class SourceTools {
         fallbacks.push({ provider: attempt.provider, failure: "out_of_credits", message: "skipped: it said it was out of credits less than an hour ago" });
         continue;
       }
+      const busyUntil = rateLimited.get(attempt.provider);
+      if (busyUntil && busyUntil > Date.now()) {
+        fallbacks.push({ provider: attempt.provider, failure: "rate_limited", message: "skipped: it said it had too many requests less than a minute ago" });
+        continue;
+      }
       try {
         const { result } = await recorder.track(
-          { runId, step, kind, provider: attempt.provider },
+          { runId, step, kind, provider: attempt.provider, target },
           attempt.run,
-          ({ credits }) =>
+          ({ value, credits }) =>
             attempt.provider === "firecrawl" || attempt.provider === "tavily"
-              ? { credits, costSource: "unknown" } // billed in the service's credits, not USD
-              : { credits: 0, costUsd: 0, costSource: "estimated" }, // free source
+              ? { credits, costSource: "unknown", ...counted(value) } // billed in the service's credits, not USD
+              : { credits: 0, costUsd: 0, costSource: "estimated", ...counted(value) }, // free source
         );
         await cache.set(key, attempt.provider, { value: result.value, fallbacks }, ttlMs);
         return { value: result.value, provider: attempt.provider, fallbacks, fromCache: false };
@@ -267,8 +354,15 @@ export class SourceTools {
             : { provider: attempt.provider, failure: "unavailable", message: error instanceof Error ? error.message : String(error) };
         fallbacks.push(failure);
         if (failure.failure === "out_of_credits") outOfCredits.set(attempt.provider, Date.now() + OUT_OF_CREDITS_PAUSE_MS);
+        // Only the paid tools, which always have a backup; SEC or Wikipedia have none, so they are asked again.
+        if (failure.failure === "rate_limited" && PAUSED_WHEN_BUSY.has(attempt.provider)) rateLimited.set(attempt.provider, Date.now() + RATE_LIMIT_PAUSE_MS);
         // A blocked address is blocked for every tool; trying the next one would not help.
         if (failure.failure === "blocked") break;
+        // So is a page that does not exist: remember it for a day and ask no other tool.
+        if (failure.failure === "not_found" && kind === "page_read") {
+          await cache.set(missingKey, attempt.provider, { fallbacks }, TTL.missing);
+          break;
+        }
       }
     }
     throw new AllProvidersFailedError(job, fallbacks);

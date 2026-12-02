@@ -49,10 +49,10 @@ feature worked, never edit it.
 - `src/lib/config.ts`: settings, checked once
 - `src/lib/llm.ts`: chat model through OpenRouter
 - `src/lib/db.ts`: libsql database and schema
-- `src/lib/usage/`: usage record, cost from OpenRouter or token prices
+- `src/lib/usage/`: usage record, cost from OpenRouter or token prices; `breakdown.ts`: the run's Usage tab (totals, cost by step, calls by provider, timeline, every call with its `detail`: query or page address and how much came back, never page text); `src/app/api/runs/[id]/usage/`: its route; `usage-panel.tsx`: the panel
 - `src/lib/report/`: report shape (schema.ts), rule checker (check.ts), storage (store.ts), sample reports (fixtures.ts)
 - `src/lib/net/`: safe downloads (address check at connection time, size and type limits)
-- `src/lib/sources/`: search, news, page reading (Firecrawl, then Tavily, then free sources), SEC EDGAR, Wikipedia; backups, cache, usage (`SourceTools` in tools.ts is the one entry point)
+- `src/lib/sources/`: search, news, page reading (Firecrawl, then Tavily, then free sources, last an Internet Archive copy), SEC EDGAR, Wikipedia; backups, cache, usage (`SourceTools` in tools.ts is the one entry point)
 - `src/lib/agent/`: the two LangGraph workflows (market.ts, deep-dive.ts), shared parts (common.ts: final check, save approval; evidence.ts: IDs and quote checks; budget.ts: run limits; model.ts; prompts.ts) and the run controller (runner.ts), input and output checks (validate-input.ts, validate-output.ts)
 - `src/app/api/`: route handlers (`runs`: list and start; `runs/[id]`: view with progress; `resume`, `stop`, `ask`)
 - `src/lib/server/`: what the routes use (app.ts: one runner per server process, replaceable in tests; http.ts: request shapes and error answers; auth.ts: session cookie, `requireUser`, `requireOwnedRun`, same-site check)

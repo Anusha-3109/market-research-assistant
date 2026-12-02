@@ -97,14 +97,18 @@ describe("models and judges", () => {
   const figure = (label: string, relevance: string, answers: unknown[]) => ({ label, relevance, product: "broader", place: "the_country", year: 2025, answers });
 
   it("compares the latest full round of each model, the final round's model first, and keeps round 1 to the same model", () => {
+    const a = "openai/gpt-4.1-mini";
+    const b = "openai/gpt-4o-mini";
     const dir = evalDir({
-      "results/2026-11-28.json": { stamp: "other-old", model: "b", runs: [run("x"), run("y")] },
-      "results/2026-11-29.json": { stamp: "other-new", model: "b", runs: [run("x"), run("y")] },
-      "results/2026-11-30.json": { stamp: "c-one-case", model: "c", runs: [run("x")] },
-      "results/2026-12-01.json": { stamp: "a-first", model: "a", runs: [run("x"), run("y")] },
-      "results/final-a.json": { name: "final-a", model: "a", runs: [run("x"), run("y")] },
+      "results/2026-11-27.json": { stamp: "left-out", model: "mistralai/mistral-large-4", runs: [run("x"), run("y")] },
+      "results/2026-11-28.json": { stamp: "other-old", model: b, runs: [run("x"), run("y")] },
+      "results/2026-11-29.json": { stamp: "other-new", model: b, runs: [run("x"), run("y")] },
+      "results/2026-11-30.json": { stamp: "c-one-case", model: "google/gemini-3.8-flash", runs: [run("x")] },
+      "results/2026-12-01.json": { stamp: "a-first", model: a, runs: [run("x"), run("y")] },
+      "results/final-a.json": { name: "final-a", model: a, runs: [run("x"), run("y")] },
     });
     const page = loadEvaluationPage(dir)!;
+    // A model evaluated but not offered in the app (Mistral here) is not shown.
     expect(page.models.map((m) => m.name)).toEqual(["final-a", "other-new"]);
     expect(page.first?.name).toBe("a-first");
   });

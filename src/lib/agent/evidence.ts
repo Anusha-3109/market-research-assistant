@@ -194,12 +194,16 @@ export class Evidence {
     return { sources: this.sources, ids: this.ids, dropped: this.dropped };
   }
 
-  /** Registers a source (once per URL) and remembers its text for quote checks. Returns its ID. */
+  /**
+   * Registers a source (once per URL) and remembers its text for quote checks. Returns its ID.
+   * An Internet Archive copy links to the copy that was read; its site stays the page's own.
+   */
   addSource(
-    page: { url: string; title: string; text: string },
+    page: { url: string; title: string; text: string; archived?: { url: string } },
     opts: { type: Source["type"]; official: boolean; publishedAt?: string | null; sec?: Source["sec"] },
   ): string {
-    const existing = this.sources.find((s) => s.url === page.url);
+    const url = page.archived?.url ?? page.url;
+    const existing = this.sources.find((s) => s.url === url);
     if (existing) {
       this.texts.set(existing.id, `${this.texts.get(existing.id) ?? ""}\n${page.title}\n${page.text}`);
       return existing.id;
@@ -207,7 +211,7 @@ export class Evidence {
     const id = `S${++this.ids.S}`;
     this.sources.push({
       id,
-      url: page.url,
+      url,
       title: page.title.trim() || page.url,
       site: hostOf(page.url) || "unknown",
       type: opts.type,

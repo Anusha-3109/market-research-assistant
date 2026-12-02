@@ -22,6 +22,7 @@ import { GET as getRatings, PUT as putRating } from "./[id]/rating/route";
 import { POST as resume } from "./[id]/resume/route";
 import { GET as getRun } from "./[id]/route";
 import { POST as stop } from "./[id]/stop/route";
+import { GET as getUsage } from "./[id]/usage/route";
 import { GET as listRuns, POST as start } from "./route";
 
 const data: FakeData = {
@@ -311,6 +312,28 @@ describe("Ask about this report", () => {
   });
 });
 
+describe("GET /api/runs/[id]/usage", () => {
+  it("shows the run's calls by step and provider, with Ask's questions included", async () => {
+    const id = await startMarket();
+    await until(id, (s) => s.status === "waiting_review");
+    await resume(post({ action: "approve" }), ctx(id));
+    await until(id, (s) => s.pending?.kind === "save");
+    // An Ask question is recorded under its own ID, as the real Ask model does.
+    await db.execute({
+      sql: `INSERT INTO usage_events (id, run_id, step, kind, provider, model, input_tokens, output_tokens, cost_usd, cost_source, latency_ms, status, created_at)
+            VALUES ('q1', ?, 'ask_report', 'model', 'openrouter', 'openai/gpt-4.1-mini', 900, 40, 0.0004, 'reported', 800, 'ok', '2026-12-31T00:00:00Z')`,
+      args: [`ask:${id}`],
+    });
+    const response = await getUsage(get(), ctx(id));
+    expect(response.status).toBe(200);
+    const usage = (await response.json()) as { totals: { steps: number }; byStep: { step: string }[]; byProvider: { provider: string }[]; calls: { step: string }[] };
+    expect(usage.byStep.map((s) => s.step)).toEqual(expect.arrayContaining(["plan_searches", "verify_competitor", "web_search", "ask_report"]));
+    expect(usage.byProvider.map((p) => p.provider)).toContain("openrouter");
+    expect(usage.calls.at(-1)?.step).toBe("ask_report");
+    expect(usage.totals.steps).toBe(usage.calls.length);
+  });
+});
+
 describe("ratings", () => {
   const put = (body: unknown, t = token) => new Request("http://local/api", { method: "PUT", body: JSON.stringify(body), headers: cookie(t) });
   async function savedRunWithAnswer() {
@@ -496,6 +519,7 @@ describe("accounts and runs", () => {
       expect((await stop(post({}, bad), ctx(id))).status).toBe(401);
       expect((await ask(post({ question: "Prices?" }, bad), ctx(id))).status).toBe(401);
       expect((await getAnswers(get(bad), ctx(id))).status).toBe(401);
+      expect((await getUsage(get(bad), ctx(id))).status).toBe(401);
     }
   });
 
@@ -508,6 +532,7 @@ describe("accounts and runs", () => {
     expect((await stop(post({}, theirs), ctx(id))).status).toBe(404);
     expect((await ask(post({ question: "Prices?" }, theirs), ctx(id))).status).toBe(404);
     expect((await getAnswers(get(theirs), ctx(id))).status).toBe(404);
+    expect((await getUsage(get(theirs), ctx(id))).status).toBe(404);
     expect((await (await listRuns(get(theirs))).json()).runs).toEqual([]);
     expect((await (await listRuns(get())).json()).runs).toHaveLength(1);
     expect((await runState(id)).status).toBe("waiting_review"); // their tries changed nothing

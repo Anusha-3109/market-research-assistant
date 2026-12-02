@@ -4,6 +4,7 @@ import type { Progress } from "@/lib/agent/progress";
 import type { RunSummary, RunView } from "@/lib/agent/runner";
 import type { ToolName } from "@/lib/sources/switches";
 import type { Lesson } from "@/lib/learning";
+import type { UsageBreakdown } from "@/lib/usage/breakdown";
 import { browserLanguage, translateServerMessage } from "@/lib/i18n/server-messages";
 
 /** Calls to the app's own API from the browser. Errors carry the server's plain message. */
@@ -85,6 +86,7 @@ export const api = {
   run: (id: string) => call<RunState>(`/api/runs/${encodeURIComponent(id)}`),
   resume: (id: string, decision: unknown) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/resume`, { method: "POST", body: decision }),
   stop: (id: string) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/stop`, { method: "POST", body: {} }),
+  usage: (id: string) => call<UsageBreakdown>(`/api/runs/${encodeURIComponent(id)}/usage`),
   answers: (id: string) => call<{ answers: AskAnswer[] }>(`/api/runs/${encodeURIComponent(id)}/ask`).then((r) => r.answers),
   signIn: (email: string, password: string) => call<{ user: AccountInfo["user"] }>("/api/auth/sign-in", { method: "POST", body: { email, password } }),
   signUp: (email: string, password: string, inviteCode: string) =>

@@ -156,7 +156,7 @@ beforeEach(async () => {
   saver = new MemorySaver();
 });
 
-function runner(opts: { script?: Script; limits?: RunLimits; fakes?: Map<string, { sources: FakeSources; model: ScriptedModel }> } = {}) {
+function runner(opts: { script?: Script; limits?: RunLimits; fakes?: Map<string, { sources: FakeSources; model: ScriptedModel }>; data?: FakeData } = {}) {
   const fakes = opts.fakes ?? new Map<string, { sources: FakeSources; model: ScriptedModel }>();
   return {
     fakes,
@@ -167,7 +167,7 @@ function runner(opts: { script?: Script; limits?: RunLimits; fakes?: Map<string,
       makeDeps: async (runId, { recorder, budget }) => {
         if (!fakes.has(runId)) {
           fakes.set(runId, {
-            sources: new FakeSources(data, recorder, runId),
+            sources: new FakeSources(opts.data ?? data, recorder, runId),
             model: new ScriptedModel(opts.script ?? script(), recorder, runId, () => budget.check("model")),
           });
         }
@@ -412,6 +412,43 @@ describe("market workflow", () => {
     const quietly = (second.pending as MarketReviewRequest).competitors.find((c) => c.name === "Quietly")!;
     expect(quietly).toMatchObject({ included: true });
     expect(fakes.get(first.runId)!.sources.read).toContain("https://quietly.test/impressum");
+  });
+
+  /** Quietly's page shows no legal-notice link and no proof of selling in Germany. */
+  const quietlyScript = () => {
+    const base = script();
+    return script({
+      verify_competitor: (user, n) =>
+        user.includes("quietly.test")
+          ? { sellsProduct: yes("Your AI meeting assistant"), sellsInCountry: no(), reasonIfNot: null, pricingUrl: null, prices: [] }
+          : base.verify_competitor(user, n),
+      verify_country_legal: () => yes("10115 Berlin, Deutschland"),
+    });
+  };
+
+  it("reads the legal notice linked in the site's footer, without guessing addresses", async () => {
+    const withFooter: FakeData = {
+      ...data,
+      links: { "https://quietly.test/": [{ label: "Pricing", url: "https://quietly.test/pricing" }, { label: "Rechtliches", url: "https://quietly.test/de/rechtliches/impressum.html" }] },
+      pages: { ...data.pages, "https://quietly.test/de/rechtliches/impressum.html": data.pages!["https://quietly.test/impressum"] },
+    };
+    const { runner: r, fakes } = runner({ script: quietlyScript(), data: withFooter });
+    const first = await r.start("market", input);
+    const second = await r.resume(first.runId, { action: "approve", add: [{ name: "Quietly", website: "https://quietly.test/" }] });
+    expect((second.pending as MarketReviewRequest).competitors.find((c) => c.name === "Quietly")).toMatchObject({ included: true });
+    const read = fakes.get(first.runId)!.sources.read;
+    expect(read).toContain("https://quietly.test/de/rechtliches/impressum.html");
+    expect(read).not.toContain("https://quietly.test/impressum");
+  });
+
+  it("guesses no legal-notice address when the site's footer has no such link", async () => {
+    const noLegal: FakeData = { ...data, links: { "https://quietly.test/": [{ label: "Pricing", url: "https://quietly.test/pricing" }] } };
+    const { runner: r, fakes } = runner({ script: quietlyScript(), data: noLegal });
+    const first = await r.start("market", input);
+    await r.resume(first.runId, { action: "approve", add: [{ name: "Quietly", website: "https://quietly.test/" }] });
+    const read = fakes.get(first.runId)!.sources.read;
+    expect(read).toContain("links:https://quietly.test/");
+    expect(read.some((u) => /quietly\.test\/(impressum|imprint)$/.test(u))).toBe(false);
   });
 
   it("stops research at a limit, keeps what it found, and still asks before saving", async () => {

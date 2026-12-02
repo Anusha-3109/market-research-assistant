@@ -479,7 +479,7 @@ The course lists optional tasks by difficulty. What this version does for each:
 | **Easy 3.** Choose from a list of LLMs | Done | Settings, General: GPT-4.1 mini, GPT-4o mini, GPT-5.4 mini, Gemini 3.8 Flash, each with its evaluation results and cost per run; saved with each run |
 | **Easy 4.** Temperature and max tokens | Done | Settings, Admin (owner only): a temperature slider and a token limit; the defaults are the tested values, and each run keeps its values |
 | **Easy 5.** Interactive help | Done | The Help page (top bar, and "New here?"): how a run works, which mode to pick, the limits, and *Try* buttons that fill the start form with an example |
-| **Medium 1.** Token usage and costs | Done | Every model call, search and page read is recorded per step; the run page shows the cost so far, the Account page today's use, and the Admin tab cost per day |
+| **Medium 1.** Token usage and costs | Done | Every model call, search and page read is recorded per step. The run page's **Usage** tab (a panel while the run works) shows model cost, tokens in and out, search credits and calls, and the cost of each step; the Account page shows today's use, and the Admin tab cost per day |
 | **Medium 2.** Memory | Done | LangGraph checkpoints keep the run's state across pauses (SQLite, saved after every step, so a run continues after your review), and saved reports keep their Ask history (the app's database: Turso when deployed) |
 | **Medium 3.** One more tool with an external API | Done | SEC EDGAR (filings and XBRL revenue), Tavily, Google News and DuckDuckGo, besides Firecrawl |
 | **Medium 4.** Authentication and personalisation | Done | Accounts with sessions, sign-in limits, password reset by email, daily limits, delete account; per account: model, language, tone and length |
@@ -488,7 +488,7 @@ The course lists optional tasks by difficulty. What this version does for each:
 | **Medium 7.** Multi-model support | Done for OpenAI and Google | All through OpenRouter; the account's guardrail allows only these providers ([known limitations](docs/known-limitations.md)) |
 | **Medium 8.** A security guard, and developer settings kept apart | Done | Input checks against instructions, fetched pages handled as data, code checks on every fact, daily and per-run limits; model choice and developer settings in Settings, the developer ones in the owner-only Admin tab |
 | **Hard 1.** Agentic RAG | Not done | Ask answers only from the saved report's facts, which is grounded retrieval from one report, but there is no search index |
-| **Hard 2.** LLM observability | Done | LangSmith tracing of every run (`npm run check:tracing`), see [How a run works](#how-a-run-works) |
+| **Hard 2.** LLM observability | Done | LangSmith tracing of every run (`npm run check:tracing`), see [How a run works](#how-a-run-works). In the app, the **Usage** tab shows the tool calls: by provider (ok, failed, not found, from cache), on a timeline, and one by one with what each returned (the query and its number of results, the page and how many characters were read, the error of a failed call) |
 | **Hard 3.** Evaluation with Ragas or DeepEval | Partly | An own evaluation instead: five checked cases scored in code and by a three-judge panel checked against a person (see [Evaluation](#evaluation)); DeepEval is not used yet |
 | **Hard 4.** An agent that learns from feedback | Done | A thumbs-down reason given twice in your last 10 answer ratings adds a fixed tip to your Ask instructions, shown with *Forget*; the owner can turn it off and compare helpful shares with and without lessons |
 | **Hard 5.** External data sources | Done | Live web and news search, the companies' own websites, SEC filings and XBRL data, earnings releases |
@@ -499,7 +499,7 @@ The course lists optional tasks by difficulty. What this version does for each:
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 486 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 529 tests cover, and the checks with real services
 - [LLM critique](docs/llm-critique.md): an OpenAI model reviewed usability, security and prompts; every finding with its verdict and what was fixed
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 

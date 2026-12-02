@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { isAgentModel } from "@/lib/agent/models";
 import type { CaseRun } from "@/lib/eval/run";
 import { totals, type Totals } from "@/lib/eval/summary";
 
@@ -158,9 +159,12 @@ export function loadEvaluationPage(dir = EVAL_DIR): EvaluationPage | null {
   const full = (r: Round) => r.runs.length >= final.runs.length;
   // Round 1: the earliest full round of the same model (single-case test rounds and other models do not count).
   const first = rounds.slice(0, -1).find((r) => full(r.round) && r.round.model === final.model)?.round ?? null;
-  // Other models: the latest full round of each.
+  // Other models: the latest full round of each model the app offers. Models evaluated and
+  // left out (their rounds stay in eval/results) are not shown, so they are not read as a choice.
   const latest = new Map<string, Round>();
-  for (const { round } of rounds.slice(0, -1)) if (full(round) && round.model !== final.model) latest.set(round.model, round);
+  for (const { round } of rounds.slice(0, -1)) {
+    if (full(round) && round.model !== final.model && isAgentModel(round.model)) latest.set(round.model, round);
+  }
   const models = [final, ...latest.values()];
 
   const titles: Record<string, string> = {};

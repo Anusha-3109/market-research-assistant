@@ -249,6 +249,11 @@ export function mainSite(url: string): string {
  */
 export function legalNoticeUrl(pageText: string, pageUrl: string): string | null {
   const links = [...pageText.matchAll(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => ({ label: m[1], url: m[2] }));
+  return legalNoticeLink(links, pageUrl);
+}
+
+/** The same, among links taken from a page's HTML (footer included). */
+export function legalNoticeLink(links: { label: string; url: string }[], pageUrl: string): string | null {
   const legal = /(impressum|imprint|legal[- ]?notice|mentions[- ]l[ée]gales|aviso[- ]legal|colofon|note[- ]legali)/i;
   const hit = links.find((l) => (legal.test(l.label) || legal.test(l.url)) && sameSite(l.url, pageUrl));
   return hit ? hit.url : null;
@@ -489,16 +494,27 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
     }
     // 3. The legal notice (Impressum, imprint) gives the company's registered address.
     // The link is often in the page footer, which page reading leaves out, so the
-    // usual addresses are tried too (one at a time, until one can be read).
+    // main page's own HTML is checked for it (free). Only when that HTML cannot be
+    // downloaded are the usual addresses guessed; a site whose footer has no such
+    // link usually has no such page (most failed page reads were these guesses).
     const origin = new URL(address).origin;
-    const tries = [legalNoticeUrl(page.text, address), `${origin}/impressum`, `${origin}/imprint`].filter(
-      (u, i, all): u is string => Boolean(u) && all.indexOf(u) === i,
-    );
+    let found = legalNoticeUrl(page.text, address);
+    let footerChecked = false;
+    if (!found && deps.sources.pageLinks) {
+      try {
+        found = legalNoticeLink((await deps.sources.pageLinks(`${origin}/`)).value, address);
+        footerChecked = true;
+      } catch (error) {
+        if ((error as Error).name === "LimitReachedError") throw error;
+        // The main page's HTML could not be read: guess the usual addresses below.
+      }
+    }
+    const tries = found ? [found] : footerChecked ? [] : [`${origin}/impressum`, `${origin}/imprint`];
     let legal: PageContent | null = null;
     for (const url of tries) {
       try {
         // Guessed addresses may not exist: try the free direct download first.
-        const read = (await deps.sources.readPage(url, { preferDirect: url !== tries[0] || !legalNoticeUrl(page.text, address) })).value;
+        const read = (await deps.sources.readPage(url, { preferDirect: !found })).value;
         if (sameSite(read.finalUrl || read.url, address) && read.text.trim().length > 50) {
           legal = read;
           break;
@@ -510,7 +526,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
     }
     if (!legal) return null;
     const legalId = evidence.addSource(
-      { url: legal.finalUrl || legal.url, title: legal.title || `${candidate.name} legal notice`, text: legal.text },
+      { url: legal.finalUrl || legal.url, title: legal.title || `${candidate.name} legal notice`, text: legal.text, archived: legal.archived },
       { type: "company_site", official: true },
     );
     const based = await deps.model.structured(
@@ -538,7 +554,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
     }
     const official = sameSite(page.finalUrl || page.url, website);
     const sourceId = evidence.addSource(
-      { url: page.finalUrl || page.url, title: page.title || candidate.name, text: page.text },
+      { url: page.finalUrl || page.url, title: page.title || candidate.name, text: page.text, archived: page.archived },
       { type: "company_site", official },
     );
     const answer = await deps.model.structured(
@@ -727,7 +743,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       alreadyRead.add(url);
       if (!competitor.website || !sameSite(page.finalUrl || page.url, competitor.website)) return;
       const sourceId = evidence.addSource(
-        { url: page.finalUrl || page.url, title: page.title || `${competitor.name} prices`, text: page.text },
+        { url: page.finalUrl || page.url, title: page.title || `${competitor.name} prices`, text: page.text, archived: page.archived },
         { type: "company_site", official: true },
       );
       const answer = await deps.model.structured(

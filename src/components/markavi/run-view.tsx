@@ -11,6 +11,7 @@ import { ReportRating } from "@/components/markavi/report-rating";
 import { ReportView, SourcesList } from "@/components/markavi/report-view";
 import { DeepDiveReviewCard, MarketReviewCard, SaveCard } from "@/components/markavi/review-cards";
 import { StatusBadge } from "@/components/markavi/status-badge";
+import { UsagePanel } from "@/components/markavi/usage-panel";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { SaveRequest } from "@/lib/agent/common";
@@ -87,6 +88,8 @@ export function RunView({ runId }: { runId: string }) {
   const pending = state.pending;
   const working = state.status === "running";
   const title = state.report?.title ?? (state.mode === "market" ? t("start.market") : t("start.deepDive"));
+  // The Usage panel loads again when a step ends or the status changes.
+  const usageKey = `${state.usage.steps}|${state.status}`;
 
   return (
     <div className="space-y-4">
@@ -155,6 +158,7 @@ export function RunView({ runId }: { runId: string }) {
             <TabsTrigger value="report">{t("run.tabReport")}</TabsTrigger>
             <TabsTrigger value="ask">{t("run.tabAsk")}</TabsTrigger>
             <TabsTrigger value="sources">{t("run.tabSources", { n: state.report.sources.length })}</TabsTrigger>
+            <TabsTrigger value="usage">{t("run.tabUsage")}</TabsTrigger>
           </TabsList>
           <TabsContent value="report" className="rounded-xl border bg-card px-5 py-2">
             <ReportView report={state.report} />
@@ -166,7 +170,20 @@ export function RunView({ runId }: { runId: string }) {
           <TabsContent value="sources" className="rounded-xl border bg-card p-5">
             <SourcesList report={state.report} />
           </TabsContent>
+          <TabsContent value="usage" className="rounded-xl border bg-card p-5">
+            <h2 className="sr-only">{t("usage.title")}</h2>
+            <UsagePanel runId={runId} refreshKey={usageKey} />
+          </TabsContent>
         </Tabs>
+      )}
+
+      {!state.report && state.usage.steps > 0 && (
+        <details className="group rounded-xl border bg-card" open={working}>
+          <summary className="cursor-pointer select-none px-5 py-3 text-sm font-medium">{t("usage.title")}</summary>
+          <div className="border-t p-5">
+            <UsagePanel runId={runId} refreshKey={usageKey} />
+          </div>
+        </details>
       )}
 
       {!working && !pending && !state.report && state.status !== "failed" && <p className="text-sm text-muted-foreground">{t("run.noReport")}</p>}

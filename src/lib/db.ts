@@ -156,6 +156,8 @@ const MIGRATIONS: { table: string; column: string; sql: string }[] = [
   { table: "ratings", column: "learned_json", sql: `ALTER TABLE ratings ADD COLUMN learned_json TEXT` },
   // The tools turned off when the run started (Settings, Admin), as a JSON list; empty means all on.
   { table: "runs", column: "disabled_tools", sql: `ALTER TABLE runs ADD COLUMN disabled_tools TEXT` },
+  // What a tool call did (its query or page address, how much came back), as JSON, for the Usage panel; empty on older rows.
+  { table: "usage_events", column: "detail_json", sql: `ALTER TABLE usage_events ADD COLUMN detail_json TEXT` },
 ];
 
 export async function openDatabase(url: string, authToken?: string): Promise<Client> {

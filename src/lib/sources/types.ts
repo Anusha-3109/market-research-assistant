@@ -6,7 +6,8 @@ export type ProviderName =
   | "google_news"
   | "plain_reader"
   | "sec_edgar"
-  | "wikipedia";
+  | "wikipedia"
+  | "wayback";
 
 export const PROVIDER_LABEL: Record<ProviderName, string> = {
   firecrawl: "Firecrawl",
@@ -16,6 +17,7 @@ export const PROVIDER_LABEL: Record<ProviderName, string> = {
   plain_reader: "Direct download",
   sec_edgar: "SEC EDGAR",
   wikipedia: "Wikipedia",
+  wayback: "Internet Archive",
 };
 
 export interface SearchResult {
@@ -34,6 +36,8 @@ export interface PageContent {
   text: string;
   /** True when the text was cut at the length cap. */
   truncated: boolean;
+  /** Set when the text is a saved copy from the Internet Archive, not the live page. */
+  archived?: { url: string; savedAt: string };
 }
 
 /** What a tool reports about its own cost, for the usage record. */
@@ -49,6 +53,8 @@ export type ProviderFailure =
   | "bad_response"
   | "blocked"
   | "no_results"
+  /** The page itself answered 404 or 410: it does not exist, so no other tool is asked for it. */
+  | "not_found"
   /** Turned off by the owner in Settings, Admin. */
   | "turned_off";
 

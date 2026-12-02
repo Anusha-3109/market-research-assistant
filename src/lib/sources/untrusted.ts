@@ -19,12 +19,14 @@ export function toSource(
     retrievedAt?: string;
   },
 ): Source {
-  const url = page.finalUrl || page.url;
+  const address = page.finalUrl || page.url;
+  // An Internet Archive copy links to the copy that was read; its site stays the page's own.
+  const url = page.archived?.url ?? address;
   return {
     id,
     url,
     title: page.title || url,
-    site: new URL(url).hostname.replace(/^www\./, ""),
+    site: new URL(address).hostname.replace(/^www\./, ""),
     type: opts.type,
     publishedAt: opts.publishedAt ?? null,
     retrievedAt: opts.retrievedAt ?? new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),

@@ -74,6 +74,10 @@ export class RecordingSources implements Sources {
     if (result.value.finalUrl !== url) this.keep(result.value.finalUrl, page);
     return result;
   }
+  async pageLinks(url: string) {
+    if (!this.inner.pageLinks) throw new Error("page links are not available");
+    return this.inner.pageLinks(url);
+  }
   async secDocument(url: string) {
     const result = await this.inner.secDocument(url);
     this.keep(url, `${result.value.title}\n${result.value.text}`);

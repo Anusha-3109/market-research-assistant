@@ -50,6 +50,8 @@ const fetched = <T>(value: T, provider: Fetched<T>["provider"] = "firecrawl"): F
 export interface FakeData {
   searches?: Record<string, SearchResult[]>;
   pages?: Record<string, { title: string; text: string; finalUrl?: string }>;
+  /** Links in a page's own HTML (footer included). Without it, pageLinks fails like a page that cannot be downloaded. */
+  links?: Record<string, { label: string; url: string }[]>;
   company?: CompanyRef;
   filings?: FilingRef[];
   pressReleases?: Record<string, string[]>;
@@ -83,6 +85,14 @@ export class FakeSources implements Sources {
     const page = this.data.pages?.[url];
     if (!page) throw new Error(`Page not available: ${url}`);
     return fetched<PageContent>({ url, finalUrl: page.finalUrl ?? url, title: page.title, text: page.text, truncated: false });
+  }
+
+  async pageLinks(url: string) {
+    this.read.push(`links:${url}`);
+    await this.record("page_reading", "page_read", "plain_reader");
+    const links = this.data.links?.[url];
+    if (!links) throw new Error(`Links not available: ${url}`);
+    return fetched(links, "plain_reader");
   }
 
   async secCompany() {

@@ -39,6 +39,13 @@ describe("Evidence", () => {
     );
     const again = e.addSource({ url: "https://a.test/", title: "A", text: "More text." }, { type: "company_site", official: true });
     expect([s1, again]).toEqual(["S1", "S1"]);
+    // An Internet Archive copy links to the copy; its site stays the page's own.
+    const archive = new Evidence(emptyEvidence());
+    const copy = archive.addSource(
+      { url: "https://b.test/de", title: "B (Internet Archive copy from 2026-11-01)", text: "Beta.", archived: { url: "https://web.archive.org/web/20261101000000/https://b.test/de" } },
+      { type: "company_site", official: true },
+    );
+    expect(archive.source(copy)).toMatchObject({ url: "https://web.archive.org/web/20261101000000/https://b.test/de", site: "b.test" });
     expect(e.fact("Alpha sells an AI meeting assistant", s1, "sells an AI meeting assistant")?.id).toBe("F1");
     expect(e.fact("Alpha is cheap", s1, "the cheapest in town")).toBeNull();
     expect(e.fact("Unknown source", "S9", "x")).toBeNull();

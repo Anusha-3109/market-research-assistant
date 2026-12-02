@@ -8,6 +8,9 @@ import {
   type SearchResult,
 } from "@/lib/sources/types";
 
+/** A 404 page with less text than this is treated as "does not exist". */
+export const GONE_MAX_CHARS = 300;
+
 /**
  * Firecrawl's v2 API: web and news search, and page reading in a real
  * browser (so prices that load with JavaScript can be read).
@@ -109,7 +112,9 @@ export class FirecrawlClient {
     const metadata = data.metadata ?? {};
     const status = typeof metadata.statusCode === "number" ? metadata.statusCode : 200;
     if (status >= 400) {
-      throw new ProviderError("firecrawl", status === 404 ? "bad_response" : "unavailable", `the page answered HTTP ${status}`);
+      // Some single-page apps answer 404 but still show the page; only a 404 with (almost) no text means "does not exist".
+      const gone = (status === 404 || status === 410) && (data.markdown ?? "").trim().length < GONE_MAX_CHARS;
+      throw new ProviderError("firecrawl", gone ? "not_found" : "unavailable", `the page answered HTTP ${status}`);
     }
     const markdown = (data.markdown ?? "").trim();
     if (markdown === "") throw new ProviderError("firecrawl", "no_results", "the page had no readable text");

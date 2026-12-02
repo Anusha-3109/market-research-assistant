@@ -1,5 +1,4 @@
 import { Check, ChevronDown, X } from "lucide-react";
-import { isAgentModel } from "@/lib/agent/models";
 import type { CaseRun } from "@/lib/eval/run";
 import { compareModels, compareRounds, costRange, type ChangeRow, type EvaluationPage, type JudgeStat, type Round } from "@/lib/eval/results-page";
 import type { Language } from "@/lib/i18n/languages";
@@ -223,8 +222,8 @@ function JudgeComparison({ judges, tr }: { judges: JudgeStat[]; tr: Translate })
 }
 
 function ModelComparison({ models, tr }: { models: Round[]; tr: Translate }) {
-  // Models evaluated but not offered in the app are marked, so their numbers are not read as a recommendation.
-  const names = models.map((m) => `${short(m.model)}${isAgentModel(m.model) ? "" : ` ${tr("eval.notOffered")}`}`);
+  // Only models the app offers are here (loadEvaluationPage leaves the others out).
+  const names = models.map((m) => short(m.model));
   const rows = compareModels(models.map((m) => m.totals));
   const failed = models.filter((m) => m.totals.failedRuns > 0);
   return (

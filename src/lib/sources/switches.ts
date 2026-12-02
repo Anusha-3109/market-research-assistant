@@ -22,6 +22,7 @@ export function toolOf(provider: ProviderName): ToolName | null {
     case "google_news":
     case "duckduckgo":
     case "plain_reader":
+    case "wayback":
       return "free";
     case "sec_edgar":
       return "sec";

@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 import { XMLParser } from "fast-xml-parser";
-import { safeFetch, type FetchImpl, type SafeResponse } from "@/lib/net/safe-fetch";
+import { assertPublicUrl, safeFetch, type FetchImpl, type SafeResponse } from "@/lib/net/safe-fetch";
 import { htmlToText } from "@/lib/sources/html";
 import {
   capText,
@@ -23,7 +23,7 @@ async function get(
   provider: ProviderName,
   url: string,
   fetchImpl?: FetchImpl,
-  init: { method?: "GET" | "POST"; body?: string; headers?: Record<string, string> } = {},
+  init: { method?: "GET" | "POST"; body?: string; headers?: Record<string, string>; maxBytes?: number } = {},
 ): Promise<SafeResponse> {
   let response: SafeResponse;
   try {
@@ -37,7 +37,9 @@ async function get(
     throw new ProviderError(provider, blocked ? "blocked" : "unavailable", error instanceof Error ? error.message : "request failed");
   }
   if (response.status >= 400) {
-    throw new ProviderError(provider, failureFromStatus(response.status), `HTTP ${response.status}`);
+    // A page that answers 404 or 410 does not exist; for an API it would only be a bad request.
+    const gone = provider === "plain_reader" && (response.status === 404 || response.status === 410);
+    throw new ProviderError(provider, gone ? "not_found" : failureFromStatus(response.status), `HTTP ${response.status}`);
   }
   return response;
 }
@@ -133,6 +135,106 @@ export async function plainRead(url: string, fetchImpl?: FetchImpl): Promise<Pag
   if (text === "") throw new ProviderError("plain_reader", "no_results", "the page had no readable text (it may need JavaScript)");
   const capped = capText(text);
   return { url, finalUrl: response.finalUrl, title, ...capped };
+}
+
+const LINKS_MAX_BYTES = 5 * 1024 * 1024;
+
+export interface PageLink {
+  label: string;
+  url: string;
+}
+
+/**
+ * Every link in a page's own HTML, footer included (page reading keeps only the
+ * main content, so a legal-notice link in the footer is lost there). Free.
+ */
+export async function siteLinks(url: string, fetchImpl?: FetchImpl): Promise<PageLink[]> {
+  // Large home pages (Prime Video's is about 2 MB) are allowed here: only links are kept, no text.
+  const response = await get("plain_reader", url, fetchImpl, { headers: { Accept: "text/html,application/xhtml+xml" }, maxBytes: LINKS_MAX_BYTES });
+  const base = response.finalUrl || url;
+  const $ = cheerio.load(response.text);
+  const links: PageLink[] = [];
+  $("a[href]").each((_, el) => {
+    let address: URL;
+    try {
+      address = new URL($(el).attr("href") ?? "", base);
+    } catch {
+      return;
+    }
+    if (address.protocol !== "https:" && address.protocol !== "http:") return;
+    address.hash = "";
+    const label = [$(el).text(), $(el).attr("aria-label"), $(el).attr("title")].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    links.push({ label: label.slice(0, 120), url: address.toString() });
+  });
+  if (links.length === 0) throw new ProviderError("plain_reader", "no_results", "no links in the page's HTML (it may need JavaScript)");
+  return links.slice(0, 500);
+}
+
+/** An archived copy older than this is not used: prices and markets change. */
+export const ARCHIVE_MAX_AGE_DAYS = 365;
+
+/**
+ * The last free backup: the newest saved copy of the page in the Internet
+ * Archive (Wayback Machine), for pages that turn every tool away. The copy
+ * keeps the page's own address (so the same-site checks still hold), and its
+ * title says it is an archived copy and from which day.
+ */
+export async function waybackRead(url: string, fetchImpl?: FetchImpl, now: number = Date.now()): Promise<PageContent> {
+  // A private or reserved address is never sent to the archive, whatever order the tools run in.
+  let page: URL;
+  try {
+    page = assertPublicUrl(url);
+  } catch (error) {
+    throw new ProviderError("wayback", "blocked", error instanceof Error ? error.message : "address refused");
+  }
+  const lookup = await get("wayback", `https://archive.org/wayback/available?url=${encodeURIComponent(url)}`, fetchImpl);
+  let closest: { available?: unknown; status?: unknown; timestamp?: unknown } | undefined;
+  try {
+    closest = (JSON.parse(lookup.text) as { archived_snapshots?: { closest?: typeof closest } }).archived_snapshots?.closest;
+  } catch {
+    throw new ProviderError("wayback", "bad_response", "the archive's answer was not JSON");
+  }
+  const timestamp = typeof closest?.timestamp === "string" ? closest.timestamp : "";
+  if (!closest?.available || String(closest.status ?? "200") !== "200" || !/^\d{14}$/.test(timestamp)) {
+    throw new ProviderError("wayback", "no_results", "no saved copy of this page");
+  }
+  const dayOf = (ts: string) => `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}`;
+  const tooOld = (ts: string) => now - Date.parse(dayOf(ts)) > ARCHIVE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+  if (tooOld(timestamp)) {
+    throw new ProviderError("wayback", "no_results", `the newest saved copy is from ${dayOf(timestamp)}, more than a year old`);
+  }
+  // "id_" asks for the page as it was saved, without the archive's own toolbar.
+  const response = await get("wayback", `https://web.archive.org/web/${timestamp}id_/${url}`, fetchImpl, {
+    headers: { Accept: "text/html,application/xhtml+xml,text/plain;q=0.9" },
+  });
+  // The archive may redirect: to another day's copy, or to the copy of the site the page
+  // redirected to. Another site's copy is refused (it would pass as the company's own page),
+  // and another day's copy must also be less than a year old.
+  const landed = /^https:\/\/web\.archive\.org\/web\/(\d{14})id_\/(.+)$/.exec(response.finalUrl);
+  let landedHost = "";
+  try {
+    landedHost = landed ? new URL(landed[2]).hostname.replace(/^www\./, "") : "";
+  } catch {
+    landedHost = "";
+  }
+  if (!landed || landedHost !== page.hostname.replace(/^www\./, "")) {
+    throw new ProviderError("wayback", "no_results", "the saved copy is of another address");
+  }
+  const savedTs = landed[1];
+  if (tooOld(savedTs)) {
+    throw new ProviderError("wayback", "no_results", `the saved copy is from ${dayOf(savedTs)}, more than a year old`);
+  }
+  const savedAt = dayOf(savedTs);
+  const isHtml = response.contentType.includes("html") || /^\s*</.test(response.text);
+  const { title, text } = isHtml ? htmlToText(response.text) : { title: "", text: response.text.trim() };
+  if (text === "") throw new ProviderError("wayback", "no_results", "the saved copy had no readable text");
+  return {
+    url,
+    finalUrl: url,
+    title: `${title || new URL(url).hostname} (Internet Archive copy from ${savedAt})`,
+    ...capText(text),
+    archived: { url: `https://web.archive.org/web/${savedTs}/${url}`, savedAt },
+  };
 }
 
 // ---------------------------------------------------------- Wikipedia

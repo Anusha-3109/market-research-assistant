@@ -37,7 +37,26 @@ model. *Cost:* only US-listed companies; a company that files elsewhere has no d
 (`SourceTools`) tries the next provider when one fails or runs out of credit, caches
 results for 24 hours (SEC for 7 days) so nothing is paid for twice, and reads pages
 through a safe download layer that checks the address at connection time (no private
-networks), and limits size and type. *Cost:* three providers to keep working.
+networks), and limits size and type. Some failures are not worth passing on. A page that
+answers 404 or 410 (with almost no text, since some single-page apps answer 404 and still
+show the page) does not exist for any tool, so no other tool is asked and the address
+is remembered for a day; guessed legal-notice pages such as `/impressum` were most of the
+failed calls before. They are no longer guessed blindly: the legal-notice link is looked
+for in the main page's own HTML (its footer, which page reading leaves out), and the
+usual addresses are tried only when that HTML cannot be downloaded. The Usage tab shows a
+page that does not exist as "not found" in grey, apart from real failures. The free direct download's 404 counts only when the site's main page
+answers a plain download (one free request per site and run, recorded like every read); a site that turns automated
+visitors away gets Firecrawl and Tavily as before. A service out of credits is skipped for
+an hour, and Firecrawl or Tavily, when one says it had too many requests (Firecrawl's free plan
+allows a few page reads a minute), for a minute; SEC and Wikipedia have no backup, so
+they are asked again. When every tool fails on a page that exists (a site that
+turns all automated visitors away), the last free backup is the newest saved copy in the
+Internet Archive, used only when it is less than a year old and is a copy of the same site (the archive
+sometimes redirects to the copy of another address). Its title says it is an archive
+copy and from which day, and the report links to that copy, so the reader sees the text
+that was read.
+*Cost:* three providers to keep working, one extra free request per site after a 404, and
+an archived copy can be months old.
 
 **Learning from ratings with fixed tips, for Ask only.** A thumbs-down reason given twice
 in an account's last 10 answer ratings adds a fixed sentence to that account's Ask prompt,

@@ -107,7 +107,8 @@ export class TavilyClient {
     const result = ((json.results ?? []) as { url?: string; raw_content?: string }[])[0];
     if (!result?.raw_content?.trim()) {
       const failed = ((json.failed_results ?? []) as { error?: string }[])[0];
-      throw new ProviderError("tavily", "no_results", failed?.error ?? "the page had no readable text");
+      const message = failed?.error ?? "the page had no readable text";
+      throw new ProviderError("tavily", /\b(404|410)\b|page not found/i.test(message) ? "not_found" : "no_results", message);
     }
     const { text, truncated } = capText(result.raw_content.trim());
     const heading = text.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? "";

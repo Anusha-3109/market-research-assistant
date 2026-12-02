@@ -12,11 +12,14 @@ import type { ReportStore } from "@/lib/report/store";
 import type { Fetched } from "@/lib/sources/tools";
 import type { CompanyRef, FilingRef, ReportedFigure } from "@/lib/sources/sec";
 import type { PageContent, SearchResult } from "@/lib/sources/types";
+import type { PageLink } from "@/lib/sources/free";
 
 /** What the workflows need from the source layer (SourceTools provides it). */
 export interface Sources {
   search(query: string, opts: { kind: "web" | "news"; limit?: number; country?: string }): Promise<Fetched<SearchResult[]>>;
   readPage(url: string, opts?: { preferDirect?: boolean }): Promise<Fetched<PageContent>>;
+  /** The links in a page's own HTML, footer included. Optional: without it, legal-notice addresses are guessed. */
+  pageLinks?(url: string): Promise<Fetched<PageLink[]>>;
   secCompany(ticker: string): Promise<Fetched<CompanyRef>>;
   secFilings(cik: string, forms?: string[], limit?: number): Promise<Fetched<FilingRef[]>>;
   secPressReleases(filing: FilingRef): Promise<Fetched<string[]>>;
@@ -49,6 +52,11 @@ export class BudgetedSources implements Sources {
   readPage = asTool("read_page", async (url: string, opts?: { preferDirect?: boolean }) => {
     await this.budget.check("page_read");
     return this.inner.readPage(url, opts);
+  });
+  pageLinks = asTool("page_links", async (url: string) => {
+    if (!this.inner.pageLinks) throw new Error("page links are not available");
+    await this.budget.check("page_read");
+    return this.inner.pageLinks(url);
   });
   secCompany = asTool("sec_company", (ticker: string) => this.inner.secCompany(ticker));
   secFilings = asTool("sec_filings", (cik: string, forms?: string[], limit?: number) => this.inner.secFilings(cik, forms, limit));

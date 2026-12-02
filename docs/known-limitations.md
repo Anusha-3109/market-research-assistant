@@ -40,6 +40,10 @@ the evaluation ([eval/results/](../eval/results)) and the live deployment.
   starts it again. Accounts and saved reports are in the database and are not affected.
 - **One copy at a time.** The runs in progress live in one server process, so the app
   does not scale out; fine for a few users, not for many at once.
+- **An archived copy can be out of date.** When no tool can read a page, the app may use
+  the Internet Archive's newest copy (up to a year old). The source says so and gives its
+  date, but a price on it may have changed since. Many sub-pages, such as a country page
+  of a large site, were never saved, so this backup often has nothing.
 - **Cached pages are not cleaned up.** Fetched pages and searches stop being used after
   24 hours (SEC after 7 days), but expired entries stay in the database.
 - **Every run costs money.** A market run with price checks costs about $0.06–0.08
