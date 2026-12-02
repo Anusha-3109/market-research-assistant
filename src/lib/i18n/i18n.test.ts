@@ -17,6 +17,14 @@ describe("the word lists", () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
   });
 
+  it("say one research run, Ask answer and account in the singular, in both languages", () => {
+    expect(translate("en", "admin.runsOne", { n: 1 })).toBe("1 research run");
+    expect(translate("en", "admin.runsMany", { n: 2 })).toBe("2 research runs");
+    expect(translate("en", "admin.activeNoteOne", { n: 1 })).toBe("last 7 days, of 1 account");
+    expect(translate("de", "admin.questionsOne", { n: 1 })).toBe("1 Antwort auf Fragen");
+    expect(translate("de", "admin.activeNoteOne", { n: 1 })).toBe("letzte 7 Tage, von 1 Konto");
+  });
+
   it("fill in placeholders, and leave an unknown one visible", () => {
     expect(translate("de", "account.of", { n: 50 })).toBe("von 50");
     expect(translate("en", "review.continueMany", { n: 3 })).toBe("Continue with 3 companies");

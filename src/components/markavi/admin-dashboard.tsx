@@ -28,10 +28,13 @@ export function AdminDashboard({ stats }: { stats: AdminStats }) {
         <Tile
           label={t("admin.answersToday")}
           value={String(stats.runsToday + stats.questionsToday)}
-          note={t("admin.answersNote", { runs: stats.runsToday, questions: stats.questionsToday })}
+          note={t("admin.answersNote", {
+            runs: t(stats.runsToday === 1 ? "admin.runsOne" : "admin.runsMany", { n: stats.runsToday }),
+            questions: t(stats.questionsToday === 1 ? "admin.questionsOne" : "admin.questionsMany", { n: stats.questionsToday }),
+          })}
         />
         <Tile label={t("admin.saved")} value={t("admin.ofN", { a: stats.savedReports7Days, b: stats.finishedRuns7Days })} note={t("admin.savedNote")} />
-        <Tile label={t("admin.active")} value={String(stats.activeAccounts7Days)} note={t("admin.activeNote", { n: stats.accounts })} />
+        <Tile label={t("admin.active")} value={String(stats.activeAccounts7Days)} note={t(stats.accounts === 1 ? "admin.activeNoteOne" : "admin.activeNote", { n: stats.accounts })} />
       </div>
       <figure className="mt-5 rounded-lg border p-4">
         <figcaption className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
