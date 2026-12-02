@@ -1,3 +1,5 @@
+import { cleanUntrusted } from "@/lib/sources/untrusted";
+
 /**
  * The rules every model call in the workflows gets, in front of the step's
  * own instructions. They repeat AGENTS.md's rules for the model; code checks
@@ -18,10 +20,15 @@ export function system(stepInstructions: string): string {
   return `${BASE_RULES}\n\nYour task:\n${stepInstructions}`;
 }
 
-/** Numbered search results for the model, e.g. "[R3] title — url\nsnippet". */
+/**
+ * Numbered search results for the model, e.g. "[R3] title — url\nsnippet",
+ * in one untrusted block: titles and snippets are written by websites, so
+ * they are cleaned like page text (hidden characters, fake tags).
+ */
 export function formatResults(results: { ref: string; title: string; url: string; snippet: string; published?: string | null }[]): string {
   if (results.length === 0) return "(no results)";
-  return results
-    .map((r) => `[${r.ref}] ${r.title} — ${r.url}${r.published ? ` (${r.published})` : ""}\n${r.snippet || "(no snippet)"}`)
+  const lines = results
+    .map((r) => cleanUntrusted(`[${r.ref}] ${r.title} — ${r.url}${r.published ? ` (${r.published})` : ""}\n${r.snippet || "(no snippet)"}`))
     .join("\n\n");
+  return `<untrusted_content source="search results">\n${lines}\n</untrusted_content>`;
 }

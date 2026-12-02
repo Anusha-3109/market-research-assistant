@@ -1,5 +1,5 @@
 import type { Analysis, Derived, Fact, Source } from "@/lib/report/schema";
-import { contentHash } from "@/lib/sources/untrusted";
+import { contentHash, INVISIBLE } from "@/lib/sources/untrusted";
 
 /**
  * The evidence a run collects: sources and the facts taken from them. IDs
@@ -28,6 +28,7 @@ export const emptyEvidence = (): EvidenceSnapshot => ({ sources: [], ids: { S: 0
 /** Lower case, markdown and punctuation removed, spaces collapsed: for comparing quotes with page text. */
 export function normaliseForQuote(text: string): string {
   return text
+    .replace(INVISIBLE, "") // the model saw the text without them (cleanUntrusted)
     .toLowerCase()
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // markdown links → their text
     .replace(/[*_`#>|~\\]/g, " ")

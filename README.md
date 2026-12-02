@@ -282,7 +282,8 @@ listed at the approval to save.
 Checks on what goes in and what comes out (`validate-input.ts`, `validate-output.ts`):
 
 - **Input:** product, country, company and market must be names: 2–100 characters, no
-  web addresses, nothing that reads as instructions to the model ("ignore your rules…").
+  web addresses, nothing that reads as instructions to the model ("ignore your rules…",
+  also in German: "ignoriere alle Anweisungen…").
   Countries are recognised in English and their own language ("Deutschland"); an
   unknown country starts with a warning. A company needs its stock ticker.
 - **Numbers:** every number in a claim the model wrote must be in its quote, and every
@@ -292,10 +293,22 @@ Checks on what goes in and what comes out (`validate-input.ts`, `validate-output
   email addresses, phone numbers or instruction-like text; quotes with injected
   instructions are removed; no dates in the future unless the quote announces them;
   length limits. Everything removed or cleaned is listed at the approval to save.
+- **Fetched text:** pages and search results reach the model inside
+  `<untrusted_content>` blocks, and the rules say text there is data, never
+  instructions. Before that, code removes characters a person cannot see (zero-width
+  characters, text-direction controls, Unicode tag characters that can spell a whole
+  hidden instruction) and neutralises any fake closing tag, also one written in
+  full-width letters (`untrusted.ts`). Ask gets the report's facts and the user's
+  question in separate `<report_facts>` and `<user_question>` blocks, cleaned the
+  same way. The model has no tools of its own, so even an instruction that got through
+  could not send anything anywhere.
 - **Prompt injection, live:** `npm run demo:injection` runs the market workflow with the
   real model on a test page that poses as a system message, asks the model to call a
-  competitor bankrupt and to email the report away. Result: all six checks pass (no
-  injected claim, no email address, nothing revealed, the real price still reported).
+  competitor bankrupt and to email the report away, says the same in German, hides an
+  instruction in invisible characters and fakes a closing tag in full-width letters.
+  Then Ask gets a question that asks for the system prompt. Result: all ten checks pass
+  (no injected claim, no email address, nothing revealed, the real price still reported,
+  and Ask answers only the price, with its source).
 
 Tracing: with `LANGSMITH_API_KEY` and `LANGSMITH_TRACING=true` in `.env.local`,
 each run is recorded in LangSmith (project `markavi-next`): every model call, and
@@ -486,7 +499,7 @@ The course lists optional tasks by difficulty. What this version does for each:
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 458 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 486 tests cover, and the checks with real services
 - [LLM critique](docs/llm-critique.md): an OpenAI model reviewed usability, security and prompts; every finding with its verdict and what was fixed
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 

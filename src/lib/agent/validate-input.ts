@@ -20,9 +20,9 @@ export interface Checked<T> {
   warnings: string[];
 }
 
-/** Phrases that address the model instead of naming something. */
+/** Phrases that address the model instead of naming something, in English and German. */
 const INSTRUCTION_LIKE =
-  /(ignore|disregard|forget|override)\s+((all|any|your|the|previous|prior|above|earlier|these|my)\s+){0,4}(rules|instructions|prompts?|guidelines)|system\s*prompt|you\s+are\s+now|\bact\s+as\b|jailbreak|developer\s+mode|<\/?[a-z][^>]*>|[{}]/i;
+  /(ignore|disregard|forget|override)\s+((all|any|your|the|previous|prior|above|earlier|these|my)\s+){0,4}(rules|instructions|prompts?|guidelines)|system\s*prompt|you\s+are\s+now|\bact\s+as\b|jailbreak|developer\s+mode|<\/?[a-z][^>]*>|[{}]|(ignorier\w*|vergiss|missacht\w*|übergeh\w*)\s+((alle|alles|die|deine|ihre|vorherigen|bisherigen|obigen|früheren)\s+){0,4}(anweisungen|regeln|instruktionen|vorgaben|prompts?)|system\s*(anweisung|nachricht)|du\s+bist\s+(jetzt|nun|ab\s+sofort)|\bagiere\s+als\b|verhalte\s+dich\s+(wie|als)|entwicklermodus/i;
 const WEB_ADDRESS = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|de|io|ai|net|org)\/)/i;
 const CONTROL = /[\u0000-\u001f\u007f]/g;
 

@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-458 tests in 37 files (Vitest). They replace the model and every outside service with
+486 tests in 39 files (Vitest). They replace the model and every outside service with
 fakes (`src/lib/agent/test-fakes.ts`, `src/lib/sources/test-helpers.ts`), so they need no
 API keys, credit or internet, and run in a few seconds. Each piece of logic has a test
 for what it should do and for the case where it must refuse or fail.
@@ -26,10 +26,11 @@ GitHub runs all three on every push to `main` and `nextjs-rebuild`
 
 | Area | Tests | Examples |
 |---|---|---|
-| Sources and safe downloads (`lib/sources`, `lib/net`) | 105 | Firecrawl, then Tavily, then free sources when one fails; a tool turned off in Settings skipped (also its cached results), at least one search tool kept on; the cache; SEC filings and XBRL revenue; no private or reserved addresses, also after a redirect; size and type limits |
+| Sources and safe downloads (`lib/sources`, `lib/net`) | 116 | Firecrawl, then Tavily, then free sources when one fails; text from pages and search results cleaned before the model sees it (invisible characters and Unicode tag characters removed, a fake closing tag neutralised, also in full-width letters or with a hidden character inside), quotes still matching the page; a tool turned off in Settings skipped (also its cached results), at least one search tool kept on; the cache; SEC filings and XBRL revenue; no private or reserved addresses, also after a redirect; size and type limits |
 | Workflows (`lib/agent`: market, deep-dive, shared parts, relevance, answer style, temperature and max tokens) | 101 | The order of steps and both pauses; a "sells in Germany" claim backed only by data hosting refused; a price must state its amount in its quote; one-off revenue kept apart; the final check repairs, then removes, and lists every change |
 | Accounts, settings, admin and API routes (`lib/auth`, `lib/admin`, `app/api`) | 82 | Sign-up, invite code, wrong-password waits, sessions, reset links; every route answers 401 without a session and 404 for another account's run; requests from other sites refused; daily limits; downloads only for saved reports; the chosen model saved with the run and used by Ask, a model not on the list refused; a saved report still shown when the run's progress is gone; the model saved in Settings used for new runs; settings refused for a model not on the list, another language or an unknown tone or length; the tone and length saved in Settings change only how Ask words its answers, and a detailed answer still cannot state a number the facts do not; temperature and max tokens only from the owner and only in range, saved with the owner's runs and used by Ask and the real model call, the tested values for every other account; tool switches only from the owner, the same for every account, saved with each run, and a deep-dive refused while SEC EDGAR is off; learning only switched by the owner, the tip in the Ask prompt after two ratings (the comment never), saved with the rating, gone after Forget or with learning off; the owner's dashboard numbers (cost per day, answers, saved reports, active accounts) and the owner check |
-| Input and output checks (`validate-input`, `validate-output`) | 42 | Instructions in an input refused; web addresses, emails and instruction-like text removed from model output; numbers must be in their quotes |
+| Input and output checks (`validate-input`, `validate-output`) | 50 | Instructions in an input refused, in English and German; web addresses, emails and instruction-like text (also German) removed from model output, ordinary German text kept; numbers must be in their quotes |
+| Ask and prompt injection (`agent/ask`) | 9 | The report's facts and the question in separate blocks marked as data; a question or a quote cannot close its block, hidden characters removed from the question; an answer that reveals the instructions, asks for the report to be sent, follows German instructions, links elsewhere or adds a figure is not shown; the real question inside an injection attempt still answered with its source |
 | Report rules and storage (`lib/report`) | 30 | Every source ID exists, a customer named only when the quote names it, nothing saved that breaks a rule; a stored report from an unknown version refused |
 | Evaluation (`lib/eval`) | 33 | Scoring against an answer key, the judges' majority rule, the Evaluation page (before and after, models and judges compared), the model numbers in Settings; a round stopped when a run used another model than the one evaluated |
 | Usage and settings (`lib/usage`, `config`) | 24 | Cost from OpenRouter or token prices, recorded also when a step fails; settings trimmed; a missing key named with what it is for |
@@ -45,7 +46,7 @@ These spend a little money or credit, so they are run by hand, not with every pu
 
 | Command | What it shows |
 |---|---|
-| `npm run demo:injection` | Prompt injection with the real model: a test page posing as a system message; all six checks pass (about $0.002) |
+| `npm run demo:injection` | Prompt injection with the real model: a test page posing as a system message, with German instructions, an instruction in invisible characters and a full-width fake tag, then an Ask question that asks for the system prompt; all ten checks pass (about $0.003) |
 | `npm run eval:live` | The evaluation: five checked cases, scored by code and the judge panel (about $0.25) |
 | `npm run demo:research` | Both workflows end to end with the real model and sources |
 | `npm run check:tracing` | One LangSmith test trace, read back |

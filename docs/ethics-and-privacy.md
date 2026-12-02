@@ -57,11 +57,17 @@ automaker" stays unnamed, in the report and in every download. The evaluation co
 guessed names; there were none in any round.
 
 **Instructions hidden in web pages (prompt injection).** Text from web pages, filings and
-search results is treated as data, never as instructions. Model-written text may not
-contain web addresses that are not sources, email addresses, phone numbers or text that
-reads as instructions; quotes with injected instructions are removed. `npm run
-demo:injection` runs the real model on a test page that poses as a system message and
-asks it to call a competitor bankrupt and email the report away: all six checks pass.
+search results is treated as data, never as instructions. Code removes characters a
+person cannot see but a model reads (invisible Unicode, which can spell out a hidden
+instruction) and stops a page from faking the end of its data block. In Ask, the report's
+facts and the user's question are marked as data in the same way. The model has no tools
+of its own: it cannot send an email or open a page, whatever a page tells it. Model-written
+text may not contain web addresses that are not sources, email addresses, phone numbers or
+text that reads as instructions, in English or German; quotes with injected instructions
+are removed, and an Ask answer that fails these checks is not shown. `npm run
+demo:injection` runs the real model on a test page that poses as a system message, asks
+it to call a competitor bankrupt and email the report away, repeats this in German and in
+invisible characters, and then asks Ask for its instructions: all ten checks pass.
 
 **Bias in what is found.** Markavi finds companies through web search, so it favours
 companies that are visible online and say in which country they sell. A company with an
