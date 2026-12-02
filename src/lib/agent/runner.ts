@@ -10,6 +10,7 @@ import { buildDeepDiveGraph, type DeepDiveReviewDecision, type DeepDiveReviewReq
 import { buildMarketGraph, type MarketReviewDecision, type MarketReviewRequest } from "@/lib/agent/market";
 import { OpenRouterCaller, type ModelCaller } from "@/lib/agent/model";
 import { DEFAULT_AGENT_MODEL, modelOfRun, type AgentModelId } from "@/lib/agent/models";
+import { TESTED_GENERATION, type Generation } from "@/lib/agent/generation";
 import { checkDeepDiveInput, checkMarketInput } from "@/lib/agent/validate-input";
 import { getConfig, prepareTracing } from "@/lib/config";
 import { getDatabase } from "@/lib/db";
@@ -35,6 +36,8 @@ export interface RunView {
   status: RunStatus;
   /** The language model the run uses (the default for runs made before the choice existed). */
   model: string;
+  /** Temperature and token limit the run uses. */
+  generation: Generation;
   /** What the run is waiting for, when status is "waiting_review". */
   pending: PendingRequest | null;
   report: Report | null;
@@ -118,13 +121,14 @@ export class ResearchRunner {
     const recorder = new UsageRecorder(db);
     const budget = new RunBudget(db, runId, this.options.limits ?? DEFAULT_LIMITS);
     const custom = (await this.options.makeDeps?.(runId, { store, recorder, budget })) ?? {};
-    // Every step of a run uses the model saved with it.
-    const model = modelOfRun((await store.getRun(runId))?.model);
+    // Every step of a run uses the model, temperature and token limit saved with it.
+    const run = await store.getRun(runId);
+    const model = modelOfRun(run?.model);
     const deps: AgentDeps = {
       runId,
       store,
       sources: custom.sources ?? new BudgetedSources(await createSourceTools(runId), budget),
-      model: custom.model ?? (new OpenRouterCaller(runId, recorder, budget, { ...getConfig(), OPENROUTER_MODEL: model }) as ModelCaller),
+      model: custom.model ?? (new OpenRouterCaller(runId, recorder, budget, { ...getConfig(), OPENROUTER_MODEL: model }, run?.generation) as ModelCaller),
       now: custom.now,
     };
     return { store, recorder, deps };
@@ -169,11 +173,12 @@ export class ResearchRunner {
     input: MarketInput | DeepDiveInput,
     userId: string | null = null,
     model: AgentModelId = DEFAULT_AGENT_MODEL,
+    generation: Generation = TESTED_GENERATION,
   ): Promise<{ runId: string; warnings: string[] }> {
     const checked = mode === "market" ? checkMarketInput(input as MarketInput) : checkDeepDiveInput(input as DeepDiveInput);
     const runId = `run-${randomUUID()}`;
     const { store } = await this.parts(runId);
-    await store.createRun(runId, mode, checked.value as Record<string, string>, userId, model);
+    await store.createRun(runId, mode, checked.value as Record<string, string>, userId, model, generation);
     this.inBackground(runId, () => this.advance(runId, mode, { runId, input: checked.value }));
     return { runId, warnings: checked.warnings };
   }
@@ -280,6 +285,7 @@ export class ResearchRunner {
       mode: run.mode,
       status: run.status,
       model: modelOfRun(run.model),
+      generation: run.generation,
       pending,
       report: stored ?? values.draft ?? null,
       saved: (values.saved ?? false) || stored !== null,

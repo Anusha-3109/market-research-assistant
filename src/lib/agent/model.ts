@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { getConfig, type AppConfig } from "@/lib/config";
 import { createChatModel } from "@/lib/llm";
+import { TESTED_GENERATION, type Generation } from "@/lib/agent/generation";
 import type { RunBudget } from "@/lib/agent/budget";
 import { getModelPrice, usageFromMessage } from "@/lib/usage/cost";
 import type { UsageRecorder } from "@/lib/usage/recorder";
@@ -20,11 +21,12 @@ export class OpenRouterCaller implements ModelCaller {
     private readonly recorder: UsageRecorder,
     private readonly budget: RunBudget,
     private readonly config: AppConfig = getConfig(),
+    private readonly generation: Generation = TESTED_GENERATION,
   ) {}
 
   async structured<S extends z.ZodType>(step: string, schema: S, system: string, user: string): Promise<z.infer<S>> {
     await this.budget.check("model");
-    const model = createChatModel({ temperature: 0 }, this.config).withStructuredOutput(schema as never, {
+    const model = createChatModel({ temperature: this.generation.temperature, maxTokens: this.generation.maxTokens ?? undefined }, this.config).withStructuredOutput(schema as never, {
       name: step.replace(/[^a-zA-Z0-9_]/g, "_"),
       includeRaw: true,
     });

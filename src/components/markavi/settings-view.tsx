@@ -4,16 +4,18 @@ import { useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { AdminDashboard } from "@/components/markavi/admin-dashboard";
 import { AnswerStyleChoice } from "@/components/markavi/answer-style-choice";
+import { GenerationSettings } from "@/components/markavi/generation-settings";
 import { HowItWorks, type HowItWorksFacts } from "@/components/markavi/how-it-works";
 import { ModelChoice } from "@/components/markavi/model-choice";
 import type { AdminStats } from "@/lib/admin/stats";
 import type { AnswerStyle } from "@/lib/agent/answer-style";
+import type { Generation } from "@/lib/agent/generation";
 import type { ModelStat } from "@/lib/eval/results-page";
 
 type Tab = "general" | "how" | "admin";
 
 /** The Settings page: General (the research model), How it works, and Admin for the owner only. */
-export function SettingsView({ model, style, stats, facts, admin }: { model: string; style: AnswerStyle; stats: Record<string, ModelStat>; facts: HowItWorksFacts; admin: AdminStats | null }) {
+export function SettingsView({ model, style, stats, facts, admin, generation }: { model: string; style: AnswerStyle; stats: Record<string, ModelStat>; facts: HowItWorksFacts; admin: AdminStats | null; generation: Generation | null }) {
   const t = useT();
   const [tab, setTab] = useState<Tab>("general");
   const tabs: [Tab, string][] = [
@@ -52,7 +54,12 @@ export function SettingsView({ model, style, stats, facts, admin }: { model: str
           </div>
         )}
         {tab === "how" && <HowItWorks facts={facts} />}
-        {tab === "admin" && admin && <AdminDashboard stats={admin} />}
+        {tab === "admin" && admin && (
+          <div className="space-y-4">
+            <AdminDashboard stats={admin} />
+            {generation && <GenerationSettings initial={generation} model={model} />}
+          </div>
+        )}
       </div>
     </div>
   );

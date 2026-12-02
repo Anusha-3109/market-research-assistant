@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { AGENT_MODELS, isAgentModel } from "@/lib/agent/models";
 import { LENGTHS, TONES } from "@/lib/agent/answer-style";
+import { isMaxTokens, isTemperature, MAX_TOKEN_CHOICES } from "@/lib/agent/generation";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { QuestionError } from "@/lib/agent/ask";
 import { AuthError } from "@/lib/auth/accounts";
@@ -78,6 +79,9 @@ export const settingsSchema = z
     language: z.enum(LANGUAGES).optional(),
     tone: z.enum(TONES).optional(),
     length: z.enum(LENGTHS).optional(),
+    // The owner only (checked in the route): temperature 0 to 1 in steps of 0.1, and a token limit on the list or none.
+    temperature: z.number().refine(isTemperature, { message: "Temperature must be between 0 and 1, in steps of 0.1." }).optional(),
+    maxTokens: z.union([z.null(), z.number()]).refine(isMaxTokens, { message: `Max tokens must be one of ${MAX_TOKEN_CHOICES.join(", ")}, or no limit.` }).optional(),
   })
   .strict();
 export const forgotPasswordSchema = z.object({ email: field }).strict();

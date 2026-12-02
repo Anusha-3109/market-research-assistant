@@ -12,7 +12,7 @@ import { openDatabase } from "@/lib/db";
 import type { MarketReport } from "@/lib/report/schema";
 import { cerenceDeepDive } from "@/lib/report/fixtures";
 import { ReportStore } from "@/lib/report/store";
-import { askModelId, setAppForTests, type AppSettings } from "@/lib/server/app";
+import { askGeneration, askModelId, setAppForTests, type AppSettings } from "@/lib/server/app";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
 import { GET as exportReport } from "./[id]/export/route";
 import { POST as resume } from "./[id]/resume/route";
@@ -273,6 +273,26 @@ describe("Ask about this report", () => {
     const report = (await runState(id)).report!;
     const sneaky = new ScriptedModel({ ask_report: () => ({ answer: "See https://evil.test/offer [F3].", factIds: ["F3"], notInReport: false }) });
     expect((await askReport(report, "Prices?", sneaky)).answer).toMatch(/could not answer that reliably/);
+  });
+});
+
+describe("temperature and max tokens", () => {
+  it("are saved with the owner's runs and used by Ask; other accounts always get the tested values", async () => {
+    const owner = (await accounts.userForSession(token))!;
+    await accounts.updateSettings(owner.id, { temperature: 0.3, maxTokens: 4000 });
+    const started = await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }));
+    const id = ((await started.json()) as { runId: string }).runId;
+    const view = (await until(id, (s) => s.status === "waiting_review")) as unknown as { generation: unknown };
+    expect(view.generation).toEqual({ temperature: 0.3, maxTokens: 4000 });
+    expect(await askGeneration(db, id)).toEqual({ temperature: 0.3, maxTokens: 4000 });
+
+    // Another account with values written straight into the database still runs with the tested ones.
+    const tester = await new Accounts(db, { inviteCode: "join" }).signUp("tester@example.com", "another long passphrase", "join");
+    await accounts.updateSettings(tester.id, { temperature: 1, maxTokens: 2000 });
+    const testerToken = (await accounts.createSession(tester.id)).token;
+    const theirs = await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }, testerToken));
+    const theirId = ((await theirs.json()) as { runId: string }).runId;
+    expect(await askGeneration(db, theirId)).toEqual({ temperature: 0, maxTokens: null });
   });
 });
 

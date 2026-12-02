@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/markavi/status-badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { SaveRequest } from "@/lib/agent/common";
+import { isTested, supportsTemperature } from "@/lib/agent/generation";
 import { modelLabel } from "@/lib/agent/models";
 import type { MessageKey } from "@/lib/i18n/translate";
 import { en } from "@/lib/i18n/en";
@@ -100,6 +101,14 @@ export function RunView({ runId }: { runId: string }) {
                 model: modelLabel(state.model),
               })}
             </span>
+            {state.generation && !isTested(state.generation) && (
+              <span>
+                {t("run.generation", {
+                  temperature: supportsTemperature(state.model) ? state.generation.temperature.toFixed(1) : t("gen.notUsed"),
+                  max: state.generation.maxTokens === null ? t("gen.noLimit") : state.generation.maxTokens.toLocaleString("en-US"),
+                })}
+              </span>
+            )}
           </p>
         </div>
         {working && (

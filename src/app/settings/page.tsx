@@ -7,6 +7,7 @@ import { SettingsView } from "@/components/markavi/settings-view";
 import { adminStats } from "@/lib/admin/stats";
 import { answerStyle } from "@/lib/agent/answer-style";
 import { DEFAULT_LIMITS } from "@/lib/agent/budget";
+import { generationOf } from "@/lib/agent/generation";
 import { chosenModel } from "@/lib/agent/models";
 import { getConfig } from "@/lib/config";
 import { getDatabase } from "@/lib/db";
@@ -16,7 +17,7 @@ import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
 
 export const metadata = { title: "Settings · Markavi" };
 
-/** Read on the server: the account's model, the evaluation numbers, and the admin numbers only for the owner. */
+/** Read on the server: the account's settings, the evaluation numbers, and for the owner only the admin numbers, temperature and token limit. */
 async function Settings() {
   await connection(); // checked at request time: the session check reads the clock
   const token = (await cookies()).get(SESSION_COOKIE)?.value ?? null;
@@ -34,6 +35,7 @@ async function Settings() {
       stats={modelStats(page)}
       facts={howItWorksFacts(page, DEFAULT_LIMITS, { runs: config.DAILY_RUN_LIMIT, costUsd: config.DAILY_COST_LIMIT_USD })}
       admin={owner ? await adminStats(await getDatabase()) : null}
+      generation={owner ? generationOf(saved) : null}
     />
   );
 }

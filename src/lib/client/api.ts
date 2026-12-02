@@ -39,12 +39,14 @@ async function call<T>(url: string, init?: { method?: string; body?: unknown }):
   return data as T;
 }
 
-/** The account's settings (Settings page): the model for new runs, the language, and whether it is the owner. */
+/** The account's settings (Settings page): the model for new runs, the language, how Ask answers, temperature and token limit, and whether it is the owner. */
 export interface AccountSettings {
   model: string;
   language: string;
   tone: string;
   length: string;
+  temperature: number;
+  maxTokens: number | null;
   owner?: boolean;
 }
 
@@ -77,7 +79,7 @@ export const api = {
   resetPassword: (token: string, password: string) => call<{ user: AccountInfo["user"] }>("/api/auth/reset-password", { method: "POST", body: { token, password } }),
   account: () => call<AccountInfo>("/api/account"),
   settings: () => call<AccountSettings>("/api/account/settings"),
-  saveSettings: (changes: { model?: string; language?: string; tone?: string; length?: string }) => call<AccountSettings>("/api/account/settings", { method: "PATCH", body: changes }),
+  saveSettings: (changes: { model?: string; language?: string; tone?: string; length?: string; temperature?: number; maxTokens?: number | null }) => call<AccountSettings>("/api/account/settings", { method: "PATCH", body: changes }),
   changePassword: (currentPassword: string, newPassword: string) => call<{ ok: true }>("/api/account", { method: "PATCH", body: { currentPassword, newPassword } }),
   deleteAccount: (password: string, confirm: string) => call<{ ok: true }>("/api/account", { method: "DELETE", body: { password, confirm } }),
   ask: (id: string, question: string) => call<AskAnswer>(`/api/runs/${encodeURIComponent(id)}/ask`, { method: "POST", body: { question } }),

@@ -61,9 +61,9 @@ describe("the owner's dashboard", () => {
 
   it("keeps each account's model, language and answer style", async () => {
     const { accounts, owner, other } = await setup();
-    expect(await accounts.settings(owner.id)).toEqual({ model: null, language: null, tone: null, length: null });
+    expect(await accounts.settings(owner.id)).toEqual({ model: null, language: null, tone: null, length: null, temperature: null, maxTokens: null });
     await accounts.updateSettings(owner.id, { model: "openai/gpt-4o-mini", language: "de", tone: "formal" });
-    expect(await accounts.settings(owner.id)).toEqual({ model: "openai/gpt-4o-mini", language: "de", tone: "formal", length: null });
-    expect(await accounts.settings(other.id)).toEqual({ model: null, language: null, tone: null, length: null });
+    expect(await accounts.settings(owner.id)).toEqual({ model: "openai/gpt-4o-mini", language: "de", tone: "formal", length: null, temperature: null, maxTokens: null });
+    expect(await accounts.settings(other.id)).toEqual({ model: null, language: null, tone: null, length: null, temperature: null, maxTokens: null });
   });
 });

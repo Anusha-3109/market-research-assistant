@@ -176,19 +176,22 @@ export class Accounts {
   }
 
   /** The account's settings: the model for new runs, the language, and how Ask answers (null: not chosen yet). */
-  async settings(userId: string): Promise<{ model: string | null; language: string | null; tone: string | null; length: string | null }> {
-    const { rows } = await this.db.execute({ sql: `SELECT model, language, answer_tone, answer_length FROM users WHERE id = ?`, args: [userId] });
+  async settings(userId: string): Promise<{ model: string | null; language: string | null; tone: string | null; length: string | null; temperature: number | null; maxTokens: number | null }> {
+    const { rows } = await this.db.execute({ sql: `SELECT model, language, answer_tone, answer_length, temperature, max_tokens FROM users WHERE id = ?`, args: [userId] });
     const row = rows[0];
     const text = (v: unknown) => (v == null ? null : String(v));
-    return { model: text(row?.model), language: text(row?.language), tone: text(row?.answer_tone), length: text(row?.answer_length) };
+    const num = (v: unknown) => (v == null ? null : Number(v));
+    return { model: text(row?.model), language: text(row?.language), tone: text(row?.answer_tone), length: text(row?.answer_length), temperature: num(row?.temperature), maxTokens: num(row?.max_tokens) };
   }
 
   /** Saves settings; values are checked by the caller (the API route) against what is offered. */
-  async updateSettings(userId: string, changes: { model?: string; language?: string; tone?: string; length?: string }): Promise<void> {
+  async updateSettings(userId: string, changes: { model?: string; language?: string; tone?: string; length?: string; temperature?: number; maxTokens?: number | null }): Promise<void> {
     if (changes.model !== undefined) await this.db.execute({ sql: `UPDATE users SET model = ? WHERE id = ?`, args: [changes.model, userId] });
     if (changes.language !== undefined) await this.db.execute({ sql: `UPDATE users SET language = ? WHERE id = ?`, args: [changes.language, userId] });
     if (changes.tone !== undefined) await this.db.execute({ sql: `UPDATE users SET answer_tone = ? WHERE id = ?`, args: [changes.tone, userId] });
     if (changes.length !== undefined) await this.db.execute({ sql: `UPDATE users SET answer_length = ? WHERE id = ?`, args: [changes.length, userId] });
+    if (changes.temperature !== undefined) await this.db.execute({ sql: `UPDATE users SET temperature = ? WHERE id = ?`, args: [changes.temperature, userId] });
+    if (changes.maxTokens !== undefined) await this.db.execute({ sql: `UPDATE users SET max_tokens = ? WHERE id = ?`, args: [changes.maxTokens, userId] });
   }
 
   /** The owner is the first account (created without an invite code); only the owner sees the admin numbers. */

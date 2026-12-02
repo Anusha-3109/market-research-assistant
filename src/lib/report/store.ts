@@ -1,6 +1,7 @@
 import type { Client } from "@libsql/client";
 import { checkReport, formatIssues, type Issue } from "@/lib/report/check";
 import { SCHEMA_VERSION, sourceSchema, type Report, type ReportMode } from "@/lib/report/schema";
+import { generationOf, TESTED_GENERATION, type Generation } from "@/lib/agent/generation";
 
 export type RunStatus = "running" | "waiting_review" | "stopped" | "done" | "failed";
 
@@ -13,6 +14,8 @@ export interface Run {
   updatedAt: string;
   /** The model chosen for the run; null for runs made before the choice existed. */
   model: string | null;
+  /** Temperature and token limit the run uses (the tested values for older runs). */
+  generation: Generation;
 }
 
 /** Thrown when a report breaks a rule; nothing is saved. */
@@ -43,14 +46,22 @@ export class ReportStore {
   /**
    * userId: the account the run belongs to (none for runs made by scripts and tests).
    * model: the language model chosen for the run (none means the default).
+   * generation: temperature and token limit (the tested values unless the owner changed them).
    */
-  async createRun(id: string, mode: ReportMode, input: Record<string, string>, userId: string | null = null, model: string | null = null): Promise<Run> {
+  async createRun(
+    id: string,
+    mode: ReportMode,
+    input: Record<string, string>,
+    userId: string | null = null,
+    model: string | null = null,
+    generation: Generation = TESTED_GENERATION,
+  ): Promise<Run> {
     const at = this.now().toISOString();
     await this.db.execute({
-      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id, model) VALUES (?, ?, ?, 'running', ?, ?, ?, ?)`,
-      args: [id, mode, JSON.stringify(input), at, at, userId, model],
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id, model, temperature, max_tokens) VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?, ?)`,
+      args: [id, mode, JSON.stringify(input), at, at, userId, model, generation.temperature, generation.maxTokens],
     });
-    return { id, mode, input, status: "running", createdAt: at, updatedAt: at, model };
+    return { id, mode, input, status: "running", createdAt: at, updatedAt: at, model, generation };
   }
 
   async setRunStatus(id: string, status: RunStatus): Promise<void> {
@@ -73,6 +84,7 @@ export class ReportStore {
       createdAt: String(row.created_at),
       updatedAt: String(row.updated_at),
       model: row.model == null ? null : String(row.model),
+      generation: generationOf({ temperature: row.temperature, maxTokens: row.max_tokens }),
     };
   }
 

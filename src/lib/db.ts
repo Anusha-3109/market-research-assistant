@@ -120,6 +120,12 @@ const MIGRATIONS: { table: string; column: string; sql: string }[] = [
   // How Ask words its answers (Settings): tone and length.
   { table: "users", column: "answer_tone", sql: `ALTER TABLE users ADD COLUMN answer_tone TEXT` },
   { table: "users", column: "answer_length", sql: `ALTER TABLE users ADD COLUMN answer_length TEXT` },
+  // Temperature and token limit (Settings, Admin; the owner only), for the account and saved with each run.
+  // Empty means the tested values (temperature 0, no limit).
+  { table: "users", column: "temperature", sql: `ALTER TABLE users ADD COLUMN temperature REAL` },
+  { table: "users", column: "max_tokens", sql: `ALTER TABLE users ADD COLUMN max_tokens INTEGER` },
+  { table: "runs", column: "temperature", sql: `ALTER TABLE runs ADD COLUMN temperature REAL` },
+  { table: "runs", column: "max_tokens", sql: `ALTER TABLE runs ADD COLUMN max_tokens INTEGER` },
 ];
 
 export async function openDatabase(url: string, authToken?: string): Promise<Client> {

@@ -194,11 +194,11 @@ describe("account settings", () => {
   it("starts with the recommended model and English, saves a listed model and a language, and keeps the language in a cookie", async () => {
     const cookie = await signedUp();
     const first = await (await getSettings(request("GET", undefined, cookie))).json();
-    expect(first).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "neutral", length: "balanced", owner: true });
+    expect(first).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null, owner: true });
 
     const saved = await saveSettings(request("PATCH", { model: "openai/gpt-4o-mini", language: "de" }, cookie));
     expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({ model: "openai/gpt-4o-mini", language: "de", tone: "neutral", length: "balanced" });
+    expect(await saved.json()).toEqual({ model: "openai/gpt-4o-mini", language: "de", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null });
     expect(saved.headers.get("set-cookie")).toMatch(/^markavi_lang=de;/);
     expect((await (await getSettings(request("GET", undefined, cookie))).json()).model).toBe("openai/gpt-4o-mini");
   });
@@ -207,10 +207,30 @@ describe("account settings", () => {
     const cookie = await signedUp();
     const saved = await saveSettings(request("PATCH", { tone: "friendly", length: "detailed" }, cookie));
     expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "friendly", length: "detailed" });
+    expect(await saved.json()).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "friendly", length: "detailed", temperature: 0, maxTokens: null });
     expect(saved.headers.get("set-cookie")).toBeNull();
     await saveSettings(request("PATCH", { length: "short" }, cookie));
     expect(await (await getSettings(request("GET", undefined, cookie))).json()).toMatchObject({ tone: "friendly", length: "short" });
+  });
+
+  it("lets the owner save temperature and max tokens, and back to the tested values", async () => {
+    const cookie = await signedUp();
+    const saved = await saveSettings(request("PATCH", { temperature: 0.3, maxTokens: 4000 }, cookie));
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({ temperature: 0.3, maxTokens: 4000 });
+    await saveSettings(request("PATCH", { temperature: 0, maxTokens: null }, cookie));
+    expect(await (await getSettings(request("GET", undefined, cookie))).json()).toMatchObject({ temperature: 0, maxTokens: null });
+  });
+
+  it("refuses temperature or max tokens out of range, and from an account that is not the owner", async () => {
+    const cookie = await signedUp();
+    for (const body of [{ temperature: 1.5 }, { temperature: -0.1 }, { temperature: 0.15 }, { temperature: "0.3" }, { maxTokens: 3000 }, { maxTokens: "4000" }, { maxTokens: 100000 }]) {
+      expect((await saveSettings(request("PATCH", body, cookie))).status).toBe(400);
+    }
+    const other = cookieFrom(await signUp(request("POST", { email: "tester@example.com", password: PASSWORD, inviteCode: "join-markavi-2026" })));
+    expect((await saveSettings(request("PATCH", { temperature: 0.5 }, other))).status).toBe(403);
+    expect((await saveSettings(request("PATCH", { maxTokens: 2000 }, other))).status).toBe(403);
+    expect((await saveSettings(request("PATCH", { tone: "formal" }, other))).status).toBe(200); // other settings still work
   });
 
   it("refuses a model not on the list, another language, unknown fields, and requests without a session", async () => {
