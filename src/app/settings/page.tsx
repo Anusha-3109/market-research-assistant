@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/markavi/app-shell";
 import { SettingsView } from "@/components/markavi/settings-view";
 import { adminStats } from "@/lib/admin/stats";
+import { answerStyle } from "@/lib/agent/answer-style";
 import { DEFAULT_LIMITS } from "@/lib/agent/budget";
 import { chosenModel } from "@/lib/agent/models";
 import { getConfig } from "@/lib/config";
@@ -25,9 +26,11 @@ async function Settings() {
   const page = loadEvaluationPage();
   const config = getConfig();
   const owner = await store.isOwner(user.id);
+  const saved = await store.settings(user.id);
   return (
     <SettingsView
-      model={chosenModel((await store.settings(user.id)).model)}
+      model={chosenModel(saved.model)}
+      style={answerStyle(saved)}
       stats={modelStats(page)}
       facts={howItWorksFacts(page, DEFAULT_LIMITS, { runs: config.DAILY_RUN_LIMIT, costUsd: config.DAILY_COST_LIMIT_USD })}
       admin={owner ? await adminStats(await getDatabase()) : null}

@@ -194,18 +194,28 @@ describe("account settings", () => {
   it("starts with the recommended model and English, saves a listed model and a language, and keeps the language in a cookie", async () => {
     const cookie = await signedUp();
     const first = await (await getSettings(request("GET", undefined, cookie))).json();
-    expect(first).toEqual({ model: "openai/gpt-4.1-mini", language: "en", owner: true });
+    expect(first).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "neutral", length: "balanced", owner: true });
 
     const saved = await saveSettings(request("PATCH", { model: "openai/gpt-4o-mini", language: "de" }, cookie));
     expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({ model: "openai/gpt-4o-mini", language: "de" });
+    expect(await saved.json()).toEqual({ model: "openai/gpt-4o-mini", language: "de", tone: "neutral", length: "balanced" });
     expect(saved.headers.get("set-cookie")).toMatch(/^markavi_lang=de;/);
     expect((await (await getSettings(request("GET", undefined, cookie))).json()).model).toBe("openai/gpt-4o-mini");
   });
 
+  it("saves how Ask answers without touching the model, the language or the cookie", async () => {
+    const cookie = await signedUp();
+    const saved = await saveSettings(request("PATCH", { tone: "friendly", length: "detailed" }, cookie));
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "friendly", length: "detailed" });
+    expect(saved.headers.get("set-cookie")).toBeNull();
+    await saveSettings(request("PATCH", { length: "short" }, cookie));
+    expect(await (await getSettings(request("GET", undefined, cookie))).json()).toMatchObject({ tone: "friendly", length: "short" });
+  });
+
   it("refuses a model not on the list, another language, unknown fields, and requests without a session", async () => {
     const cookie = await signedUp();
-    for (const body of [{ model: "mistralai/mistral-large-4-0" }, { language: "fr" }, { theme: "dark" }]) {
+    for (const body of [{ model: "mistralai/mistral-large-4-0" }, { language: "fr" }, { theme: "dark" }, { tone: "sarcastic" }, { length: "essay" }, { tone: "" }]) {
       expect((await saveSettings(request("PATCH", body, cookie))).status).toBe(400);
     }
     expect((await getSettings(request("GET", undefined))).status).toBe(401);

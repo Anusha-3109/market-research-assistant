@@ -175,17 +175,20 @@ export class Accounts {
     return Number(rows[0]?.n ?? 0);
   }
 
-  /** The account's settings: the model for new research runs and the language (null: not chosen yet). */
-  async settings(userId: string): Promise<{ model: string | null; language: string | null }> {
-    const { rows } = await this.db.execute({ sql: `SELECT model, language FROM users WHERE id = ?`, args: [userId] });
+  /** The account's settings: the model for new runs, the language, and how Ask answers (null: not chosen yet). */
+  async settings(userId: string): Promise<{ model: string | null; language: string | null; tone: string | null; length: string | null }> {
+    const { rows } = await this.db.execute({ sql: `SELECT model, language, answer_tone, answer_length FROM users WHERE id = ?`, args: [userId] });
     const row = rows[0];
-    return { model: row?.model == null ? null : String(row.model), language: row?.language == null ? null : String(row.language) };
+    const text = (v: unknown) => (v == null ? null : String(v));
+    return { model: text(row?.model), language: text(row?.language), tone: text(row?.answer_tone), length: text(row?.answer_length) };
   }
 
   /** Saves settings; values are checked by the caller (the API route) against what is offered. */
-  async updateSettings(userId: string, changes: { model?: string; language?: string }): Promise<void> {
+  async updateSettings(userId: string, changes: { model?: string; language?: string; tone?: string; length?: string }): Promise<void> {
     if (changes.model !== undefined) await this.db.execute({ sql: `UPDATE users SET model = ? WHERE id = ?`, args: [changes.model, userId] });
     if (changes.language !== undefined) await this.db.execute({ sql: `UPDATE users SET language = ? WHERE id = ?`, args: [changes.language, userId] });
+    if (changes.tone !== undefined) await this.db.execute({ sql: `UPDATE users SET answer_tone = ? WHERE id = ?`, args: [changes.tone, userId] });
+    if (changes.length !== undefined) await this.db.execute({ sql: `UPDATE users SET answer_length = ? WHERE id = ?`, args: [changes.length, userId] });
   }
 
   /** The owner is the first account (created without an invite code); only the owner sees the admin numbers. */

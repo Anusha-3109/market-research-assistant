@@ -117,6 +117,9 @@ const MIGRATIONS: { table: string; column: string; sql: string }[] = [
   // Account settings: the model for new research runs, and the language of the app.
   { table: "users", column: "model", sql: `ALTER TABLE users ADD COLUMN model TEXT` },
   { table: "users", column: "language", sql: `ALTER TABLE users ADD COLUMN language TEXT` },
+  // How Ask words its answers (Settings): tone and length.
+  { table: "users", column: "answer_tone", sql: `ALTER TABLE users ADD COLUMN answer_tone TEXT` },
+  { table: "users", column: "answer_length", sql: `ALTER TABLE users ADD COLUMN answer_length TEXT` },
 ];
 
 export async function openDatabase(url: string, authToken?: string): Promise<Client> {

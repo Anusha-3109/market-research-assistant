@@ -139,7 +139,8 @@ minimum.
    website" or "official filing" badge; analysis and estimates are labelled.
 6. **Ask:** follow-up questions answered only from the report's facts, with numbered
    sources; a question the report cannot answer gets "not covered". Nothing new is
-   searched. Questions are kept with the report.
+   searched. Questions are kept with the report. The tone (neutral, friendly, formal)
+   and length (short, balanced, detailed) of the answers are set in Settings.
 7. **Evaluation** (top bar): how well Markavi does its job, from the saved evaluation
    rounds: the headline, each case, the judges next to a person's ratings, the three
    agent models and the three judges compared, and before and after. Read-only: it
@@ -155,7 +156,10 @@ minimum.
    recommended; GPT-4o mini, GPT-5.4 mini and Gemini 3.8 Flash, each shown with its
    evaluation results and cost per run), saved with your account. Only models on the
    list in code are accepted; the run page shows which model wrote the report, and Ask
-   uses the same model. **How it works** explains a run with two Mermaid diagrams (market
+   uses the same model. **How Ask answers** sets the tone (neutral, friendly, formal)
+   and length (short, balanced, detailed) of Ask's answers; only the wording changes, the
+   answers still use only the report's facts with source numbers and the same checks.
+   **How it works** explains a run with two Mermaid diagrams (market
    and deep-dive), the tools and their backups, where the data comes from, the checks and
    the limits, with numbers read from the app's settings and the saved evaluation.
    **Admin** (the owner, i.e. the first account, only): today's cost and answers, the
@@ -422,7 +426,7 @@ following [eval/user-test.md](eval/user-test.md); each session's notes go in
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 413 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 418 tests cover, and the checks with real services
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 
 ## Build plan

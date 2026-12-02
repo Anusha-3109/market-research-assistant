@@ -1,6 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { AGENT_MODELS, isAgentModel } from "@/lib/agent/models";
+import { LENGTHS, TONES } from "@/lib/agent/answer-style";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { QuestionError } from "@/lib/agent/ask";
 import { AuthError } from "@/lib/auth/accounts";
@@ -75,6 +76,8 @@ export const settingsSchema = z
   .object({
     model: z.string().refine(isAgentModel, { message: `Choose one of the offered models: ${AGENT_MODELS.map((m) => m.label).join(", ")}.` }).optional(),
     language: z.enum(LANGUAGES).optional(),
+    tone: z.enum(TONES).optional(),
+    length: z.enum(LENGTHS).optional(),
   })
   .strict();
 export const forgotPasswordSchema = z.object({ email: field }).strict();

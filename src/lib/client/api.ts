@@ -43,6 +43,8 @@ async function call<T>(url: string, init?: { method?: string; body?: unknown }):
 export interface AccountSettings {
   model: string;
   language: string;
+  tone: string;
+  length: string;
   owner?: boolean;
 }
 
@@ -75,7 +77,7 @@ export const api = {
   resetPassword: (token: string, password: string) => call<{ user: AccountInfo["user"] }>("/api/auth/reset-password", { method: "POST", body: { token, password } }),
   account: () => call<AccountInfo>("/api/account"),
   settings: () => call<AccountSettings>("/api/account/settings"),
-  saveSettings: (changes: { model?: string; language?: string }) => call<AccountSettings>("/api/account/settings", { method: "PATCH", body: changes }),
+  saveSettings: (changes: { model?: string; language?: string; tone?: string; length?: string }) => call<AccountSettings>("/api/account/settings", { method: "PATCH", body: changes }),
   changePassword: (currentPassword: string, newPassword: string) => call<{ ok: true }>("/api/account", { method: "PATCH", body: { currentPassword, newPassword } }),
   deleteAccount: (password: string, confirm: string) => call<{ ok: true }>("/api/account", { method: "DELETE", body: { password, confirm } }),
   ask: (id: string, question: string) => call<AskAnswer>(`/api/runs/${encodeURIComponent(id)}/ask`, { method: "POST", body: { question } }),

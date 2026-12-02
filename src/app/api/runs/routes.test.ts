@@ -61,12 +61,15 @@ let db: Client;
 let token: string;
 let settings: AppSettings;
 let gate: { wait: Promise<void>; open: () => void } | null = null;
+let askModels: ScriptedModel[] = [];
+let accounts: Accounts;
 
 beforeEach(async () => {
   db = await openDatabase(":memory:");
   gate = null;
+  askModels = [];
   settings = { dailyRuns: 10, dailyCostUsd: 1, appUrl: "http://localhost:3000" };
-  const accounts = new Accounts(db);
+  accounts = new Accounts(db);
   const owner = await accounts.signUp("owner@example.com", "correct horse battery", undefined);
   token = (await accounts.createSession(owner.id)).token;
   const models = new Map<string, ScriptedModel>();
@@ -85,7 +88,11 @@ beforeEach(async () => {
       },
     }),
     db: async () => db,
-    askModel: async () => new ScriptedModel(script),
+    askModel: async () => {
+      const model = new ScriptedModel(script);
+      askModels.push(model);
+      return model;
+    },
     settings: () => settings,
     mailer: () => new LogMailer(() => undefined),
   });
@@ -242,6 +249,23 @@ describe("Ask about this report", () => {
     const fresh = await startMarket();
     await until(fresh, (s) => s.status === "waiting_review");
     expect((await ask(post({ question: "Anything?" }), ctx(fresh))).status).toBe(400);
+  });
+
+  it("words answers in the tone and length saved with the account; the checks stay the same", async () => {
+    const id = await readyRun();
+    await ask(post({ question: "What is the cheapest plan?" }), ctx(id));
+    expect(askModels.at(-1)!.calls[0].system).toContain("Write plainly and neutrally. Answer in a few sentences.");
+
+    const user = await accounts.userForSession(token);
+    await accounts.updateSettings(user!.id, { tone: "formal", length: "short" });
+    const answer = (await (await ask(post({ question: "What is the cheapest plan?" }), ctx(id))).json()) as { answer: string };
+    expect(askModels.at(-1)!.calls[0].system).toContain("Write in a formal, precise business style. Answer in one or two sentences.");
+    expect(answer.answer).toContain("49.99");
+    // A detailed, friendly answer still may not state a number the facts do not.
+    await accounts.updateSettings(user!.id, { tone: "friendly", length: "detailed" });
+    const users = (await (await ask(post({ question: "How many users?" }), ctx(id))).json()) as { answer: string };
+    expect(askModels.at(-1)!.calls[0].system).toContain("without adding figures or calculations the facts do not state");
+    expect(users.answer).toMatch(/could not answer that reliably/);
   });
 
   it("refuses an answer that contains an address not among the sources", async () => {

@@ -3,15 +3,17 @@
 import { useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { AdminDashboard } from "@/components/markavi/admin-dashboard";
+import { AnswerStyleChoice } from "@/components/markavi/answer-style-choice";
 import { HowItWorks, type HowItWorksFacts } from "@/components/markavi/how-it-works";
 import { ModelChoice } from "@/components/markavi/model-choice";
 import type { AdminStats } from "@/lib/admin/stats";
+import type { AnswerStyle } from "@/lib/agent/answer-style";
 import type { ModelStat } from "@/lib/eval/results-page";
 
 type Tab = "general" | "how" | "admin";
 
 /** The Settings page: General (the research model), How it works, and Admin for the owner only. */
-export function SettingsView({ model, stats, facts, admin }: { model: string; stats: Record<string, ModelStat>; facts: HowItWorksFacts; admin: AdminStats | null }) {
+export function SettingsView({ model, style, stats, facts, admin }: { model: string; style: AnswerStyle; stats: Record<string, ModelStat>; facts: HowItWorksFacts; admin: AdminStats | null }) {
   const t = useT();
   const [tab, setTab] = useState<Tab>("general");
   const tabs: [Tab, string][] = [
@@ -43,7 +45,12 @@ export function SettingsView({ model, stats, facts, admin }: { model: string; st
         ))}
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === "general" && <ModelChoice initial={model} stats={stats} />}
+        {tab === "general" && (
+          <div className="space-y-4">
+            <ModelChoice initial={model} stats={stats} />
+            <AnswerStyleChoice initial={style} />
+          </div>
+        )}
         {tab === "how" && <HowItWorks facts={facts} />}
         {tab === "admin" && admin && <AdminDashboard stats={admin} />}
       </div>
