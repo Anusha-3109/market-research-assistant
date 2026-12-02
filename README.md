@@ -4,8 +4,8 @@
 
 **Live:** <https://markavi-next-1037824678664.europe-west1.run.app> (sign-in; new accounts need an invite code).
 
-> Status: rebuild in progress (Next.js). Steps 1–11 of the build plan are done, plus an **Evaluation page** in the app.
-> Documentation: [ethics and privacy](docs/ethics-and-privacy.md), [technical decisions](docs/technical-decisions.md), [use cases](docs/example-use-cases.md), [known limitations](docs/known-limitations.md), [tests](docs/tests.md), [deployment](docs/deployment.md).
+> Status: rebuild in progress (Next.js). Steps 1–11 of the build plan are done, plus an **Evaluation page** in the app and most of the course's optional tasks (see [Optional tasks](#optional-tasks)).
+> Documentation: [ethics and privacy](docs/ethics-and-privacy.md), [technical decisions](docs/technical-decisions.md), [use cases](docs/example-use-cases.md), [known limitations](docs/known-limitations.md), [tests](docs/tests.md), [LLM critique](docs/llm-critique.md), [deployment](docs/deployment.md).
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -226,7 +226,11 @@ Works in light and dark mode and at phone width.
   when a limit is reached; the Account page shows today's use. These come on top of
   each run's own limits.
 - **Delete account:** with your password and the word DELETE; your runs, reports,
-  sources, questions and sessions are deleted.
+  sources, questions, ratings and sessions are deleted.
+- **Owner-only settings:** the Admin tab and its settings (temperature and max tokens,
+  tool switches, learning from ratings) are shown only to the owner, and the server
+  refuses them from any other account (403), so people using the app never meet the
+  developer settings.
 - **Forgotten password:** *Forgot password?* on the sign-in page emails a link (through
   Brevo) that works once, for 30 minutes; only a hash of its token is stored. The answer
   is the same whether or not the account exists, and the email is sent after
@@ -450,6 +454,31 @@ and the text read stay in `data/eval/` (not committed); scores go to
 *Not done yet.* 3–5 sessions on the live app with people who fit the target user,
 following [eval/user-test.md](eval/user-test.md); each session's notes go in
 [eval/user-tests/](eval/user-tests), and the averages and main findings here.
+
+## Optional tasks
+
+The course lists optional tasks by difficulty. What this version does for each:
+
+| Task | Status | Where |
+|---|---|---|
+| **Easy 1.** LLM critique (usability, security, prompts) | Done | `npm run critique`: GPT-5.4 mini reviewed the code from three sides; [docs/llm-critique.md](docs/llm-critique.md) lists all 14 findings with a verdict each (6 fixed, 8 already handled or misread) |
+| **Easy 2.** A personality: formal, friendly or concise | Done | Settings, General, *How Ask answers*: tone (neutral, friendly, formal) and length (short, balanced, detailed); only the wording changes, the checks stay the same |
+| **Easy 3.** Choose from a list of LLMs | Done | Settings, General: GPT-4.1 mini, GPT-4o mini, GPT-5.4 mini, Gemini 3.8 Flash, each with its evaluation results and cost per run; saved with each run |
+| **Easy 4.** Temperature and max tokens | Done | Settings, Admin (owner only): a temperature slider and a token limit; the defaults are the tested values, and each run keeps its values |
+| **Easy 5.** Interactive help | Done | The Help page (top bar, and "New here?"): how a run works, which mode to pick, the limits, and *Try* buttons that fill the start form with an example |
+| **Medium 1.** Token usage and costs | Done | Every model call, search and page read is recorded per step; the run page shows the cost so far, the Account page today's use, and the Admin tab cost per day |
+| **Medium 2.** Memory | Done | LangGraph checkpoints keep the run's state across pauses (SQLite, saved after every step, so a run continues after your review), and saved reports keep their Ask history (the app's database: Turso when deployed) |
+| **Medium 3.** One more tool with an external API | Done | SEC EDGAR (filings and XBRL revenue), Tavily, Google News and DuckDuckGo, besides Firecrawl |
+| **Medium 4.** Authentication and personalisation | Done | Accounts with sessions, sign-in limits, password reset by email, daily limits, delete account; per account: model, language, tone and length |
+| **Medium 5.** Rate responses and use the feedback | Done | Thumbs up or down with reasons under each Ask answer and each saved report; a Length hint; the owner's Feedback numbers |
+| **Medium 6.** Turn tools on and off | Done (switches, no plugin system) | Settings, Admin: Firecrawl, Tavily, the free backups and SEC EDGAR on or off for every account; a tool that is off is skipped and the next backup is used |
+| **Medium 7.** Multi-model support | Done for OpenAI and Google | All through OpenRouter; the account's guardrail allows only these providers ([known limitations](docs/known-limitations.md)) |
+| **Medium 8.** A security guard, and developer settings kept apart | Done | Input checks against instructions, fetched pages handled as data, code checks on every fact, daily and per-run limits; model choice and developer settings in Settings, the developer ones in the owner-only Admin tab |
+| **Hard 1.** Agentic RAG | Not done | Ask answers only from the saved report's facts, which is grounded retrieval from one report, but there is no search index |
+| **Hard 2.** LLM observability | Done | LangSmith tracing of every run (`npm run check:tracing`), see [How a run works](#how-a-run-works) |
+| **Hard 3.** Evaluation with Ragas or DeepEval | Partly | An own evaluation instead: five checked cases scored in code and by a three-judge panel checked against a person (see [Evaluation](#evaluation)); DeepEval is not used yet |
+| **Hard 4.** An agent that learns from feedback | Done | A thumbs-down reason given twice in your last 10 answer ratings adds a fixed tip to your Ask instructions, shown with *Forget*; the owner can turn it off and compare helpful shares with and without lessons |
+| **Hard 5.** External data sources | Done | Live web and news search, the companies' own websites, SEC filings and XBRL data, earnings releases |
 
 ## Documentation
 
