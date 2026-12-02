@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUp, MessageCircleQuestion } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent } from "@/components/ai-elements/message";
@@ -8,7 +9,8 @@ import { useT } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AskAnswer } from "@/lib/agent/ask";
-import { api, ApiError } from "@/lib/client/api";
+import { RatingControl } from "@/components/markavi/rating";
+import { api, ApiError, type RatingsReply } from "@/lib/client/api";
 
 /** Plain text with [n] citations turned into links to the cited source. */
 function AnswerText({ answer }: { answer: AskAnswer }) {
@@ -37,9 +39,11 @@ export function AskPanel({ runId }: { runId: string }) {
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ratings, setRatings] = useState<RatingsReply | null>(null);
 
   useEffect(() => {
     api.answers(runId).then(setAnswers).catch(() => setAnswers([]));
+    api.ratings(runId).then(setRatings).catch(() => setRatings(null));
   }, [runId]);
 
   async function send(event: React.FormEvent) {
@@ -82,6 +86,9 @@ export function AskPanel({ runId }: { runId: string }) {
                     {a.notInReport && <p className="text-xs text-muted-foreground">{t("ask.notCovered")}</p>}
                   </MessageContent>
                 </Message>
+                {ratings && (
+                  <RatingControl runId={runId} target={a.id} initial={ratings.ratings.find((r) => r.target === a.id)} onSaved={setRatings} question="rating.helpful" />
+                )}
               </div>
             ))
           )}
@@ -100,6 +107,14 @@ export function AskPanel({ runId }: { runId: string }) {
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
+      {ratings?.hint && (
+        <p role="status" className="border-t bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+          {t(ratings.hint === "short" ? "rating.hintShort" : "rating.hintDetailed")}{" "}
+          <Link href="/settings" className="text-foreground underline underline-offset-4">
+            {t("rating.hintLink")}
+          </Link>
+        </p>
+      )}
       <form onSubmit={send} className="flex gap-2 border-t p-3">
         <Input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t("ask.placeholder")} maxLength={500} aria-label={t("ask.yourQuestion")} />
         <Button type="submit" size="icon" disabled={!question.trim() || Boolean(pending)} aria-label={t("ask.send")}>

@@ -64,6 +64,24 @@ const SCHEMA = [
     created_at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS questions_run ON questions (run_id, created_at)`,
+  // Thumbs up (1) or down (0) on a saved report (target 'report') or an Ask answer (its ID), with what it was written with.
+  `CREATE TABLE IF NOT EXISTS ratings (
+    user_id TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    target TEXT NOT NULL,
+    rating INTEGER NOT NULL,
+    reasons_json TEXT NOT NULL DEFAULT '[]',
+    comment TEXT,
+    model TEXT,
+    tone TEXT,
+    answer_length TEXT,
+    temperature REAL,
+    max_tokens INTEGER,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, run_id, target)
+  )`,
+  `CREATE INDEX IF NOT EXISTS ratings_updated ON ratings (updated_at)`,
   `CREATE TABLE IF NOT EXISTS reports (
     run_id TEXT PRIMARY KEY REFERENCES runs (id),
     schema_version INTEGER NOT NULL,

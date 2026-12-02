@@ -141,6 +141,11 @@ minimum.
    sources; a question the report cannot answer gets "not covered". Nothing new is
    searched. Questions are kept with the report. The tone (neutral, friendly, formal)
    and length (short, balanced, detailed) of the answers are set in Settings.
+   **Rating:** thumbs up or down under each answer, and "Was this report useful?" at the
+   end of a saved report; a thumbs down asks what could be better (reasons and an
+   optional comment). Clicking the same thumb again takes the rating back. The ratings
+   never change a prompt: when your last 10 answer ratings say "too long" (or "too
+   short") at least twice, the Ask panel suggests the Length setting that fits.
 7. **Evaluation** (top bar): how well Markavi does its job, from the saved evaluation
    rounds: the headline, each case, the judges next to a person's ratings, the three
    agent models and the three judges compared, and before and after. Read-only: it
@@ -163,7 +168,9 @@ minimum.
    and deep-dive), the tools and their backups, where the data comes from, the checks and
    the limits, with numbers read from the app's settings and the saved evaluation.
    **Admin** (the owner, i.e. the first account, only): today's cost and answers, the
-   week's saved reports and active accounts, and cost per day; and **temperature and max
+   week's saved reports and active accounts, and cost per day; **Feedback**: the share of
+   ratings that were helpful, what was rated, the top reason and the newest comments, each
+   with the model, tone and length it was written with (last 7 days); and **temperature and max
    tokens** for the owner's own runs and their Ask answers (0 to 1, and no limit, 8,000,
    4,000 or 2,000 tokens per model call). The defaults are the tested values (0, no limit);
    other accounts always use them. Each run keeps its values, and the run page shows them
@@ -436,7 +443,7 @@ following [eval/user-test.md](eval/user-test.md); each session's notes go in
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 428 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 438 tests cover, and the checks with real services
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 
 ## Build plan

@@ -5,6 +5,7 @@ import { LENGTHS, TONES } from "@/lib/agent/answer-style";
 import { isMaxTokens, isTemperature, MAX_TOKEN_CHOICES } from "@/lib/agent/generation";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { QuestionError } from "@/lib/agent/ask";
+import { ALL_REASONS, COMMENT_LIMIT, RatingError } from "@/lib/feedback";
 import { AuthError } from "@/lib/auth/accounts";
 import { LimitReachedError } from "@/lib/agent/budget";
 import { RunNotFoundError, RunStateError } from "@/lib/agent/runner";
@@ -18,6 +19,7 @@ export function errorResponse(error: unknown): Response {
   if (error instanceof AuthError) return Response.json({ error: error.message, ...(error.problems.length ? { problems: error.problems } : {}) }, { status: error.status });
   if (error instanceof InputError) return Response.json({ error: "Please check your input.", problems: error.problems }, { status: 400 });
   if (error instanceof QuestionError) return Response.json({ error: error.message }, { status: 400 });
+  if (error instanceof RatingError) return Response.json({ error: error.message }, { status: 400 });
   if (error instanceof z.ZodError) return Response.json({ error: "The request was not understood.", problems: error.issues.map((i) => i.message) }, { status: 400 });
   if (error instanceof RunNotFoundError) return Response.json({ error: "This run does not exist." }, { status: 404 });
   if (error instanceof RunStateError) return Response.json({ error: error.message }, { status: 409 });
@@ -67,6 +69,16 @@ export const decisionSchema = z.union([
 ]);
 
 export const askSchema = z.object({ question: z.string() });
+
+/** A rating: the saved report ("report") or an Ask answer's ID; reasons from the lists in feedback.ts; a short comment. */
+export const ratingSchema = z
+  .object({
+    target: z.string().min(1).max(100),
+    rating: z.enum(["up", "down"]).nullable(),
+    reasons: z.array(z.enum(ALL_REASONS)).max(ALL_REASONS.length).optional(),
+    comment: z.string().max(COMMENT_LIMIT).nullable().optional(),
+  })
+  .strict();
 
 const field = z.string().max(300);
 export const signUpSchema = z.object({ email: field, password: field, inviteCode: field.optional() }).strict();

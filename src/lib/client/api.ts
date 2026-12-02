@@ -1,4 +1,5 @@
 import type { AskAnswer } from "@/lib/agent/ask";
+import type { Rating } from "@/lib/feedback";
 import type { Progress } from "@/lib/agent/progress";
 import type { RunSummary, RunView } from "@/lib/agent/runner";
 import { browserLanguage, translateServerMessage } from "@/lib/i18n/server-messages";
@@ -50,6 +51,12 @@ export interface AccountSettings {
   owner?: boolean;
 }
 
+/** Your ratings for a run, and the Length setting your recent ratings suggest. */
+export interface RatingsReply {
+  ratings: Rating[];
+  hint: "short" | "detailed" | null;
+}
+
 export interface AccountInfo {
   user: { id: string; email: string; createdAt: string };
   sessions: number;
@@ -82,5 +89,8 @@ export const api = {
   saveSettings: (changes: { model?: string; language?: string; tone?: string; length?: string; temperature?: number; maxTokens?: number | null }) => call<AccountSettings>("/api/account/settings", { method: "PATCH", body: changes }),
   changePassword: (currentPassword: string, newPassword: string) => call<{ ok: true }>("/api/account", { method: "PATCH", body: { currentPassword, newPassword } }),
   deleteAccount: (password: string, confirm: string) => call<{ ok: true }>("/api/account", { method: "DELETE", body: { password, confirm } }),
+  ratings: (id: string) => call<RatingsReply>(`/api/runs/${encodeURIComponent(id)}/rating`),
+  rate: (id: string, body: { target: string; rating: "up" | "down" | null; reasons?: string[]; comment?: string | null }) =>
+    call<RatingsReply>(`/api/runs/${encodeURIComponent(id)}/rating`, { method: "PUT", body }),
   ask: (id: string, question: string) => call<AskAnswer>(`/api/runs/${encodeURIComponent(id)}/ask`, { method: "POST", body: { question } }),
 };

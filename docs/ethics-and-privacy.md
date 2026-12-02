@@ -17,7 +17,7 @@ the main risks.
 | SEC EDGAR | The company ticker, and a contact email in the request header, which SEC asks every automated client to send | Filings for the deep-dive |
 | LangSmith (tracing, optional) | Every model call and tool step of a run, including your questions and the text of the pages read | Finding and fixing errors. Off unless `LANGSMITH_TRACING` and a key are set |
 | Brevo | Your email address, when you ask for a password reset | Sending the reset link |
-| Turso (Frankfurt) | Accounts, runs, reports, sources, questions and usage | The app's database |
+| Turso (Frankfurt) | Accounts, runs, reports, sources, questions, ratings and usage | The app's database |
 | Google Cloud Run (Belgium, `europe-west1`) | Every request, with its IP address, in the request log | Hosting the app |
 
 No data is sold or shared for any other purpose, and nothing is used to train a model by Markavi.
@@ -28,9 +28,12 @@ No data is sold or shared for any other purpose, and nothing is used to train a 
   itself). Sessions and reset links are stored only as hashes of their tokens.
 - **Your runs:** inputs, reports, sources, questions and the usage of each step, until
   you delete them with your account.
+- **Your ratings:** thumbs up or down, the reasons and any comment you type, with the
+  model and settings the answer was written with. The owner sees the totals and the
+  newest comments (Settings, Admin), shown as plain text; ratings never change a prompt.
 - **Deleting your account** (Account page, with your password and the word DELETE)
-  removes your runs, reports, sources, questions, usage records, sessions and reset
-  links in one step. Not removed by it: LangSmith traces, the request log of Cloud Run,
+  removes your runs, reports, sources, questions, ratings, usage records, sessions and
+  reset links in one step. Not removed by it: LangSmith traces, the request log of Cloud Run,
   and fetched pages in the cache (below), which are not linked to an account.
 - **Fetched pages and searches** are cached so the same page is not paid for twice: they
   are used for 24 hours (SEC filings for 7 days). Expired entries are not yet cleaned

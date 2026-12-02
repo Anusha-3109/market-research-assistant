@@ -33,6 +33,8 @@ const EXACT: Record<string, MessageKey> = {
   "The question limit for this report has been reached.": "srv.questionLimit",
   "This run has no report yet. Questions can be asked once the report is ready.": "srv.noReportYet",
   "Type a question first.": "srv.typeQuestion",
+  "Only a saved report can be rated.": "srv.rateSaved",
+  "This answer does not exist.": "srv.noAnswer",
   "This report is not saved yet. Save it first, then download it.": "srv.notSaved",
   "If an account exists for this email, we've sent a link to reset the password. It works for 30 minutes.": "srv.resetSent",
   "Add the company's stock ticker, for example \"Cerence (CRNC)\". Only listed companies can be researched in this mode.": "srv.ticker",

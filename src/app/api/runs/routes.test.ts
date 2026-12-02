@@ -15,6 +15,7 @@ import { ReportStore } from "@/lib/report/store";
 import { askGeneration, askModelId, setAppForTests, type AppSettings } from "@/lib/server/app";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
 import { GET as exportReport } from "./[id]/export/route";
+import { GET as getRatings, PUT as putRating } from "./[id]/rating/route";
 import { POST as resume } from "./[id]/resume/route";
 import { GET as getRun } from "./[id]/route";
 import { POST as stop } from "./[id]/stop/route";
@@ -273,6 +274,54 @@ describe("Ask about this report", () => {
     const report = (await runState(id)).report!;
     const sneaky = new ScriptedModel({ ask_report: () => ({ answer: "See https://evil.test/offer [F3].", factIds: ["F3"], notInReport: false }) });
     expect((await askReport(report, "Prices?", sneaky)).answer).toMatch(/could not answer that reliably/);
+  });
+});
+
+describe("ratings", () => {
+  const put = (body: unknown, t = token) => new Request("http://local/api", { method: "PUT", body: JSON.stringify(body), headers: cookie(t) });
+  async function savedRunWithAnswer() {
+    const id = await startMarket();
+    await until(id, (s) => s.status === "waiting_review");
+    await resume(post({ action: "approve" }), ctx(id));
+    await until(id, (s) => s.pending?.kind === "save");
+    const answer = (await (await ask(post({ question: "Which competitor is cheapest?" }), ctx(id))).json()) as { id: string };
+    return { id, answerId: answer.id };
+  }
+
+  it("rate an answer, and the report only once it is saved; the hint appears after two 'too long'", async () => {
+    const { id, answerId } = await savedRunWithAnswer();
+    expect((await putRating(put({ target: "report", rating: "up" }), ctx(id))).status).toBe(400); // not saved yet
+    const rated = await putRating(put({ target: answerId, rating: "down", reasons: ["too_long"], comment: "Shorter please" }), ctx(id));
+    expect(rated.status).toBe(200);
+    expect(await rated.json()).toEqual({ ratings: [{ target: answerId, rating: "down", reasons: ["too_long"], comment: "Shorter please" }], hint: null });
+
+    await resume(post({ save: true }), ctx(id));
+    await until(id, (s) => s.status === "done");
+    expect((await putRating(put({ target: "report", rating: "down", reasons: ["missing_prices"] }), ctx(id))).status).toBe(200);
+    const second = (await (await ask(post({ question: "What plans are there?" }), ctx(id))).json()) as { id: string };
+    await putRating(put({ target: second.id, rating: "down", reasons: ["too_long"] }), ctx(id));
+    const now = (await (await getRatings(get(), ctx(id))).json()) as { ratings: unknown[]; hint: string | null };
+    expect(now.ratings).toHaveLength(3);
+    expect(now.hint).toBe("short");
+  });
+
+  it("refuse a made-up answer, a reason that does not fit, unknown fields, and another account's run", async () => {
+    const { id, answerId } = await savedRunWithAnswer();
+    for (const body of [
+      { target: "no-such-answer", rating: "up" },
+      { target: answerId, rating: "down", reasons: ["missed_company"] },
+      { target: answerId, rating: "down", reasons: ["made_up"] },
+      { target: answerId, rating: "maybe" },
+      { target: answerId, rating: "up", stars: 5 },
+      { target: answerId, rating: "down", comment: "x".repeat(501) },
+    ]) {
+      expect((await putRating(put(body), ctx(id))).status).toBe(400);
+    }
+    const tester = await new Accounts(db, { inviteCode: "join" }).signUp("tester@example.com", "another long passphrase", "join");
+    const theirs = (await accounts.createSession(tester.id)).token;
+    expect((await putRating(put({ target: answerId, rating: "up" }, theirs), ctx(id))).status).toBe(404);
+    expect((await getRatings(get(theirs), ctx(id))).status).toBe(404);
+    expect((await getRatings(new Request("http://local/api"), ctx(id))).status).toBe(401);
   });
 });
 

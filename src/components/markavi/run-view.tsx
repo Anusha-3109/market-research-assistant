@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AskPanel } from "@/components/markavi/ask-panel";
 import { DownloadMenu } from "@/components/markavi/download-menu";
 import { useT } from "@/components/i18n-provider";
+import { ReportRating } from "@/components/markavi/report-rating";
 import { ReportView, SourcesList } from "@/components/markavi/report-view";
 import { DeepDiveReviewCard, MarketReviewCard, SaveCard } from "@/components/markavi/review-cards";
 import { StatusBadge } from "@/components/markavi/status-badge";
@@ -153,6 +154,7 @@ export function RunView({ runId }: { runId: string }) {
           </TabsList>
           <TabsContent value="report" className="rounded-xl border bg-card px-5 py-2">
             <ReportView report={state.report} />
+            {state.saved && <ReportRating runId={runId} />}
           </TabsContent>
           <TabsContent value="ask">
             <AskPanel runId={runId} />

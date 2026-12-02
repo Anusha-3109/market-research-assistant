@@ -301,6 +301,7 @@ export class Accounts {
     const runs = `SELECT id FROM runs WHERE user_id = ?`;
     await this.db.batch(
       [
+        { sql: `DELETE FROM ratings WHERE user_id = ? OR run_id IN (${runs})`, args: [userId, userId] },
         { sql: `DELETE FROM questions WHERE run_id IN (${runs})`, args: [userId] },
         { sql: `DELETE FROM sources WHERE run_id IN (${runs})`, args: [userId] },
         { sql: `DELETE FROM reports WHERE run_id IN (${runs})`, args: [userId] },

@@ -11,6 +11,7 @@ import { generationOf } from "@/lib/agent/generation";
 import { chosenModel } from "@/lib/agent/models";
 import { getConfig } from "@/lib/config";
 import { getDatabase } from "@/lib/db";
+import { feedbackStats } from "@/lib/feedback";
 import { howItWorksFacts } from "@/lib/eval/how-it-works-facts";
 import { loadEvaluationPage, modelStats } from "@/lib/eval/results-page";
 import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
@@ -36,6 +37,7 @@ async function Settings() {
       facts={howItWorksFacts(page, DEFAULT_LIMITS, { runs: config.DAILY_RUN_LIMIT, costUsd: config.DAILY_COST_LIMIT_USD })}
       admin={owner ? await adminStats(await getDatabase()) : null}
       generation={owner ? generationOf(saved) : null}
+      feedback={owner ? await feedbackStats(await getDatabase()) : null}
     />
   );
 }
