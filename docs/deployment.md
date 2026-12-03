@@ -56,6 +56,26 @@ Workload Identity Federation, which accepts only this repository's `main` branch
 no key file is stored anywhere. [.github/workflows/tests.yml](../.github/workflows/tests.yml)
 runs lint, typecheck and the tests on every push to `main` and `nextjs-rebuild`.
 
+## Monitoring and alerts
+
+- **Logs:** the server writes one JSON line per event (`src/lib/log.ts`) with `severity`
+  and `message`, which Cloud Logging reads (Logs Explorer, service `markavi-next`). No page
+  text, input, keys or emails. The owner also sees the latest events in Settings, Admin,
+  Monitoring.
+- **Health:** `GET /api/status` answers `{"status":"ok"}` or 503 without signing in, and
+  spends no model call or credit. Each call also checks what the alerts watch and writes
+  a warning line (`credits.low`, `spend.high`, `run.slow`, `run.stuck`) at most once an hour,
+  and closes runs left "running" that the server is not working on (shown as interrupted).
+- **Alerts (Google Cloud Monitoring, set up with the owner's OK):** an uptime check on
+  `/api/status` every 5 minutes; an email channel to the address the owner chooses (not
+  written in this repository); log-based metrics for error lines
+  (`resource.labels.service_name="markavi-next" AND severity>=ERROR`) and for the warning
+  events (`jsonPayload.event`); and five policies with the numbers in
+  `src/lib/admin/alerts.ts`: app down for 5 minutes, over 10 error lines in 15 minutes,
+  Firecrawl or Tavily below 100 credits, model cost over $3 in a day, a run over 8 minutes.
+  An uptime check every 5 minutes also keeps the instance from scaling to zero for long,
+  so it adds a little instance time (see Cost).
+
 ## Cost
 
 Instance-based billing: about $0.000018 per vCPU-second and $0.000002 per GiB-second

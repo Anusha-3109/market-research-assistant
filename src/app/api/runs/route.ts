@@ -21,8 +21,10 @@ export async function GET(request: Request) {
  * or a deep-dive while SEC EDGAR is turned off; 429 at the daily limit.
  */
 export async function POST(request: Request) {
+  let userId: string | undefined;
   try {
     const user = await requireUserForChange(request);
+    userId = user.id;
     const body = startSchema.parse(await readJson(request));
     const app = getApp();
     const { dailyRuns, dailyCostUsd } = app.settings();
@@ -39,6 +41,6 @@ export async function POST(request: Request) {
     const { runId, warnings } = await app.runner.startInBackground(body.mode, body.input, user.id, model, generation, disabledTools);
     return Response.json({ runId, warnings }, { status: 202 });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, { userId, route: "runs" });
   }
 }

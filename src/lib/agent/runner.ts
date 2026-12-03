@@ -1,3 +1,5 @@
+import { recordEvent } from "@/lib/events";
+import { log } from "@/lib/log";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import type { Client } from "@libsql/client";
@@ -76,13 +78,21 @@ export class RunStateError extends Error {
   }
 }
 
-/** Keeps a run's failure message, so it is still shown after a reload. */
-async function recordError(db: Client, runId: string, message: string): Promise<void> {
+/**
+ * Keeps a run's failure message, so it is still shown after a reload, and
+ * records it as an event for the owner (Settings, Admin, Monitoring).
+ */
+async function recordError(db: Client, runId: string, message: string, event: "run.failed" | "run.interrupted" = "run.failed"): Promise<void> {
   await db.execute({
     sql: `INSERT INTO run_controls (run_id, stop_requested, error, updated_at) VALUES (?, 0, ?, ?)
           ON CONFLICT (run_id) DO UPDATE SET error = excluded.error, updated_at = excluded.updated_at`,
     args: [runId, message.slice(0, 500), new Date().toISOString()],
   });
+  try {
+    await recordEvent(db, { level: "error", event, message, detail: { runId } });
+  } catch {
+    // The run's own error is saved above; a missing event only leaves a gap in the Monitoring list.
+  }
 }
 
 async function recordedError(db: Client, runId: string): Promise<string | null> {
@@ -268,7 +278,7 @@ export class ResearchRunner {
     if (run.status === "running" && !this.active.has(runId)) {
       // Nobody in this server process is working on it: the server stopped while it ran.
       await store.setRunStatus(runId, "failed");
-      await recordError(db, runId, "The app was restarted while this run was working. Start the research again.");
+      await recordError(db, runId, "The app was restarted while this run was working. Start the research again.", "run.interrupted");
       run.status = "failed";
     }
     const graph = this.graph(run.mode, deps);
@@ -333,7 +343,9 @@ export class ResearchRunner {
     const snapshot = await graph.getState({ configurable: { thread_id: runId } });
     const waiting = (snapshot.tasks ?? []).some((t) => (t.interrupts ?? []).length > 0);
     const values = snapshot.values as { saved?: boolean; cancelled?: boolean };
-    await store.setRunStatus(runId, waiting ? "waiting_review" : values.saved ? "done" : "stopped");
+    const status = waiting ? "waiting_review" : values.saved ? "done" : "stopped";
+    await store.setRunStatus(runId, status);
+    log("info", `run.${status}`, `Run ${status === "waiting_review" ? "paused for review" : status}`, { runId, mode });
     this.active.delete(runId);
     return this.view(runId);
   }

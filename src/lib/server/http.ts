@@ -12,11 +12,28 @@ import { LimitReachedError } from "@/lib/agent/budget";
 import { RunNotFoundError, RunStateError } from "@/lib/agent/runner";
 import { InputError } from "@/lib/agent/validate-input";
 import { describeError } from "@/lib/usage/recorder";
+import { noteEvent, refusalReasons } from "@/lib/events";
+import { getApp } from "@/lib/server/app";
 
-/** Turns an error into an HTTP answer with a message a person can act on. Never returns a stack or a key. */
-export function errorResponse(error: unknown): Response {
+/** Who made the request and which route answered, for the event record (Settings, Admin). */
+export interface ErrorContext {
+  userId?: string | null;
+  route?: string;
+}
+
+/**
+ * Turns an error into an HTTP answer with a message a person can act on. Never returns a stack or a key.
+ * Refused input, a reached limit and an unexpected error are also recorded as events (never the input itself).
+ */
+export function errorResponse(error: unknown, ctx: ErrorContext = {}): Response {
   // Next's own signals (e.g. "render this at request time, not at build") are not errors: let them through.
   unstable_rethrow(error);
+  if (error instanceof AuthError && error.status === 429) {
+    noteEvent(getApp().db(), { level: "warn", event: "limit.hit", message: `A limit was reached (${ctx.route ?? "sign-in"})`, userId: ctx.userId, detail: { route: ctx.route ?? "sign-in" } });
+  }
+  if (error instanceof InputError) {
+    noteEvent(getApp().db(), { level: "info", event: "input.refused", message: "The input check refused a request", userId: ctx.userId, detail: { route: ctx.route, reasons: refusalReasons(error.problems) } });
+  }
   if (error instanceof AuthError) return Response.json({ error: error.message, ...(error.problems.length ? { problems: error.problems } : {}) }, { status: error.status });
   if (error instanceof InputError) return Response.json({ error: "Please check your input.", problems: error.problems }, { status: 400 });
   if (error instanceof QuestionError) return Response.json({ error: error.message }, { status: 400 });
@@ -26,7 +43,7 @@ export function errorResponse(error: unknown): Response {
   if (error instanceof RunNotFoundError) return Response.json({ error: "This run does not exist." }, { status: 404 });
   if (error instanceof RunStateError) return Response.json({ error: error.message }, { status: 409 });
   if (error instanceof LimitReachedError) return Response.json({ error: "The question limit for this report has been reached." }, { status: 429 });
-  console.error("API error:", describeError(error));
+  noteEvent(getApp().db(), { level: "error", event: "api.error", message: describeError(error), userId: ctx.userId, detail: { route: ctx.route } });
   return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
 }
 

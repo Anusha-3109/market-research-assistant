@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { AdminDashboard } from "@/components/markavi/admin-dashboard";
+import { AdminMonitoring } from "@/components/markavi/admin-monitoring";
 import { AnswerStyleChoice } from "@/components/markavi/answer-style-choice";
 import { FeedbackDashboard } from "@/components/markavi/feedback-dashboard";
 import { GenerationSettings } from "@/components/markavi/generation-settings";
@@ -12,13 +13,21 @@ import { LearningSettings } from "@/components/markavi/learning-settings";
 import type { ToolName } from "@/lib/sources/switches";
 import { HowItWorks, type HowItWorksFacts } from "@/components/markavi/how-it-works";
 import { ModelChoice } from "@/components/markavi/model-choice";
-import type { AdminStats } from "@/lib/admin/stats";
 import type { AnswerStyle } from "@/lib/agent/answer-style";
 import type { Generation } from "@/lib/agent/generation";
 import type { FeedbackStats } from "@/lib/feedback";
 import type { ModelStat } from "@/lib/eval/results-page";
 
 type Tab = "general" | "how" | "admin";
+type AdminTab = "dashboard" | "monitoring" | "controls";
+
+export interface AdminLimits {
+  searches: number;
+  pageReads: number;
+  minutes: number;
+  runsPerDay: number;
+  costPerDay: number;
+}
 
 /** The Settings page: General (the research model), How it works, and Admin for the owner only. */
 export function SettingsView({
@@ -27,6 +36,7 @@ export function SettingsView({
   stats,
   facts,
   admin,
+  limits,
   generation,
   feedback,
   disabledTools,
@@ -37,7 +47,9 @@ export function SettingsView({
   style: AnswerStyle;
   stats: Record<string, ModelStat>;
   facts: HowItWorksFacts;
-  admin: AdminStats | null;
+  /** True for the owner, who sees the Admin tab. */
+  admin: boolean;
+  limits: AdminLimits;
   generation: Generation | null;
   feedback: FeedbackStats | null;
   disabledTools: ToolName[];
@@ -48,6 +60,7 @@ export function SettingsView({
   // A link such as /settings?tab=how (from Help) opens that tab.
   const asked = useSearchParams().get("tab");
   const [tab, setTab] = useState<Tab>(asked === "how" || (asked === "admin" && admin) ? asked : "general");
+  const [adminTab, setAdminTab] = useState<AdminTab>("dashboard");
   const tabs: [Tab, string][] = [
     ["general", t("settings.general")],
     ["how", t("settings.how")],
@@ -86,11 +99,35 @@ export function SettingsView({
         {tab === "how" && <HowItWorks facts={facts} disabledTools={disabledTools} />}
         {tab === "admin" && admin && (
           <div className="space-y-4">
-            <AdminDashboard stats={admin} />
-            {feedback && <FeedbackDashboard stats={feedback} />}
-            {feedback && learning !== null && <LearningSettings initial={learning} stats={feedback.learning} />}
-            {generation && <GenerationSettings initial={generation} model={model} />}
-            <ToolSwitches initial={disabledTools} keys={toolKeys} />
+            <div role="group" aria-label={t("settings.admin")} className="flex gap-1">
+              {(
+                [
+                  ["dashboard", t("adminTab.dashboard")],
+                  ["monitoring", t("adminTab.monitoring")],
+                  ["controls", t("adminTab.controls")],
+                ] as [AdminTab, string][]
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={adminTab === key}
+                  onClick={() => setAdminTab(key)}
+                  className={`rounded-md border px-3 py-1 text-sm ${adminTab === key ? "border-foreground/40 bg-muted font-medium" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {adminTab === "dashboard" && <AdminDashboard limits={limits} />}
+            {adminTab === "monitoring" && <AdminMonitoring />}
+            {adminTab === "controls" && (
+              <div className="space-y-4">
+                {feedback && <FeedbackDashboard stats={feedback} />}
+                {feedback && learning !== null && <LearningSettings initial={learning} stats={feedback.learning} />}
+                {generation && <GenerationSettings initial={generation} model={model} />}
+                <ToolSwitches initial={disabledTools} keys={toolKeys} />
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -125,6 +125,19 @@ const SCHEMA = [
     value_json TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
+  // What the app noticed (Settings, Admin, Monitoring): refused input, limits reached, errors, warnings.
+  // Never what someone typed, a key or an email; the account only as a short tag (log.ts). Kept 400 days.
+  `CREATE TABLE IF NOT EXISTS app_events (
+    id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    level TEXT NOT NULL CHECK (level IN ('info', 'warn', 'error')),
+    event TEXT NOT NULL,
+    account TEXT,
+    message TEXT NOT NULL,
+    detail_json TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS app_events_time ON app_events (created_at)`,
+  `CREATE INDEX IF NOT EXISTS app_events_event ON app_events (event, created_at)`,
   `CREATE TABLE IF NOT EXISTS sign_in_attempts (
     key TEXT PRIMARY KEY,
     failures INTEGER NOT NULL,

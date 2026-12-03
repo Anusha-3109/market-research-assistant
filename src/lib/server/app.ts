@@ -74,6 +74,14 @@ export function getApp(): AppServices {
   return holder.__markaviApp;
 }
 
+/** Runs left "running" that this server is not working on are shown as interrupted (runner.view does it). */
+export async function settleStuckRuns(runIds: string[]): Promise<void> {
+  const { runner } = getApp();
+  for (const id of runIds) {
+    if (!runner.isActive(id)) await runner.view(id).catch(() => undefined);
+  }
+}
+
 export function setAppForTests(app: AppServices | undefined): void {
   holder.__markaviApp = app;
 }

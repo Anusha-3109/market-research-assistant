@@ -147,6 +147,14 @@ built in code from the same outline of the saved report, so they say exactly wha
 report page says, cost nothing and cannot invent anything. *Cost:* the slides are plain;
 nobody rewrites them for a presentation.
 
+**Monitoring from the app's own record, alerts from its log lines.** The owner's Dashboard
+and Monitoring tabs read the app's database (runs, usage rows and an `app_events` table),
+not Google's APIs, so they work locally and need no extra permission. The server writes
+one JSON line per event, which Cloud Logging reads; Google Cloud's uptime check calls
+`/api/status`, and the alerts (app down, many errors, credits low, spend, a slow run) are
+built on those log lines with the thresholds in `src/lib/admin/alerts.ts`. *Cost:* the
+Monitoring tab cannot show whether Google has sent an alert, only the warnings the app wrote.
+
 **Settings only through `src/lib/config.ts`.** Every setting is read and checked in one
 place, trimmed (a key pasted into a secret store often ends with a line break), and
 never logged or returned. A missing key gives a message that says what it is for.

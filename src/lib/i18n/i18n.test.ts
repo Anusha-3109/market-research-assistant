@@ -1,3 +1,4 @@
+import { THRESHOLDS } from "@/lib/admin/alerts";
 import { describe, expect, it } from "vitest";
 import { flowDiagram } from "@/components/markavi/how-it-works";
 import { limitNotice } from "@/lib/auth/limits";
@@ -17,12 +18,9 @@ describe("the word lists", () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
   });
 
-  it("say one research run, Ask answer and account in the singular, in both languages", () => {
-    expect(translate("en", "admin.runsOne", { n: 1 })).toBe("1 research run");
-    expect(translate("en", "admin.runsMany", { n: 2 })).toBe("2 research runs");
-    expect(translate("en", "admin.activeNoteOne", { n: 1 })).toBe("last 7 days, of 1 account");
-    expect(translate("de", "admin.questionsOne", { n: 1 })).toBe("1 Antwort auf Fragen");
-    expect(translate("de", "admin.activeNoteOne", { n: 1 })).toBe("letzte 7 Tage, von 1 Konto");
+  it("fill the alert rules from the shared thresholds, in both languages", () => {
+    expect(translate("en", "mon.alert.credits.rule", { ...THRESHOLDS })).toBe("Firecrawl or Tavily below 100 credits");
+    expect(translate("de", "mon.alert.spend.rule", { ...THRESHOLDS })).toBe("Modellkosten über $3 an einem Tag");
   });
 
   it("fill in placeholders, and leave an unknown one visible", () => {

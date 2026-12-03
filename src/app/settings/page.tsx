@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppShell } from "@/components/markavi/app-shell";
 import { SettingsView } from "@/components/markavi/settings-view";
-import { adminStats } from "@/lib/admin/stats";
 import { answerStyle } from "@/lib/agent/answer-style";
 import { DEFAULT_LIMITS } from "@/lib/agent/budget";
 import { generationOf } from "@/lib/agent/generation";
@@ -38,7 +37,14 @@ async function Settings() {
       style={answerStyle(saved)}
       stats={modelStats(page)}
       facts={howItWorksFacts(page, DEFAULT_LIMITS, { runs: config.DAILY_RUN_LIMIT, costUsd: config.DAILY_COST_LIMIT_USD })}
-      admin={owner ? await adminStats(await getDatabase()) : null}
+      admin={owner}
+      limits={{
+        searches: DEFAULT_LIMITS.searches,
+        pageReads: DEFAULT_LIMITS.pageReads,
+        minutes: Math.round(DEFAULT_LIMITS.activeMs / 60_000),
+        runsPerDay: config.DAILY_RUN_LIMIT,
+        costPerDay: config.DAILY_COST_LIMIT_USD,
+      }}
       generation={owner ? generationOf(saved) : null}
       feedback={owner ? await feedbackStats(await getDatabase()) : null}
       disabledTools={disabledTools}

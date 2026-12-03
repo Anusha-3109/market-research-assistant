@@ -43,6 +43,8 @@ const configSchema = z.object({
   EMAIL_FROM: z.preprocess(emptyToUndefined, z.string().email().optional()),
   /** The app's own address, used in links in emails. Never taken from the request. */
   APP_URL: z.preprocess(emptyToUndefined, z.string().url().default("http://localhost:3000")),
+  // Set by Cloud Run: the running revision, shown in Settings, Admin, Monitoring. Not a secret.
+  K_REVISION: optionalString,
 });
 
 export type AppConfig = z.infer<typeof configSchema>;

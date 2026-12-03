@@ -42,6 +42,11 @@ No data is sold or shared for any other purpose, and nothing is used to train a 
   are used for 24 hours (SEC filings for 7 days). Expired entries are not yet cleaned
   up automatically (see [known limitations](known-limitations.md)).
 - **Reset requests** are kept one day, for the limits on how often a reset can be asked for.
+- **Events and server logs** (Settings, Admin, Monitoring; Cloud Logging): refused input,
+  reached limits, errors and warnings, kept 400 days in the app (Cloud Logging keeps its
+  lines 30 days). They never hold what you typed, page text, a key or an email: an
+  account appears only as a short tag made from a hash of its ID, so they stay when an
+  account is deleted but cannot be traced back to it by name. Only the owner sees them.
 
 ## Risks, and what the app does about them
 

@@ -21,9 +21,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 /** Asks a question about this run's report; answered only from its facts. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  let userId: string | undefined;
   try {
     const { id } = await params;
     const user = await requireUserForChange(request);
+    userId = user.id;
     await requireOwnedRun(await getApp().db(), id, user.id);
     const question = checkQuestion(askSchema.parse(await readJson(request)).question);
     const app = getApp();
@@ -43,6 +45,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     await saveAnswer(db, id, answer);
     return Response.json(answer);
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, { userId, route: "ask" });
   }
 }

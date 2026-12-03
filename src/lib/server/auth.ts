@@ -36,6 +36,21 @@ export async function requireUser(request: Request): Promise<User> {
   return user;
 }
 
+/** The signed-in owner (the first account); anyone else gets a 404, as if the page did not exist. */
+export async function requireOwner(request: Request): Promise<User> {
+  const store = await accounts();
+  const user = await store.userForSession(sessionToken(request));
+  if (!user || !(await store.isOwner(user.id))) throw new AuthError("Not found.", 404);
+  return user;
+}
+
+/** The signed-in owner, or null (no error): for answers that only add details for the owner. */
+export async function ownerOrNull(request: Request): Promise<User | null> {
+  const store = await accounts();
+  const user = await store.userForSession(sessionToken(request));
+  return user && (await store.isOwner(user.id)) ? user : null;
+}
+
 /**
  * Refuses a request that changes something when it comes from another
  * website (cross-site request forgery). Browsers send the Origin header on

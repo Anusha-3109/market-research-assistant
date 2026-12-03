@@ -13,6 +13,8 @@ import type { MarketReport } from "@/lib/report/schema";
 import { cerenceDeepDive } from "@/lib/report/fixtures";
 import { ReportStore } from "@/lib/report/store";
 import { setLearning } from "@/lib/learning";
+import { flushEvents, listEvents } from "@/lib/events";
+import { setLogWriterForTests } from "@/lib/log";
 import { saveDisabledTools } from "@/lib/sources/switches";
 import { askGeneration, askModelId, setAppForTests, type AppSettings } from "@/lib/server/app";
 import { DELETE as forget } from "../account/lessons/route";
@@ -69,7 +71,11 @@ let gate: { wait: Promise<void>; open: () => void } | null = null;
 let askModels: ScriptedModel[] = [];
 let accounts: Accounts;
 
+let logLines: string[] = [];
+
 beforeEach(async () => {
+  logLines = [];
+  setLogWriterForTests({ out: (l) => logLines.push(l), err: (l) => logLines.push(l) });
   db = await openDatabase(":memory:");
   gate = null;
   askModels = [];
@@ -102,7 +108,11 @@ beforeEach(async () => {
     mailer: () => new LogMailer(() => undefined),
   });
 });
-afterEach(() => setAppForTests(undefined));
+afterEach(async () => {
+  await flushEvents();
+  setAppForTests(undefined);
+  setLogWriterForTests(undefined);
+});
 
 const cookie = (t = token) => ({ cookie: `markavi_session=${t}` });
 const post = (body: unknown, t = token) => new Request("http://local/api", { method: "POST", body: JSON.stringify(body), headers: cookie(t) });
@@ -143,6 +153,12 @@ describe("POST /api/runs", () => {
     const body = (await response.json()) as { problems: string[] };
     expect(body.problems).toEqual([expect.stringMatching(/looks like instructions/), expect.stringMatching(/Country is missing/)]);
     expect((await (await listRuns(get())).json()).runs).toEqual([]);
+    // Recorded for the owner's dashboard: why, and a short account tag, never what was typed.
+    await flushEvents();
+    const [event] = await listEvents(db);
+    expect(event).toMatchObject({ event: "input.refused", level: "info", detail: { route: "runs", reasons: ["instructions", "length"] } });
+    expect(event.account).toMatch(/^a_[0-9a-f]{6}$/);
+    expect(JSON.stringify(event) + logLines.join("")).not.toMatch(/ignore your previous|owner@example\.com/);
   });
 
   it("refuses a request it does not understand", async () => {
@@ -499,6 +515,7 @@ describe("after a restart", () => {
     const s = await runState("run-old");
     expect(s.status).toBe("failed");
     expect(s.error).toMatch(/restarted while this run was working/);
+    expect((await listEvents(db)).map((e) => [e.event, e.level, e.detail?.runId])).toContainEqual(["run.interrupted", "error", "run-old"]);
   });
 });
 
@@ -581,6 +598,8 @@ describe("accounts and runs", () => {
     const response = await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }));
     expect(response.status).toBe(429);
     expect(((await response.json()) as { error: string }).error).toMatch(/You've used today's 1 research runs\. The limit starts again at midnight UTC/);
+    await flushEvents();
+    expect((await listEvents(db)).map((e) => [e.event, e.detail?.route])).toContainEqual(["limit.hit", "runs"]);
   });
 
   it("stops new runs and questions at the daily cost limit (429)", async () => {
