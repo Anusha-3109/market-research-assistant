@@ -26,7 +26,7 @@ function Problems({ items }: { items: string[] }) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-5 shadow-sm">
+    <section className="surface-card p-5">
       <h2 className="mb-3 font-medium">{title}</h2>
       {children}
     </section>

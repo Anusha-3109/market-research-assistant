@@ -20,7 +20,7 @@ const LIGHT = "#b9b6ad";
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-muted/60 p-3">
+    <div className="stat-tile p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
     </div>
@@ -83,7 +83,7 @@ export function AdminDashboard({ limits }: { limits: { searches: number; pageRea
             type="button"
             aria-pressed={range === r}
             onClick={() => setRange(r)}
-            className={`rounded-md border px-2.5 py-1 text-xs ${range === r ? "border-foreground/40 bg-muted font-medium" : "text-muted-foreground hover:text-foreground"}`}
+            className={`rounded-md border px-2.5 py-1 text-xs ${range === r ? "pill-on" : "pill-off"}`}
           >
             {t(`dash.range.${r}` as MessageKey)}
           </button>
@@ -137,7 +137,7 @@ export function AdminDashboard({ limits }: { limits: { searches: number; pageRea
     <section className="space-y-4">
       {header}
 
-      <div className="rounded-xl border bg-card p-4 shadow-sm">
+      <div className="surface-card p-4">
         <h3 className="text-sm font-medium">{t("dash.output")}</h3>
         <p className="mt-1 text-sm">
           {t("dash.outputLine", { reports: num(d.output.savedReports), sources: num(d.output.sources), questions: num(d.output.questions) })} ·{" "}
@@ -184,12 +184,12 @@ export function AdminDashboard({ limits }: { limits: { searches: number; pageRea
             rows={d.tools.filter((x) => x.calls > 0).slice(0, 10).map((x) => ({ label: toolLabel(x), value: x.calls, failed: x.failed }))}
           />
         </ChartCard>
-        <div className="rounded-xl border bg-card p-4 shadow-sm">
+        <div className="surface-card p-4">
           <h3 className="text-sm font-medium">{t("dash.inputCheck")}</h3>
           <p className="mt-3 text-2xl font-semibold tabular-nums">{t("admin.ofN", { a: num(d.inputCheck.passed), b: num(total) })}</p>
           <p className="mt-1 text-sm text-muted-foreground">{t("dash.inputCheckNote")}</p>
         </div>
-        <div className="rounded-xl border bg-card p-4 shadow-sm">
+        <div className="surface-card p-4">
           <h3 className="text-sm font-medium">{t("dash.errors")}</h3>
           {d.errors.length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">{t("dash.noErrors")}</p>
@@ -239,7 +239,7 @@ export function AdminDashboard({ limits }: { limits: { searches: number; pageRea
         >
           <StackedBars labels={labels} series={creditSeries} values={d.buckets.map((b) => [b.firecrawlCredits, b.tavilyCredits])} label={t("dash.creditsPer", { per: bucketWord })} />
         </ChartCard>
-        <div className="rounded-xl border bg-card p-4 shadow-sm">
+        <div className="surface-card p-4">
           <h3 className="text-sm font-medium">{t("dash.services")}</h3>
           <ul className="mt-2 space-y-1.5 text-sm">
             <ServiceRow ok={services.firecrawl.keySet ? services.firecrawl.creditsLeft !== null && services.firecrawl.creditsLeft >= THRESHOLDS.creditsLow : null}>

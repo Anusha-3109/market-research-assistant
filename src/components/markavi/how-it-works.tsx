@@ -1,7 +1,7 @@
 "use client";
 
 import type { ToolName } from "@/lib/sources/switches";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "@/components/i18n-provider";
 import type { MessageKey, Translate } from "@/lib/i18n/translate";
 
@@ -76,19 +76,28 @@ export function flowDiagram(kind: "overview" | "market" | "deep", t: Translate):
   ].join("\n");
 }
 
+/** Whether the page is dark now; changes when the theme menu (or the device's setting) switches it. */
+function subscribeDark(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+const darkNow = () => document.documentElement.classList.contains("dark");
+
 function Diagram({ code, label }: { code: string; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [failed, setFailed] = useState(false);
+  // Drawn again in the other colours when the theme changes.
+  const dark = useSyncExternalStore(subscribeDark, darkNow, () => false);
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
         const mermaid = (await import("mermaid")).default;
-        const dark = document.documentElement.classList.contains("dark");
         // "strict": no links, scripts or HTML in a diagram.
         mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral", flowchart: { curve: "basis", useMaxWidth: true } });
-        const { svg } = await mermaid.render(`flow${id}`, code);
+        const { svg } = await mermaid.render(`flow${id}${dark ? "d" : "l"}`, code);
         if (alive && ref.current) ref.current.innerHTML = svg;
       } catch {
         if (alive) setFailed(true);
@@ -97,7 +106,7 @@ function Diagram({ code, label }: { code: string; label: string }) {
     return () => {
       alive = false;
     };
-  }, [code, id]);
+  }, [code, id, dark]);
   return (
     <figure role="img" aria-label={label} className="overflow-x-auto">
       {failed ? <p className="text-sm text-muted-foreground">{label}</p> : <div ref={ref} className="flex justify-center [&_svg]:max-w-full" />}
@@ -160,7 +169,7 @@ export function HowItWorks({ facts, disabledTools = [] }: { facts: HowItWorksFac
   const steps: MessageKey[] = ["how.n1", "how.n2", "how.n3", "how.n4", "how.n5", "how.n6"];
   return (
     <div className="space-y-5">
-      <section className="rounded-xl border bg-card p-5 shadow-sm">
+      <section className="surface-card p-5">
         <h2 className="font-medium">{t("how.fromInput")}</h2>
         <Diagram code={flowDiagram("overview", t)} label={t("how.overviewLabel")} />
         <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
@@ -175,7 +184,7 @@ export function HowItWorks({ facts, disabledTools = [] }: { facts: HowItWorksFac
         </ol>
       </section>
 
-      <section className="rounded-xl border bg-card p-5 shadow-sm">
+      <section className="surface-card p-5">
         <h2 className="mb-3 font-medium">{t("how.tools")}</h2>
         {disabledTools.length > 0 && (
           <p role="status" className="mb-3 rounded-lg border bg-muted/60 px-3 py-2 text-sm">
@@ -195,10 +204,10 @@ export function HowItWorks({ facts, disabledTools = [] }: { facts: HowItWorksFac
         />
       </section>
 
-      <section className="rounded-xl border bg-card p-5 shadow-sm">
+      <section className="surface-card p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-medium">{t("how.workflow")}</h2>
-          <div role="tablist" aria-label={t("how.workflow")} className="flex gap-1 rounded-lg border p-1 text-xs">
+          <div role="tablist" aria-label={t("how.workflow")} className="flex gap-1 rounded-lg border bg-card p-1 text-xs">
             {(["market", "deep"] as const).map((k) => (
               <button
                 key={k}
@@ -206,7 +215,7 @@ export function HowItWorks({ facts, disabledTools = [] }: { facts: HowItWorksFac
                 role="tab"
                 aria-selected={flow === k}
                 onClick={() => setFlow(k)}
-                className={`rounded-md px-2.5 py-1 ${flow === k ? "bg-muted font-medium" : "text-muted-foreground"}`}
+                className={`rounded-md px-2.5 py-1 ${flow === k ? "pill-on" : "text-muted-foreground hover:text-foreground"}`}
               >
                 {t(k === "market" ? "start.market" : "start.deepDive")}
               </button>
@@ -231,7 +240,7 @@ export function HowItWorks({ facts, disabledTools = [] }: { facts: HowItWorksFac
         </div>
       </section>
 
-      <section className="rounded-xl border bg-card p-5 shadow-sm">
+      <section className="surface-card p-5">
         <h2 className="mb-3 font-medium">{t("how.data")}</h2>
         <Table
           head={[t("how.dataCol"), t("how.main"), t("how.backup")]}
@@ -253,7 +262,7 @@ export function HowItWorks({ facts, disabledTools = [] }: { facts: HowItWorksFac
         </div>
       </section>
 
-      <section className="rounded-xl border bg-card p-5 shadow-sm">
+      <section className="surface-card p-5">
         <h2 className="mb-2 font-medium">{t("how.goodToKnow")}</h2>
         <List
           items={[

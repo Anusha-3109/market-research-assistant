@@ -32,7 +32,7 @@ const dayOf = (language: Language) => (name: string) => {
 
 function Section({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-5 shadow-sm">
+    <section className="surface-card p-5">
       <h2 className="font-medium">{title}</h2>
       {intro && <p className="mt-1 text-sm text-muted-foreground">{intro}</p>}
       <div className="mt-4">{children}</div>
@@ -42,7 +42,9 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
 
 function Tile({ value, label, good }: { value: string; label: string; good: boolean }) {
   return (
-    <div className={`rounded-lg px-3 py-2.5 ${good ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" : "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200"}`}>
+    <div
+      className={`rounded-lg border border-t-[3px] px-3 py-2.5 shadow-[var(--card-shadow)] ${good ? "border-emerald-200 border-t-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:border-t-emerald-400 dark:bg-emerald-950 dark:text-emerald-200" : "border-amber-200 border-t-amber-500 bg-amber-50 text-amber-900 dark:border-amber-900 dark:border-t-amber-400 dark:bg-amber-950 dark:text-amber-200"}`}
+    >
       <div className="text-2xl font-semibold tabular-nums">{value}</div>
       <div className="text-xs">{label}</div>
     </div>
@@ -292,7 +294,7 @@ function ChangeTable({ rows, tr }: { rows: ChangeRow[]; tr: Translate }) {
 export function EvaluationView({ data, tr, language }: { data: EvaluationPage | null; tr: Translate; language: Language }) {
   if (!data) {
     return (
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
+      <section className="surface-card p-6">
         <h1 className="text-xl font-semibold">{tr("eval.none.title")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {tr("eval.none.text")} <code className="rounded bg-muted px-1">npm run eval:live</code>

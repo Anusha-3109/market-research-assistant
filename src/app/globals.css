@@ -59,13 +59,20 @@
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
+  --muted: #f7efe4;
+  --muted-foreground: #5e4e42;
+  --accent: #f7efe4;
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: #e0cdb4;
+  --input: #e3d6c4;
+  /* Highlighted cards (Sunrise): the stat tiles' top edge and the cards' soft shadow. */
+  --tile-accent: #d85a30;
+  --card-shadow: 0 1px 2px rgb(120 60 20 / 8%), 0 2px 10px rgb(120 60 20 / 12%);
+  /* The selected tab or button: coral text, a soft coral fill and edge. */
+  --tab-active: #993c1d;
+  --tab-active-bg: #fde4d8;
+  --tab-active-border: #f0997b;
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -84,23 +91,28 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
+  --background: #1a1814;
+  --foreground: #f5f1e8;
+  --card: #322d25;
+  --card-foreground: #f5f1e8;
+  --popover: #38322a;
+  --popover-foreground: #f5f1e8;
+  --tile-accent: #ef9f27;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 35%), 0 2px 8px rgb(0 0 0 / 20%);
+  --tab-active: #fac775;
+  --tab-active-bg: #4a3a22;
+  --tab-active-border: #ef9f27;
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --secondary: #302c25;
+  --secondary-foreground: #f5f1e8;
+  --muted: #302c25;
+  --muted-foreground: #c9c0b0;
+  --accent: #302c25;
+  --accent-foreground: #f5f1e8;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --border: #4a4338;
+  --input: #474034;
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -128,12 +140,43 @@
     @apply font-sans;
   }
 }
-/* The soft background of the Sprint 3 app: light blue to warm peach. */
+/* The page background: Sunrise in light (amber to coral), Sand in dark (warm charcoal). */
 .markavi-bg {
-  background: linear-gradient(160deg, oklch(0.95 0.03 230) 0%, oklch(0.975 0.01 90) 45%, oklch(0.95 0.04 50) 100%);
+  background: linear-gradient(160deg, #faeeda 0%, #fbf4ea 50%, #faece7 100%);
   background-attachment: fixed;
 }
 .dark .markavi-bg {
-  background: linear-gradient(160deg, oklch(0.2 0.02 250) 0%, oklch(0.17 0.01 260) 50%, oklch(0.2 0.025 40) 100%);
-  background-attachment: fixed;
+  background: #1a1814;
+}
+
+/* A card on any page: solid, bordered, with a soft shadow, so it stands out from the background. */
+@utility surface-card {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+/* A selected tab or button (coral in light, amber in dark), and one that is not selected. */
+@utility pill-on {
+  border-color: var(--tab-active-border);
+  background-color: var(--tab-active-bg);
+  color: var(--tab-active);
+  font-weight: 500;
+}
+@utility pill-off {
+  background-color: var(--card);
+  color: var(--muted-foreground);
+  &:hover {
+    color: var(--foreground);
+  }
+}
+
+/* A number tile (Dashboard, Analytics, Usage, Evaluation): a card with a coloured top edge. Padding is set where it is used. */
+@utility stat-tile {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--tile-accent);
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
 }

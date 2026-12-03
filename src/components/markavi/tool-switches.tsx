@@ -48,7 +48,7 @@ export function ToolSwitches({ initial, keys }: { initial: ToolName[]; keys: Rec
   ];
 
   return (
-    <section className="rounded-xl border bg-card p-5 shadow-sm">
+    <section className="surface-card p-5">
       <h2 className="font-medium">{t("tools.title")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{t("tools.intro")}</p>
       <ul className="mt-4 divide-y rounded-lg border">

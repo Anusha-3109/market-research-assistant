@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-625 tests in 47 files (Vitest). They replace the model and every outside service with
+629 tests in 48 files (Vitest). They replace the model and every outside service with
 fakes (`src/lib/agent/test-fakes.ts`, `src/lib/sources/test-helpers.ts`), so they need no
 API keys, credit or internet, and run in a few seconds. Each piece of logic has a test
 for what it should do and for the case where it must refuse or fail.

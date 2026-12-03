@@ -35,7 +35,7 @@ export function LearningSettings({ initial, stats }: { initial: boolean; stats: 
   }
 
   return (
-    <section className="rounded-xl border bg-card p-5 shadow-sm">
+    <section className="surface-card p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="font-medium">{t("learn.title")}</h2>
@@ -63,7 +63,7 @@ export function LearningSettings({ initial, stats }: { initial: boolean; stats: 
             ["learn.without", stats.without],
           ] as const
         ).map(([label, s]) => (
-          <div key={label} className="rounded-lg bg-muted/60 p-3">
+          <div key={label} className="stat-tile p-3">
             <p className="text-xs text-muted-foreground">{t(label)}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{share(s)}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">{s.ratings ? t("fb.helpfulNote", { up: s.up, n: s.ratings }) : t("fb.none")}</p>

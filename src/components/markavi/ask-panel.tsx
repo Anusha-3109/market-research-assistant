@@ -76,7 +76,7 @@ export function AskPanel({ runId }: { runId: string }) {
   }
 
   return (
-    <div className="flex h-[32rem] flex-col rounded-xl border bg-card">
+    <div className="flex h-[32rem] flex-col surface-card">
       <Conversation>
         <ConversationContent className="gap-5">
           {answers.length === 0 && !pending ? (

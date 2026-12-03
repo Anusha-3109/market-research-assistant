@@ -83,7 +83,7 @@ export function SettingsView({
             aria-selected={tab === key}
             aria-controls={`panel-${key}`}
             onClick={() => setTab(key)}
-            className={`-mb-px whitespace-nowrap border-b-2 px-0.5 py-2 ${tab === key ? "border-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            className={`-mb-px whitespace-nowrap border-b-2 px-0.5 py-2 ${tab === key ? "border-[var(--tile-accent)] font-medium text-[var(--tab-active)]" : "border-transparent text-muted-foreground hover:text-foreground"}`}
           >
             {label}
             {key === "admin" && <span className="ml-1 text-[11px] text-muted-foreground">{t("settings.ownerOnly")}</span>}
@@ -114,7 +114,7 @@ export function SettingsView({
                   type="button"
                   aria-pressed={adminTab === key}
                   onClick={() => setAdminTab(key)}
-                  className={`rounded-md border px-3 py-1 text-sm ${adminTab === key ? "border-foreground/40 bg-muted font-medium" : "text-muted-foreground hover:text-foreground"}`}
+                  className={`rounded-md border px-3 py-1 text-sm ${adminTab === key ? "pill-on" : "pill-off"}`}
                 >
                   {label}
                 </button>

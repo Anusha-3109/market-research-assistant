@@ -12,7 +12,7 @@ import type { MessageKey } from "@/lib/i18n/translate";
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-lg bg-muted/60 p-3">
+    <div className="stat-tile p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
       {note && <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>}
@@ -62,7 +62,7 @@ export function AdminAnalytics() {
             type="button"
             aria-pressed={range === r}
             onClick={() => setRange(r)}
-            className={`rounded-md border px-2.5 py-1 text-xs ${range === r ? "border-foreground/40 bg-muted font-medium" : "text-muted-foreground hover:text-foreground"}`}
+            className={`rounded-md border px-2.5 py-1 text-xs ${range === r ? "pill-on" : "pill-off"}`}
           >
             {t(`dash.range.${r}` as MessageKey)}
           </button>
@@ -147,7 +147,7 @@ export function AdminAnalytics() {
         {groupCard(t("an.languages"), t("an.language"), a.languages, languageLabel)}
       </div>
 
-      <figure className="min-w-0 rounded-xl border bg-card p-4 shadow-sm">
+      <figure className="min-w-0 surface-card p-4">
         <figcaption className="mb-2 text-sm font-medium">{t("an.models")}</figcaption>
         {a.models.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t("dash.nothingYet")}</p>

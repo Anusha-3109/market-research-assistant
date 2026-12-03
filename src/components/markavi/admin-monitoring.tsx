@@ -100,7 +100,7 @@ export function AdminMonitoring() {
     <section className="space-y-4">
       {header}
 
-      <div className="rounded-xl border bg-card p-4 shadow-sm">
+      <div className="surface-card p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-medium">{t("mon.health")}</h3>
           <span className="text-xs text-muted-foreground">
@@ -121,7 +121,7 @@ export function AdminMonitoring() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="min-w-0 rounded-xl border bg-card p-4 shadow-sm">
+        <div className="min-w-0 surface-card p-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-medium">{t("mon.log")}</h3>
             <div className="flex gap-1" role="group" aria-label={t("mon.filter")}>
@@ -131,7 +131,7 @@ export function AdminMonitoring() {
                   type="button"
                   aria-pressed={filter === f}
                   onClick={() => setFilter(f)}
-                  className={`rounded-md border px-2 py-0.5 text-xs ${filter === f ? "border-foreground/40 bg-muted font-medium" : "text-muted-foreground hover:text-foreground"}`}
+                  className={`rounded-md border px-2 py-0.5 text-xs ${filter === f ? "pill-on" : "pill-off"}`}
                 >
                   {t(`mon.filter.${f}` as MessageKey)}
                 </button>
@@ -166,7 +166,7 @@ export function AdminMonitoring() {
           <p className="mt-2 text-xs text-muted-foreground">{t("mon.logNote")}</p>
         </div>
 
-        <div className="rounded-xl border bg-card p-4 shadow-sm">
+        <div className="surface-card p-4">
           <h3 className="text-sm font-medium">{t("mon.alerts")}</h3>
           <p className="mt-1 text-xs text-muted-foreground">{t("mon.alertsNote")}</p>
           <ul className="mt-2">
@@ -189,7 +189,7 @@ export function AdminMonitoring() {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-card p-4 shadow-sm">
+      <div className="surface-card p-4">
         <h3 className="text-sm font-medium">{t("mon.last24")}</h3>
         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {(
@@ -201,7 +201,7 @@ export function AdminMonitoring() {
               ["mon.n.failedCalls", `${last24.failedCalls} / ${last24.calls}`],
             ] as [MessageKey, number | string][]
           ).map(([key, value]) => (
-            <div key={key}>
+            <div key={key} className="stat-tile px-3 py-2">
               <p className="text-xs text-muted-foreground">{t(key)}</p>
               <p className="text-2xl font-semibold tabular-nums">{value}</p>
             </div>

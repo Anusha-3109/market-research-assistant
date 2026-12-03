@@ -39,7 +39,7 @@ export function GenerationSettings({ initial, model }: { initial: Generation; mo
   const tokenChoices: (number | null)[] = [null, ...MAX_TOKEN_CHOICES];
 
   return (
-    <section className="rounded-xl border bg-card p-5 shadow-sm">
+    <section className="surface-card p-5">
       <h2 className="font-medium">{t("gen.title")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{t("gen.intro")}</p>
 
@@ -71,7 +71,7 @@ export function GenerationSettings({ initial, model }: { initial: Generation; mo
               type="button"
               aria-pressed={value.maxTokens === n}
               onClick={() => change({ maxTokens: n })}
-              className={cn("rounded-md border px-3 py-1.5 text-sm tabular-nums", value.maxTokens === n ? "border-primary/60 bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}
+              className={cn("rounded-md border px-3 py-1.5 text-sm tabular-nums", value.maxTokens === n ? "pill-on" : "pill-off")}
             >
               {n === null ? t("gen.noLimit") : n.toLocaleString(localeOf(language))}
             </button>

@@ -65,13 +65,13 @@ export function SignInForm() {
               setTab(key);
               setProblems([]);
             }}
-            className={cn("rounded-md px-3 py-1.5 text-sm transition-colors", tab === key ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}
+            className={cn("rounded-md px-3 py-1.5 text-sm transition-colors", tab === key ? "pill-on" : "text-muted-foreground hover:text-foreground")}
           >
             {label}
           </button>
         ))}
       </div>
-      <form onSubmit={submit} className="grid gap-3 rounded-xl border bg-card p-5 shadow-sm">
+      <form onSubmit={submit} className="grid gap-3 surface-card p-5">
         <div className="grid gap-1.5">
           <Label htmlFor="email" className="text-xs text-muted-foreground">{t("common.email")}</Label>
           <Input id="email" type="email" autoComplete="email" required value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} />

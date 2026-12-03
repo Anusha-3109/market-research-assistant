@@ -20,7 +20,7 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
         <Compass className="size-5" aria-hidden="true" /> Markavi
         <LanguageSwitch className="ml-auto" />
       </div>
-      <div className="grid gap-3 rounded-xl border bg-card p-5 shadow-sm">
+      <div className="grid gap-3 surface-card p-5">
         <h1 className="font-medium">{title}</h1>
         {children}
       </div>

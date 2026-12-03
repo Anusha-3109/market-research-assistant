@@ -33,7 +33,7 @@ export function ModelChoice({ initial, stats }: { initial: string; stats: Record
   }
 
   return (
-    <section className="rounded-xl border bg-card p-5 shadow-sm">
+    <section className="surface-card p-5">
       <h2 className="font-medium">{t("settings.model")}</h2>
       <p className="mt-1 mb-3 text-sm text-muted-foreground">{t("settings.modelIntro")}</p>
       <fieldset className="grid gap-1.5">

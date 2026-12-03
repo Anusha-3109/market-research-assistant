@@ -161,17 +161,17 @@ export function RunView({ runId }: { runId: string }) {
             <TabsTrigger value="sources">{t("run.tabSources", { n: state.report.sources.length })}</TabsTrigger>
             <TabsTrigger value="usage">{t("run.tabUsage")}</TabsTrigger>
           </TabsList>
-          <TabsContent value="report" className="rounded-xl border bg-card px-5 py-2">
+          <TabsContent value="report" className="surface-card px-5 py-2">
             <ReportView report={state.report} />
             {state.saved && <ReportRating runId={runId} />}
           </TabsContent>
           <TabsContent value="ask">
             <AskPanel runId={runId} />
           </TabsContent>
-          <TabsContent value="sources" className="rounded-xl border bg-card p-5">
+          <TabsContent value="sources" className="surface-card p-5">
             <SourcesList report={state.report} />
           </TabsContent>
-          <TabsContent value="usage" className="rounded-xl border bg-card p-5">
+          <TabsContent value="usage" className="surface-card p-5">
             <h2 className="sr-only">{t("usage.title")}</h2>
             <UsagePanel runId={runId} refreshKey={usageKey} />
           </TabsContent>
@@ -179,7 +179,7 @@ export function RunView({ runId }: { runId: string }) {
       )}
 
       {!state.report && state.usage.steps > 0 && (
-        <details className="group rounded-xl border bg-card" open={working}>
+        <details className="group surface-card" open={working}>
           <summary className="cursor-pointer select-none px-5 py-3 text-sm font-medium">{t("usage.title")}</summary>
           <div className="border-t p-5">
             <UsagePanel runId={runId} refreshKey={usageKey} />

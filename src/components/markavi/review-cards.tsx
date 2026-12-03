@@ -15,7 +15,7 @@ type Decide = (decision: unknown) => Promise<void>;
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-5 shadow-sm">
+    <section className="surface-card p-5">
       <h2 className="mb-3 text-base font-medium">{title}</h2>
       {children}
     </section>

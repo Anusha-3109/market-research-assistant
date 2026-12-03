@@ -20,7 +20,7 @@ function Choice<T extends string>({ label, options, value, onChange, keyOf }: { 
             type="button"
             aria-pressed={o === value}
             onClick={() => onChange(o)}
-            className={cn("rounded-md border px-3 py-1.5 text-sm", o === value ? "border-primary/60 bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}
+            className={cn("rounded-md border px-3 py-1.5 text-sm", o === value ? "pill-on" : "pill-off")}
           >
             {t(keyOf(o))}
           </button>
@@ -53,7 +53,7 @@ export function AnswerStyleChoice({ initial }: { initial: AnswerStyle }) {
   }
 
   return (
-    <section className="rounded-xl border bg-card p-5 shadow-sm">
+    <section className="surface-card p-5">
       <h2 className="font-medium">{t("style.title")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{t("style.intro")}</p>
       <Choice label={t("style.tone")} options={TONES} value={style.tone} keyOf={(v) => `style.tone.${v}` as MessageKey} onChange={(tone) => (setStyle((s) => ({ ...s, tone })), setState("idle"))} />

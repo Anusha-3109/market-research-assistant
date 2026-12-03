@@ -235,7 +235,7 @@ function CallRow({
 
 function Tile({ label, value, note, extra }: { label: string; value: string; note?: string; extra?: string }) {
   return (
-    <div className="rounded-lg bg-muted px-3 py-2">
+    <div className="stat-tile px-3 py-2">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="text-lg font-semibold tabular-nums">
         {value}

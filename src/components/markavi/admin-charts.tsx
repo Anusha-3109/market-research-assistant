@@ -71,7 +71,7 @@ export function ChartCard({ title, series, table, note, children }: { title: str
   const id = useId();
   const [asTable, setAsTable] = useState(false);
   return (
-    <figure className="min-w-0 rounded-xl border bg-card p-4 shadow-sm">
+    <figure className="min-w-0 surface-card p-4">
       <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium">{title}</span>
         {table && (

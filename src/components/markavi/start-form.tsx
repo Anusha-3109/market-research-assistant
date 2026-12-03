@@ -113,7 +113,7 @@ export function StartForm() {
               }}
               className={cn(
                 "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors",
-                mode === m ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+                mode === m ? "pill-on" : "text-muted-foreground hover:text-foreground",
               )}
             >
               <Icon className="size-4" aria-hidden="true" />
@@ -123,7 +123,7 @@ export function StartForm() {
         })}
       </div>
 
-      <form onSubmit={submit} className="rounded-xl border bg-card p-5 shadow-sm">
+      <form onSubmit={submit} className="surface-card p-5">
         <p className="mb-4 text-sm text-muted-foreground">{t(config.description)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {config.fields.map(([key, label, placeholder]) => (

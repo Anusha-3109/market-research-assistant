@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { LanguageRoot } from "@/components/language-root";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -19,13 +20,11 @@ export const metadata: Metadata = {
   description: "Market research for founders: verified competitors, first-hand prices and the leaders' own filings, every fact linked to its source.",
 };
 
-/** Follows the system's light or dark setting before the page paints. */
-const THEME_SCRIPT = `try{var m=window.matchMedia('(prefers-color-scheme: dark)');var s=function(){document.documentElement.classList.toggle('dark',m.matches)};s();m.addEventListener('change',s)}catch(e){}`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
+        {/* Light, dark or the device's setting (theme.ts), applied before the page paints. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="markavi-bg flex min-h-full flex-col font-sans text-foreground">
