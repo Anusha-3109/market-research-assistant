@@ -19,7 +19,7 @@ the evaluation ([eval/results/](../eval/results)) and the live deployment.
 ## Evaluation
 
 - **Five cases, one run each per round.** Results vary between runs, so differences of a
-  few points are not meaningful. The model comparison is one round per model.
+  few points are not meaningful. The model comparison is two rounds per model.
 - **The judges were checked against one person,** on 8 market figures (agreement 8 of 8;
   one judge, Claude Sonnet 5.5, disagreed with the person once).
 - **The prompts were tuned on gpt-4.1-mini** and used unchanged for the other models.
@@ -29,8 +29,8 @@ the evaluation ([eval/results/](../eval/results)) and the live deployment.
   may take 60 seconds, with two retries); a longer limit for slow models might help, but
   the runs would then hit the five-minute run limit. Other providers tried are blocked by
   the account's OpenRouter guardrail, so the choice is OpenAI and Google only.
-- **Gemini 3.8 Flash is slow for market runs:** all three hit the five-minute limit (no
-  prices read), at about $0.14 per run on average; it is listed with these numbers.
+- **Gemini 3.8 Flash is slow for market runs:** two of its three hit the five-minute limit
+  (no prices read), at about $0.15 per run on average; it is listed with these numbers.
 - **User tests** are prepared ([eval/user-test.md](../eval/user-test.md)) but not done yet.
 
 ## The deployed app

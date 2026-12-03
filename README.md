@@ -4,8 +4,8 @@
 
 **Live:** <https://markavi-next-1037824678664.europe-west1.run.app> (sign-in; new accounts need an invite code).
 
-> Status: rebuild in progress (Next.js). Steps 1–11 of the build plan are done, plus an **Evaluation page** in the app, six languages, light and dark themes, the owner's **Dashboard, Analytics and Monitoring** with alerts, and most of the course's optional tasks (see [Optional tasks](#optional-tasks)).
-> Documentation: [ethics and privacy](docs/ethics-and-privacy.md), [technical decisions](docs/technical-decisions.md), [use cases](docs/example-use-cases.md), [known limitations](docs/known-limitations.md), [tests](docs/tests.md), [LLM critique](docs/llm-critique.md), [deployment](docs/deployment.md).
+> Status: rebuild in progress (Next.js). Steps 1–12 of the build plan are done (user tests to follow), plus an **Evaluation page** in the app, six languages, light and dark themes, the owner's **Dashboard, Analytics and Monitoring** with alerts, and most of the course's optional tasks (see [Optional tasks](#optional-tasks)).
+> Documentation: [ethics and privacy](docs/ethics-and-privacy.md), [technical decisions](docs/technical-decisions.md), [use cases](docs/example-use-cases.md), [known limitations](docs/known-limitations.md), [tests](docs/tests.md), [LLM critique](docs/llm-critique.md), [deployment](docs/deployment.md), [the rebuild next to Sprint 3](docs/sprint3-comparison.md).
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -283,8 +283,8 @@ Both modes are LangGraph graphs (`src/lib/agent/`). A run saves its progress aft
 every step (SQLite checkpoints in `data/checkpoints.db`), so it can pause for the
 user and continue later, also after a restart.
 
-- **Market for a product:** plan searches (two fixed ones plus the model's) → find
-  candidates in the results and in up to two comparison articles ("best …"), ranked
+- **Market for a product:** plan searches (three fixed ones plus the model's) → find
+  candidates in the results and in up to three comparison articles ("best …"), ranked
   by how many sources mention them → check each company on its
   website for this country (preferring the country's domain, e.g. a .de site) →
   **your review** → read prices first-hand, and when a price sits behind a form
@@ -356,10 +356,10 @@ Known limitations of the workflows:
 - A company whose site never names the country and has no legal notice at its usual
   address (e.g. Jamie, a German company with an English site) is left out; add it at the
   review, where your own knowledge counts.
-- Up to eight companies are checked per run; comparison articles help, but a well-known
+- Up to 14 candidates are checked per run (it stops at 8 confirmed); comparison articles help, but a well-known
   player can still be missed. Add it at the review.
 - Results still vary a little between runs: the model's own extra searches and its
-  reading of pages differ. Two fixed searches and ranking by results reduce this.
+  reading of pages differ. Three fixed searches and ranking by results reduce this.
 - A price is found behind a form only if the company states it on another page of
   its own site; filling in the form itself is not done.
 - A company's country site is found from search results, by trying its name on
@@ -427,7 +427,7 @@ figures relevant, so the second is now the final round (the earlier final round,
 | Revenue figures right | 100% | 100% | 100% |
 | Relationship labels right | 100% | 88% | 100% |
 | Customer names guessed | 0 | 0 | 0 |
-| Quotes found again in the text read | 98% | 100% | 100% |
+| Quotes found again in the text read | 100% | 100% | 100% |
 | Numbers in their quote | 98% | 99% | 99% |
 | Market figures shown that do not fit, unmarked | 2 of 9 | 0 (left out, or labelled "broader market" / "global") | 0 (64% relevant, 27% labelled "broader market" / "global", 1 figure the judges disagree on) |
 | Ask answered right | 75% | 83% | **84%** |
@@ -586,7 +586,7 @@ Also built, beyond the course's list:
 9. Exports: Markdown, PDF, slides — **done**
 10. Deployment: Cloud Run, Turso, Secret Manager, tests on every push, monitoring and alerts — **done**
 11. Documentation: ethics and privacy, technical decisions, use cases, known limitations, tests — **done** (user test results to follow)
-12. Final review against the Sprint 3 baseline
+12. Final review against the Sprint 3 baseline — **done** ([docs/sprint3-comparison.md](docs/sprint3-comparison.md): what is better, what changed, what was dropped and why; every doc checked against the code)
 13. EU funding as a source (after the capstone): EU-funded projects from CORDIS
     (its free JSON search) as official sources, with the same evidence rules; an
     "EU funding" section in reports (which companies and institutes are funded, and

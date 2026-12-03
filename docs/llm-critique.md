@@ -53,7 +53,7 @@ misread them.
 | # | Finding (severity) | Verdict |
 |---|---|---|
 | S1 | A reset link can be reused (high) | **Disagree**: `resetPasswordWithToken` first marks that exact link as used, and only if it is still unused (`accounts.ts`), so two clicks cannot both set a password; then it invalidates the account's other links and signs out every session in one batch. Tested |
-| S2 | The language cookie lacks HttpOnly and Secure (medium) | **Disagree**: the browser itself writes this cookie when you switch language, so it cannot be HttpOnly. It holds only "en" or "de". The session cookie is HttpOnly, SameSite=Lax and Secure over https |
+| S2 | The language cookie lacks HttpOnly and Secure (medium) | **Disagree**: the browser itself writes this cookie when you switch language, so it cannot be HttpOnly. It holds only a language code (en, de, fr, es, it or nl). The session cookie is HttpOnly, SameSite=Lax and Secure over https |
 | S3 | Safe downloads allow DNS rebinding (medium) | **Disagree**: the address is checked inside the DNS lookup at connection time, for every redirect, which is what stops rebinding (`safe-fetch.ts`). Tested with private, reserved and rebound addresses |
 
 ## Prompts

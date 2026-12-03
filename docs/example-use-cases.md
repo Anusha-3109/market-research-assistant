@@ -55,7 +55,7 @@ include a revenue chart with the one-off payment stacked on top.
 **Input:** *Market for a product*: product "AI transcription for doctors", country "Germany".
 
 **What it shows** (final evaluation round): Markavi keeps general meeting and dictation
-tools out (none wrongly included) and listed MedTalk AI, Corti and ClinicOS to look at.
+tools out (none wrongly included) and listed MedTalk AI, Corti and MediSync to look at.
 It missed 4 of the 5 companies in the answer key (among them Microsoft Dragon Copilot
 and Doctolib), so **your review** matters here: add the players you know. Most prices
 in this market are behind "contact sales"; the report shows them as not found on the

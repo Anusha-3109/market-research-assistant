@@ -33,7 +33,7 @@ from SEC XBRL data and one-off items from earnings releases; recurring revenue
 (total minus one-offs) is calculated by code and shown with its formula, never by the
 model. *Cost:* only US-listed companies; a company that files elsewhere has no deep-dive.
 
-**Sources with backups: Firecrawl, then Tavily, then free sources.** One entry point
+**Sources with backups: Firecrawl, then Tavily, then free sources** (news: Firecrawl, then Google News, then Tavily). One entry point
 (`SourceTools`) tries the next provider when one fails or runs out of credit, caches
 results for 24 hours (SEC for 7 days) so nothing is paid for twice, and reads pages
 through a safe download layer that checks the address at connection time (no private
@@ -83,11 +83,11 @@ found the same (53%, two rounds each), and gpt-4.1-mini still answered Ask best 
 80%); gpt-4o-mini came close in one round (79%) at 40% of the cost. *Cost:* one more service between the app and the model provider.
 
 **A model choice from a fixed list, with its evaluation shown.** The founder may choose
-the model for a run on the start screen (folded away; most keep the recommended one).
+the model for new runs in Settings, General (most keep the recommended one).
 The server accepts only the four models listed in `src/lib/agent/models.ts` (three from
 OpenAI, one from Google), never free text, so nobody can make the app call an expensive
 or untested model through the API. The model is saved with the run, used for every step
-and for Ask, and shown on the run page. Next to each model the start screen shows its
+and for Ask, and shown on the run page. Next to each model Settings shows its
 results from the saved evaluation rounds, so the choice is made on evidence. A model is
 offered only after a round in which it worked: Claude Haiku 5.5 (3 of 5 runs failed) and
 Mistral Large 4 (5 of 5 failed) were evaluated and left out. *Cost:* the prompts are tuned
