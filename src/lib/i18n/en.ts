@@ -1,7 +1,8 @@
 /**
  * The app's own words in English: the source list. Every key must also be in
- * de.ts (TypeScript checks it there). Placeholders look like {name}.
- * Report content is not here: it stays in the language of its sources.
+ * de.ts, fr.ts, es.ts, it.ts and nl.ts (TypeScript checks it there).
+ * Placeholders look like {name}. Report content is not here: it is written in
+ * the run's language, with quotes in the language of their sources.
  */
 export const en = {
   // ---------------------------------------------------------------- shared
@@ -24,8 +25,12 @@ export const en = {
   "nav.newResearch": "+ New research",
   "nav.account": "Account",
   "lang.label": "Language",
-  "lang.en": "English",
-  "lang.de": "Deutsch",
+  "lang.name.en": "English",
+  "lang.name.de": "German",
+  "lang.name.fr": "French",
+  "lang.name.es": "Spanish",
+  "lang.name.it": "Italian",
+  "lang.name.nl": "Dutch",
 
   // ---------------------------------------------------------------- sign in and reset
   "auth.tabs": "Sign in or create an account",
@@ -167,6 +172,47 @@ export const en = {
   "report.smallCompany": "Where a small company could fit",
   "report.largeOnly": "Only for large companies",
   "report.risks": "Risks",
+  "report.titleIn": "{subject} in {place}",
+
+  // ---------------------------------------------------------------- downloads (PDF, slides, Markdown)
+  "export.kind.market": "Market report",
+  "export.kind.deep": "Incumbent deep-dive",
+  "export.revenueSec": "Revenue (as reported to the SEC)",
+  "export.customerWins": "Customer wins",
+  "export.sources": "Sources",
+  "export.leftOut": "left out",
+  "export.notNamed": "{description} (not named by the source)",
+  "export.period.one_time": "one time",
+  "export.period.per_week": "per week",
+  "export.period.per_month": "per month",
+  "export.period.per_year": "per year",
+  "export.period.per_unit": "per unit",
+  "export.count.company": "{n} company",
+  "export.count.companies": "{n} companies",
+  "export.count.priceFound": "{found} of {n} price found",
+  "export.count.pricesFound": "{found} of {n} prices found",
+  "export.count.marketFigure": "{n} market figure",
+  "export.count.marketFigures": "{n} market figures",
+  "export.count.source": "{n} source",
+  "export.count.sources": "{n} sources",
+  "export.count.revenueFigure": "{n} revenue figure",
+  "export.count.revenueFigures": "{n} revenue figures",
+  "export.count.relationship": "{n} relationship",
+  "export.count.relationships": "{n} relationships",
+  "export.count.customerWin": "{n} customer win",
+  "export.count.customerWins": "{n} customer wins",
+  "export.atGlance": "At a glance",
+  "export.howToRead": "How to read this deck",
+  "export.read.refs": "Numbers in brackets [1] point to the sources at the end.",
+  "export.read.analysis": "“analysis” is Markavi's own judgement, resting on the facts it names.",
+  "export.read.estimates": "Market sizes are estimates by others; a customer a source does not name stays unnamed.",
+  "export.part": "{title} ({i} of {n})",
+  "export.revenueChart": "Revenue by period ($M, as reported)",
+  "export.recurring": "Recurring",
+  "export.oneOffPart": "One-off (part of the total)",
+  "export.note": "Numbers in brackets point to the sources at the end. “Analysis” is Markavi's own judgement, resting on the facts it names; market sizes are estimates by others.",
+  "export.footer": "Made with Markavi. Check important facts in the sources before you rely on them.",
+  "export.slideFooter": "Markavi · check important facts in the sources",
 
   // ---------------------------------------------------------------- run page
   "run.usage": "Model cost {cost} · search credits {credits} · {seconds} s active · model {model}",
@@ -226,6 +272,7 @@ export const en = {
   "start.starting": "Starting…",
   "start.model": "Model: {model}",
   "start.changeInSettings": "change in Settings",
+  "start.writtenIn": "The report is written in {language}. Quotes stay word for word in the language of their sources.",
 
   // ---------------------------------------------------------------- downloads
   "download.button": "Download",

@@ -7,6 +7,7 @@ import { THRESHOLDS } from "@/lib/admin/alerts";
 import { RANGES, type Dashboard, type Range } from "@/lib/admin/dashboard";
 import type { ServicesStatus } from "@/lib/admin/services";
 import type { MessageKey } from "@/lib/i18n/translate";
+import { localeOf } from "@/lib/i18n/languages";
 
 const BLUE = "#2a78d6";
 const GREY = "#898781";
@@ -61,7 +62,7 @@ export function AdminDashboard({ limits }: { limits: { searches: number; pageRea
     };
   }, [range]);
 
-  const locale = language === "de" ? "de-DE" : "en-GB";
+  const locale = localeOf(language);
   const num = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: 0 });
   const money = (n: number) => `$${n.toFixed(n > 0 && n < 0.1 ? 3 : 2)}`;
   const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(0)}k` : String(Math.round(n)));

@@ -10,7 +10,8 @@ import { runProgress, type Progress } from "@/lib/agent/progress";
 import { BudgetedSources, type AgentDeps, type SaveDecision, type SaveRequest } from "@/lib/agent/common";
 import { buildDeepDiveGraph, type DeepDiveReviewDecision, type DeepDiveReviewRequest } from "@/lib/agent/deep-dive";
 import { buildMarketGraph, type MarketReviewDecision, type MarketReviewRequest } from "@/lib/agent/market";
-import { OpenRouterCaller, type ModelCaller } from "@/lib/agent/model";
+import { inLanguage, OpenRouterCaller, type ModelCaller } from "@/lib/agent/model";
+import type { Language } from "@/lib/i18n/languages";
 import { DEFAULT_AGENT_MODEL, modelOfRun, type AgentModelId } from "@/lib/agent/models";
 import { TESTED_GENERATION, type Generation } from "@/lib/agent/generation";
 import { checkDeepDiveInput, checkMarketInput } from "@/lib/agent/validate-input";
@@ -141,8 +142,10 @@ export class ResearchRunner {
       runId,
       store,
       sources: custom.sources ?? new BudgetedSources(await createSourceTools(runId, getConfig(), run?.disabledTools ?? []), budget),
-      model: custom.model ?? (new OpenRouterCaller(runId, recorder, budget, { ...getConfig(), OPENROUTER_MODEL: model }, run?.generation) as ModelCaller),
+      // The report's own text in the run's language; quotes and search queries stay as they are (prompts.ts).
+      model: inLanguage(custom.model ?? (new OpenRouterCaller(runId, recorder, budget, { ...getConfig(), OPENROUTER_MODEL: model }, run?.generation) as ModelCaller), run?.language ?? "en"),
       now: custom.now,
+      language: run?.language ?? "en",
     };
     return { store, recorder, deps };
   }
@@ -188,11 +191,12 @@ export class ResearchRunner {
     model: AgentModelId = DEFAULT_AGENT_MODEL,
     generation: Generation = TESTED_GENERATION,
     disabledTools: readonly ToolName[] = [],
+    language: Language = "en",
   ): Promise<{ runId: string; warnings: string[] }> {
     const checked = mode === "market" ? checkMarketInput(input as MarketInput) : checkDeepDiveInput(input as DeepDiveInput);
     const runId = `run-${randomUUID()}`;
     const { store } = await this.parts(runId);
-    await store.createRun(runId, mode, checked.value as Record<string, string>, userId, model, generation, disabledTools);
+    await store.createRun(runId, mode, checked.value as Record<string, string>, userId, model, generation, disabledTools, language);
     this.inBackground(runId, () => this.advance(runId, mode, { runId, input: checked.value }));
     return { runId, warnings: checked.warnings };
   }

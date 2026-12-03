@@ -436,6 +436,31 @@ describe("tool switches", () => {
   });
 });
 
+describe("the report language", () => {
+  const startWith = async (headers: Record<string, string>) => {
+    const response = await start(new Request("http://local/api", { method: "POST", body: JSON.stringify({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" } }), headers }));
+    return ((await response.json()) as { runId: string }).runId;
+  };
+
+  it("is the account's language, else the page's cookie, saved with the run; Ask answers in the account's language", async () => {
+    // No language saved yet: the page's language cookie decides.
+    const fromCookie = await startWith({ cookie: `markavi_session=${token}; markavi_lang=it` });
+    expect((await new ReportStore(db).getRun(fromCookie))?.language).toBe("it");
+    await until(fromCookie, (s) => s.status === "waiting_review");
+
+    const user = await accounts.userForSession(token);
+    await accounts.updateSettings(user!.id, { language: "fr" });
+    const id = await startWith({ cookie: `markavi_session=${token}; markavi_lang=it` });
+    expect((await new ReportStore(db).getRun(id))?.language).toBe("fr");
+    await until(id, (s) => s.status === "waiting_review");
+    await resume(post({ action: "approve" }), ctx(id));
+    await until(id, (s) => s.pending?.kind === "save");
+
+    await ask(post({ question: "Quel est le prix le plus bas ?" }), ctx(id));
+    expect(askModels.at(-1)!.calls[0].system).toContain("Write the answer in French.");
+  });
+});
+
 describe("a run whose saved progress is missing", () => {
   it("is shown as failed with a message, instead of waiting forever", async () => {
     await db.execute(`INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES ('run-lost', 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'waiting_review', '2026-11-30T10:00:00Z', '2026-11-30T10:00:00Z', (SELECT id FROM users))`);

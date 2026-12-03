@@ -4,6 +4,7 @@ import { useI18n } from "@/components/i18n-provider";
 import { modelLabel } from "@/lib/agent/models";
 import type { FeedbackStats } from "@/lib/feedback";
 import type { MessageKey } from "@/lib/i18n/translate";
+import { localeOf } from "@/lib/i18n/languages";
 
 function Tile({ label, value, note }: { label: string; value: string; note: string }) {
   return (
@@ -18,7 +19,7 @@ function Tile({ label, value, note }: { label: string; value: string; note: stri
 /** Settings, Admin (the owner only): how answers and reports were rated in the last 7 days. */
 export function FeedbackDashboard({ stats }: { stats: FeedbackStats }) {
   const { t, language } = useI18n();
-  const date = (at: string) => new Date(at).toLocaleDateString(language === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const date = (at: string) => new Date(at).toLocaleDateString(localeOf(language), { day: "numeric", month: "short", timeZone: "UTC" });
   return (
     <section className="rounded-xl border bg-card p-5 shadow-sm">
       <h2 className="font-medium">{t("fb.title")}</h2>

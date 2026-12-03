@@ -68,7 +68,7 @@ export const ABOUT =
   "'Market for a product' (product + country: competitors, prices, sources) and 'Incumbent deep-dive' (a listed company " +
   "that leads a market: SEC filings, revenue, customers, partners, gaps). Every fact must carry a source ID and a quote " +
   "checked in code; the user approves the competitor review and saving the report; 'Ask about this report' answers only " +
-  "from the report's facts. Accounts, an owner (first account) with admin settings, English and German.";
+  "from the report's facts. Accounts, an owner (first account) with admin settings, six languages (English, German, French, Spanish, Italian, Dutch).";
 
 export const findingsSchema = z.object({
   summary: z.string().describe("Two or three sentences: the overall judgement for this side."),

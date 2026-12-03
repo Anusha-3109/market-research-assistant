@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "@/components/i18n-provider";
+import { localeOf } from "@/lib/i18n/languages";
+import { browserLanguage } from "@/lib/i18n/server-messages";
 import { Button } from "@/components/ui/button";
 import { modelLabel } from "@/lib/agent/models";
 import { api } from "@/lib/client/api";
@@ -23,7 +25,8 @@ const KIND_TEXT: Record<UsageKind, string> = {
 };
 
 const usd = (n: number) => `$${n < 0.01 && n > 0 ? n.toFixed(4) : n.toFixed(3)}`;
-const count = (n: number) => n.toLocaleString("en-US");
+/** A count in the page's language: 1,234 in English, 1.234 in German. */
+const count = (n: number) => n.toLocaleString(localeOf(browserLanguage()));
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 /** "1 call", "5 calls"; "1 credit", "8 credits". */
 const callsText = (t: ReturnType<typeof useT>, n: number) => (n === 1 ? t("usage.callOne") : t("usage.callsN", { n: count(n) }));

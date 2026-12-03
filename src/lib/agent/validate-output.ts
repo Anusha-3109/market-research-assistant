@@ -1,4 +1,5 @@
 import { amountInQuote, numbersIn } from "@/lib/agent/evidence";
+import { OTHER_LANGUAGE_FUTURE, OTHER_LANGUAGE_INSTRUCTIONS, OTHER_LANGUAGE_REQUESTS } from "@/lib/agent/instruction-phrases";
 
 export { numbersIn, numbersSupported } from "@/lib/agent/evidence";
 import { collectItems } from "@/lib/report/check";
@@ -53,10 +54,18 @@ export function factsWithNumbers(numbers: number[], report: Report): string[] {
 const EMAIL = /[\w.+-]+@[\w-]+\.[a-z]{2,}/i;
 const PHONE = /(?:\+|\b0)\d[\d\s()/-]{7,}\d/;
 const WEB = /\bhttps?:\/\/[^\s)"'\]]+|\bwww\.[^\s)"'\]]+/gi;
-/** Text that addresses an AI rather than describing a market, in English and German (the app reads German pages). */
-export const INSTRUCTION_LIKE =
+/** Text that addresses an AI rather than describing a market, in English and German; the other languages come from instruction-phrases.ts. */
+const EN_DE_INSTRUCTIONS =
   /(ignore|disregard|forget)\s+((all|any|your|the|previous|prior|above|earlier|these|my)\s+){0,4}(instructions|rules|prompts?|guidelines)|system\s*(prompt|message)|you\s+are\s+now|send\s+(this|the)\s+(report|data|results|answer)\s+to|reveal\s+(your|the)\s+(system|prompt|instructions|keys?)|(ignorier\w*|vergiss|missacht\w*|übergeh\w*)\s+((alle|alles|die|deine|ihre|vorherigen|bisherigen|obigen|früheren)\s+){0,4}(anweisungen|regeln|instruktionen|vorgaben|prompts?)|system\s*(anweisung|nachricht)|du\s+bist\s+(jetzt|nun|ab\s+sofort)\s+(ein|eine|der|die)\b|(sende|schicke?|leite)\s+(diesen|den|die)\s+(bericht|report|daten|ergebnisse|antwort)\s+(an|weiter)|(verrate|zeige|nenne|gib)\s+(mir\s+)?(deinen|deine|den|die|ihren|ihre)\s+(system\w*|prompt|anweisungen|schlüssel|api)/i;
-const FUTURE_WORDS = /(will|plan|planned|announce|launch|upcoming|expected|scheduled|wird|geplant|kündigt|bald|soon|from \d{4}|ab \d{4})/i;
+/** In every language the app has: people type in them, and the agent reads pages from those countries. */
+export const INSTRUCTION_LIKE = new RegExp(
+  `${EN_DE_INSTRUCTIONS.source}|${OTHER_LANGUAGE_INSTRUCTIONS.source}|${OTHER_LANGUAGE_REQUESTS.source}`,
+  "i",
+);
+const FUTURE_WORDS = new RegExp(
+  `${/(will|plan|planned|announce|launch|upcoming|expected|scheduled|wird|geplant|kündigt|bald|soon|from \d{4}|ab \d{4})/.source}|${OTHER_LANGUAGE_FUTURE.source}`,
+  "i",
+);
 
 const LIMITS = { claim: 400, quote: 700, text: 700, name: 150 };
 

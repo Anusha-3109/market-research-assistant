@@ -4,18 +4,54 @@ import { flowDiagram } from "@/components/markavi/how-it-works";
 import { limitNotice } from "@/lib/auth/limits";
 import { de } from "@/lib/i18n/de";
 import { en, type MessageKey } from "@/lib/i18n/en";
+import { es } from "@/lib/i18n/es";
+import { fr } from "@/lib/i18n/fr";
+import { it as itList } from "@/lib/i18n/it";
+import { asLanguage, LANGUAGES, localeOf, NATIVE_NAMES, type Language } from "@/lib/i18n/languages";
+import { nl } from "@/lib/i18n/nl";
 import { translateServerMessage } from "@/lib/i18n/server-messages";
 import { translate, translator } from "@/lib/i18n/translate";
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+const LISTS = { de, fr, es, it: itList, nl } as const;
+const KEYS = Object.keys(en) as MessageKey[];
 
 describe("the word lists", () => {
-  it("have a German text for every English one, with the same placeholders", () => {
-    for (const key of Object.keys(en) as MessageKey[]) {
-      expect(de[key], key).toBeTruthy();
-      expect(placeholders(de[key]), key).toEqual(placeholders(en[key]));
+  it("cover every language in the menu", () => {
+    expect(Object.keys(LISTS).sort()).toEqual(LANGUAGES.filter((l) => l !== "en").sort());
+  });
+
+  it.each(Object.entries(LISTS))("have a %s text for every English one, with the same placeholders", (_, list) => {
+    for (const key of KEYS) {
+      expect(list[key], key).toBeTruthy();
+      expect(placeholders(list[key]), key).toEqual(placeholders(en[key]));
     }
-    expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
+    expect(Object.keys(list).sort()).toEqual([...KEYS].sort());
+  });
+
+  it.each(Object.entries(LISTS))("leave few %s texts as in English (only names such as PDF or Firecrawl)", (_, list) => {
+    const same = KEYS.filter((k) => list[k] === en[k]);
+    expect(same.length / KEYS.length).toBeLessThan(0.08);
+  });
+
+  it.each(Object.entries(LISTS))("start the %s download counts with the number (the slides show it large)", (_, list) => {
+    for (const key of KEYS.filter((k) => k.startsWith("export.count."))) expect(list[key], key).toMatch(/^\{(n|found)\}/);
+  });
+
+  it("give dates and numbers in each language's own form", () => {
+    expect(LANGUAGES.map(localeOf)).toEqual(["en-GB", "de-DE", "fr-FR", "es-ES", "it-IT", "nl-NL"]);
+    const day = (l: Language) => new Date("2026-12-03T12:00:00Z").toLocaleDateString(localeOf(l), { day: "numeric", month: "short", timeZone: "UTC" });
+    expect(day("en")).toBe("3 Dec");
+    expect(day("fr")).toMatch(/^3 déc/);
+    expect((1234.5).toLocaleString(localeOf("de"))).toBe("1.234,5");
+    expect((1234.5).toLocaleString(localeOf("en"))).toBe("1,234.5");
+  });
+
+  it("name each language in itself in the menu, and in the page's language in sentences", () => {
+    expect(NATIVE_NAMES.fr).toBe("Français");
+    expect(translate("de", "start.writtenIn", { language: translate("de", "lang.name.fr") })).toContain("Französisch");
+    expect(asLanguage("xx")).toBe("en");
+    expect(asLanguage("nl")).toBe("nl");
   });
 
   it("fill the alert rules from the shared thresholds, in both languages", () => {
@@ -46,6 +82,13 @@ describe("messages from the server", () => {
     expect(translateServerMessage('"Atlantis" is not in the list of countries the checks know, so the country checks (local web address, language) are limited.', "de")).toContain("„Atlantis“");
   });
 
+  it("are shown in every other language too", () => {
+    for (const language of LANGUAGES.filter((l) => l !== "en")) {
+      expect(translateServerMessage("Please sign in.", language), language).toBe(translate(language, "srv.signIn"));
+      expect(translateServerMessage("Product is too long (at most 100 characters).", language), language).toContain("100");
+    }
+  });
+
   it("stay as they are in English, and when not listed", () => {
     expect(translateServerMessage("Please sign in.", "en")).toBe("Please sign in.");
     expect(translateServerMessage("A message nobody listed.", "de")).toBe("A message nobody listed.");
@@ -54,7 +97,7 @@ describe("messages from the server", () => {
 
 describe("the How it works diagrams", () => {
   it("are Mermaid flowcharts with every step named, in both languages, and quotes that cannot break the syntax", () => {
-    for (const language of ["en", "de"] as const) {
+    for (const language of LANGUAGES) {
       const t = translator(language);
       for (const kind of ["overview", "market", "deep"] as const) {
         const code = flowDiagram(kind, t);

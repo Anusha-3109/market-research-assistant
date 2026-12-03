@@ -1,6 +1,7 @@
 import { Document, Link, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { Report } from "@/lib/report/schema";
 import { reportOutline, type Line } from "@/lib/export/outline";
+import { translator, type Translate } from "@/lib/i18n/translate";
 
 /**
  * A saved report as a PDF, made on the server from the same outline as the
@@ -59,8 +60,8 @@ function LineRow({ line }: { line: Line }) {
   );
 }
 
-function ReportPdf({ report }: { report: Report }) {
-  const o = reportOutline(report);
+function ReportPdf({ report, t }: { report: Report; t: Translate }) {
+  const o = reportOutline(report, t);
   return (
     <Document title={o.title} author="Markavi" subject={`${o.kind}: ${o.subject}`} creator="Markavi" producer="Markavi">
       <Page size="A4" style={s.page}>
@@ -69,18 +70,18 @@ function ReportPdf({ report }: { report: Report }) {
           {o.kind} · {pdfText(o.subject)} · {o.date} · {o.summary.join(" · ")}
         </Text>
         <Text style={s.note}>
-          Numbers in brackets point to the sources at the end. &quot;Analysis&quot; is Markavi&apos;s own judgement, resting on the facts it names; market sizes are estimates by others.
+          {pdfText(t("export.note"))}
         </Text>
         {o.blocks.map((b) => (
           <View key={b.title}>
             <Text style={s.h2} minPresenceAhead={24}>
               {b.title}
             </Text>
-            {b.lines.length ? b.lines.map((l, i) => <LineRow key={i} line={plain(l)} />) : <Text style={s.empty}>Nothing found.</Text>}
+            {b.lines.length ? b.lines.map((l, i) => <LineRow key={i} line={plain(l)} />) : <Text style={s.empty}>{t("common.nothingFound")}</Text>}
           </View>
         ))}
         <Text style={s.h2} minPresenceAhead={24}>
-          Sources
+          {t("export.sources")}
         </Text>
         {o.sources.map((src) => (
           <View key={src.n} style={s.source} wrap={false}>
@@ -99,7 +100,7 @@ function ReportPdf({ report }: { report: Report }) {
           </View>
         ))}
         <View style={s.footer} fixed>
-          <Text>Made with Markavi. Check important facts in the sources before you rely on them.</Text>
+          <Text>{pdfText(t("export.footer"))}</Text>
           <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>
@@ -107,6 +108,7 @@ function ReportPdf({ report }: { report: Report }) {
   );
 }
 
-export async function reportPdf(report: Report): Promise<Buffer> {
-  return renderToBuffer(<ReportPdf report={report} />);
+/** In the report's language (headings, labels and notes; the text is as written). */
+export async function reportPdf(report: Report, t: Translate = translator("en")): Promise<Buffer> {
+  return renderToBuffer(<ReportPdf report={report} t={t} />);
 }

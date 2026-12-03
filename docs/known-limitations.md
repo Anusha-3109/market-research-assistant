@@ -53,14 +53,25 @@ the evaluation ([eval/results/](../eval/results)) and the live deployment.
 
 ## Languages
 
-- **Reports stay in English** (facts and quotes in the language of their sources); only
-  the app's own words, messages and the reset email switch to German. Writing the
-  analysis in German would need its prompts and the evaluation redone in German.
-- **The German texts were written for this app and not yet reviewed by a native
-  speaker;** a review would catch wording that sounds translated.
-- **A few texts from a run stay in English in the German app:** the reasons a company was
+- **A report in another language is not evaluated.** A report is written in the
+  language chosen when the run starts (claims, labels and analysis; quotes stay in the
+  language of their sources), but the evaluation runs in English only, so the scores say
+  nothing about French or Dutch wording. Numbers are kept as their quote writes them, so
+  the number check still works, but a model may still reword one and lose that fact.
+- **Searches follow the country, not the language:** a French report on the German
+  market still searches German and English pages.
+- **The German, French, Spanish, Italian and Dutch texts were written for this app and not
+  yet reviewed by native speakers;** a review would catch wording that sounds translated.
+  A few sentences with a placeholder cannot agree in gender or take the right article
+  (French "au/aux" before a country), so they are phrased around it.
+- **Dollar amounts keep the US form** ($0.125) in every language, as the costs are
+  billed in dollars; dates and other numbers follow the language.
+- **Only languages with Latin letters:** the PDF uses its built-in font, which has the
+  letters of these six languages but not, for example, Polish ł or any non-Latin script.
+- **A few texts from a run stay in English in the other languages:** the reasons a company was
   left out, and what the final check changed, since they are written while the run works.
-- **Downloads are in English** (Markdown, PDF and slides), like the report.
+- **Downloads use the report's language** (headings, counts and labels), not the page's:
+  a report written in French downloads with French headings even when the app is in English.
 
 ## Downloads
 

@@ -4,6 +4,7 @@ import { exportFileName } from "@/lib/export/outline";
 import { reportPdf } from "@/lib/export/pdf";
 import { reportSlides } from "@/lib/export/slides";
 import { ReportStore } from "@/lib/report/store";
+import { translator } from "@/lib/i18n/translate";
 import { getApp } from "@/lib/server/app";
 import { requireOwnedRun, requireUser } from "@/lib/server/auth";
 import { errorResponse } from "@/lib/server/http";
@@ -24,10 +25,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const format = formatSchema.parse(new URL(request.url).searchParams.get("format"));
     const db = await getApp().db();
     await requireOwnedRun(db, id, user.id);
-    const report = await new ReportStore(db).loadReport(id);
+    const store = new ReportStore(db);
+    const report = await store.loadReport(id);
     if (!report) return Response.json({ error: "This report is not saved yet. Save it first, then download it." }, { status: 409 });
 
-    const body = format === "md" ? reportMarkdown(report) : format === "pdf" ? await reportPdf(report) : await reportSlides(report);
+    // Headings and labels in the language the report was written in.
+    const t = translator((await store.getRun(id))?.language ?? "en");
+    const body = format === "md" ? reportMarkdown(report, t) : format === "pdf" ? await reportPdf(report, t) : await reportSlides(report, t);
     const name = exportFileName(report, format);
     return new Response(typeof body === "string" ? body : new Uint8Array(body), {
       headers: {

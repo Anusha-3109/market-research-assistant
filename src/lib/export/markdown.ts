@@ -1,5 +1,6 @@
 import type { Report } from "@/lib/report/schema";
 import { reportOutline, type Line } from "@/lib/export/outline";
+import { translator, type Translate } from "@/lib/i18n/translate";
 
 /**
  * A saved report as Markdown. Text from web pages is escaped, so a page cannot
@@ -26,24 +27,25 @@ function line(l: Line): string {
   return `- ${text}${refs}${tags}`;
 }
 
-export function reportMarkdown(report: Report): string {
-  const o = reportOutline(report);
+/** In the report's language (headings, labels and notes; the text is as written). */
+export function reportMarkdown(report: Report, t: Translate = translator("en")): string {
+  const o = reportOutline(report, t);
   const out: string[] = [
     `# ${mdText(o.title)}`,
     "",
     `${o.kind} · ${mdText(o.subject)} · ${o.date}`,
     "",
-    `${o.summary.join(" · ")}. Numbers in brackets point to the sources at the end. *Analysis* is Markavi's own judgement, resting on the facts it names; market sizes are estimates by others.`,
+    `${o.summary.join(" · ")}. ${mdText(t("export.note"))}`,
   ];
   for (const b of o.blocks) {
     out.push("", `## ${mdText(b.title)}`, "");
-    out.push(...(b.lines.length ? b.lines.map(line) : ["Nothing found."]));
+    out.push(...(b.lines.length ? b.lines.map(line) : [mdText(t("common.nothingFound"))]));
   }
-  out.push("", "## Sources", "");
+  out.push("", `## ${mdText(t("export.sources"))}`, "");
   for (const s of o.sources) {
     const title = s.url ? `[${mdText(s.title)}](${mdUrl(s.url)})` : mdText(s.title);
     out.push(`${s.n}. ${title} · ${mdText(s.site)}${s.label ? ` *(${s.label})*` : ""}`);
   }
-  out.push("", "---", "", "Made with Markavi. Check important facts in the sources before you rely on them.", "");
+  out.push("", "---", "", mdText(t("export.footer")), "");
   return out.join("\n");
 }

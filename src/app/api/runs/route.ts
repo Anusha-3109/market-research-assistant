@@ -5,6 +5,10 @@ import { getApp } from "@/lib/server/app";
 import { DEEP_DIVE_OFF, loadDisabledTools, ToolSwitchError } from "@/lib/sources/switches";
 import { accounts, requireUser, requireUserForChange } from "@/lib/server/auth";
 import { errorResponse, readJson, startSchema } from "@/lib/server/http";
+import { asLanguage, LANGUAGE_COOKIE } from "@/lib/i18n/languages";
+
+const languageCookie = (request: Request) =>
+  request.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(`${LANGUAGE_COOKIE}=`))?.slice(LANGUAGE_COOKIE.length + 1);
 
 /** Your runs, newest first. */
 export async function GET(request: Request) {
@@ -38,7 +42,9 @@ export async function POST(request: Request) {
     // The tools the owner turned off (Settings, Admin) apply to every account's new runs.
     const disabledTools = await loadDisabledTools(await app.db());
     if (body.mode === "deep_dive" && disabledTools.includes("sec")) throw new ToolSwitchError(DEEP_DIVE_OFF);
-    const { runId, warnings } = await app.runner.startInBackground(body.mode, body.input, user.id, model, generation, disabledTools);
+    // The report is written in the account's language (or the page's, before one was saved).
+    const language = asLanguage(saved.language ?? languageCookie(request));
+    const { runId, warnings } = await app.runner.startInBackground(body.mode, body.input, user.id, model, generation, disabledTools, language);
     return Response.json({ runId, warnings }, { status: 202 });
   } catch (error) {
     return errorResponse(error, { userId, route: "runs" });

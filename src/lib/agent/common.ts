@@ -5,6 +5,9 @@ import type { ModelCaller } from "@/lib/agent/model";
 import { LimitReachedError, type RunBudget } from "@/lib/agent/budget";
 import type { EvidenceSnapshot } from "@/lib/agent/evidence";
 import { system } from "@/lib/agent/prompts";
+import { countryTld } from "@/lib/agent/countries";
+import { localeOf, type Language } from "@/lib/i18n/languages";
+import { translate } from "@/lib/i18n/translate";
 import { checkOutput, factsWithNumbers, unsupportedAnalysisNumbers } from "@/lib/agent/validate-output";
 import { checkReport, collectItems, type Issue } from "@/lib/report/check";
 import type { Report } from "@/lib/report/schema";
@@ -71,6 +74,26 @@ export interface AgentDeps {
   model: ModelCaller;
   store: ReportStore;
   now?: () => Date;
+  /** The language the report is written in (English when not given). */
+  language?: Language;
+}
+
+/**
+ * The report's title in its language: "AI meeting assistant in Germany",
+ * "AI meeting assistant – Allemagne". A known country is named in that language.
+ */
+export function reportTitle(language: Language, subject: string, place: string, isCountry = false): string {
+  // The country's domain ending gives its region code: "de" → DE, "co.uk" → GB.
+  const code = isCountry && language !== "en" ? countryTld(place)?.split(".").pop() : null;
+  let name = place;
+  if (code) {
+    try {
+      name = new Intl.DisplayNames([localeOf(language)], { type: "region" }).of(code === "uk" ? "GB" : code.toUpperCase()) ?? place;
+    } catch {
+      name = place;
+    }
+  }
+  return translate(language, "report.titleIn", { subject, place: name });
 }
 
 /** Fields every workflow state has. */

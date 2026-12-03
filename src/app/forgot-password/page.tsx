@@ -1,6 +1,10 @@
 import { ForgotPasswordForm } from "@/components/markavi/password-reset-forms";
+import { serverT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Forgot password · Markavi" };
+/** The tab's title in the page's language (from the cookie, like the rest of the page). */
+export async function generateMetadata() {
+  return { title: `${(await serverT())("reset.forgotTitle")} · Markavi` };
+}
 
 export default function ForgotPasswordPage() {
   return (

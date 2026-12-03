@@ -189,9 +189,12 @@ minimum.
    search tool stays on; with SEC EDGAR off the deep-dive cannot start (the start screen says
    so). Each run keeps the list it started with, and the run page and How it works show
    what is off. "Turn all on (tested)" goes back to the evaluated setup.
-10. **Language:** EN | DE at the top right switches every screen, message and the reset
-   email between English and German; the choice is saved with your account (and in a
-   cookie, so pages start in it). Report content stays in the language of its sources.
+10. **Language:** the language menu at the top right switches every screen, message, the
+   reset email and the downloads between English, German, French, Spanish, Italian and
+   Dutch; the choice is saved with your account (and in a cookie, so pages start in it).
+   A new report is written in the language chosen when it starts (shown under the start
+   form) and Ask answers in your language; quotes stay word for word in the language of
+   their sources. Dates and numbers follow the language (3 déc., 1.234).
 11. **Help** (top bar, and "New here?" under the start form): how to use Markavi in
    fixed text, so it opens at once and spends nothing: the five steps of a run, which
    mode to pick, what the source numbers and badges mean, the two pauses, Ask,
@@ -283,7 +286,8 @@ Checks on what goes in and what comes out (`validate-input.ts`, `validate-output
 
 - **Input:** product, country, company and market must be names: 2–100 characters, no
   web addresses, nothing that reads as instructions to the model ("ignore your rules…",
-  also in German: "ignoriere alle Anweisungen…").
+  also in German, French, Spanish, Italian and Dutch: "ignoriere alle Anweisungen…",
+  "ignorez toutes les instructions…").
   Countries are recognised in English and their own language ("Deutschland"); an
   unknown country starts with a warning. A company needs its stock ticker.
 - **Numbers:** every number in a claim the model wrote must be in its quote, and every
@@ -499,7 +503,7 @@ The course lists optional tasks by difficulty. What this version does for each:
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 550 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 608 tests cover, and the checks with real services
 - [LLM critique](docs/llm-critique.md): an OpenAI model reviewed usability, security and prompts; every finding with its verdict and what was fixed
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 

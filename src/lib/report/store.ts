@@ -3,6 +3,7 @@ import { checkReport, formatIssues, type Issue } from "@/lib/report/check";
 import { SCHEMA_VERSION, sourceSchema, type Report, type ReportMode } from "@/lib/report/schema";
 import { generationOf, TESTED_GENERATION, type Generation } from "@/lib/agent/generation";
 import { disabledToolsOf, type ToolName } from "@/lib/sources/switches";
+import { asLanguage, type Language } from "@/lib/i18n/languages";
 
 export type RunStatus = "running" | "waiting_review" | "stopped" | "done" | "failed";
 
@@ -19,6 +20,8 @@ export interface Run {
   generation: Generation;
   /** Tools turned off when the run started (none for older runs). */
   disabledTools: ToolName[];
+  /** The language the report is written in, from the account when the run started (English for older runs). */
+  language: Language;
 }
 
 /** Thrown when a report breaks a rule; nothing is saved. */
@@ -60,14 +63,15 @@ export class ReportStore {
     model: string | null = null,
     generation: Generation = TESTED_GENERATION,
     disabledTools: readonly ToolName[] = [],
+    language: Language = "en",
   ): Promise<Run> {
     const off = disabledToolsOf([...disabledTools]);
     const at = this.now().toISOString();
     await this.db.execute({
-      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id, model, temperature, max_tokens, disabled_tools) VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?, ?, ?)`,
-      args: [id, mode, JSON.stringify(input), at, at, userId, model, generation.temperature, generation.maxTokens, off.length ? JSON.stringify(off) : null],
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id, model, temperature, max_tokens, disabled_tools, language) VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [id, mode, JSON.stringify(input), at, at, userId, model, generation.temperature, generation.maxTokens, off.length ? JSON.stringify(off) : null, language],
     });
-    return { id, mode, input, status: "running", createdAt: at, updatedAt: at, model, generation, disabledTools: off };
+    return { id, mode, input, status: "running", createdAt: at, updatedAt: at, model, generation, disabledTools: off, language };
   }
 
   async setRunStatus(id: string, status: RunStatus): Promise<void> {
@@ -92,6 +96,7 @@ export class ReportStore {
       model: row.model == null ? null : String(row.model),
       generation: generationOf({ temperature: row.temperature, maxTokens: row.max_tokens }),
       disabledTools: row.disabled_tools == null ? [] : disabledToolsOf(String(row.disabled_tools)),
+      language: asLanguage(row.language),
     };
   }
 

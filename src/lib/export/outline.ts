@@ -1,11 +1,13 @@
 import type { Analysis, Fact, Report } from "@/lib/report/schema";
+import { translator, type MessageKey, type Translate } from "@/lib/i18n/translate";
 
 /**
  * A saved report as plain sections and lines, the same content the report page
  * shows: each fact keeps the numbers of its sources ([1] is the first source in
  * the list), analysis and estimates keep their labels, and a customer the source
  * does not name stays unnamed. Markdown, PDF and slides are all made from this,
- * so the three downloads always say the same thing. No model is called.
+ * so the three downloads always say the same thing. No model is called. The
+ * headings and labels are in the report's language (the text is as written).
  */
 
 export interface Line {
@@ -21,6 +23,8 @@ export interface Line {
 export interface Block {
   title: string;
   lines: Line[];
+  /** The deep-dive's revenue section, which gets a chart in the slides. */
+  revenue?: boolean;
 }
 
 export interface SourceLine {
@@ -29,7 +33,8 @@ export interface SourceLine {
   site: string;
   /** Only http and https addresses; anything else is dropped. */
   url: string | null;
-  label: "own website" | "official filing" | null;
+  /** "own website" or "official filing", in the report's language. */
+  label: string | null;
 }
 
 /** One period: the reported total split into recurring and one-off, so the bar's height is the total. */
@@ -68,11 +73,9 @@ export function safeUrl(url: string | null | undefined): string | null {
 /** One line of text: no line breaks or control characters from fetched pages. */
 const clean = (s: string) => s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-const PERIOD: Record<string, string> = { one_time: "one time", per_week: "per week", per_month: "per month", per_year: "per year", per_unit: "per unit", other: "" };
-
-export function reportOutline(report: Report): Outline {
+export function reportOutline(report: Report, t: Translate = translator("en")): Outline {
+  const plural = (n: number, one: MessageKey, many: MessageKey) => t(n === 1 ? one : many, { n });
+  const period = (p: string) => (p === "other" ? "" : t(`export.period.${p}` as MessageKey));
   const number = new Map(report.sources.map((s, i) => [s.id, i + 1]));
   const refs = (fact: Fact | null | undefined) => [...new Set((fact?.sourceIds ?? []).map((id) => number.get(id)).filter((n): n is number => n !== undefined))];
 
@@ -90,12 +93,12 @@ export function reportOutline(report: Report): Outline {
   const analysis = (a: Analysis): Line => ({
     text: clean(a.text),
     refs: [...new Set(a.basedOn.flatMap((id) => factSources.get(id) ?? []).map((s) => number.get(s)).filter((n): n is number => n !== undefined))],
-    tags: ["analysis"],
+    tags: [t("report.analysis")],
   });
   const fact = (f: Fact, text = f.claim, tags: string[] = []): Line => ({ text: clean(text), refs: refs(f), tags });
 
   const blocks: Block[] = [];
-  const add = (title: string, lines: Line[]) => blocks.push({ title, lines });
+  const add = (title: string, lines: Line[], revenue = false) => blocks.push({ title, lines, ...(revenue ? { revenue } : {}) });
   let summary: string[];
   let revenue: RevenueBar[] = [];
   let subject: string;
@@ -106,52 +109,66 @@ export function reportOutline(report: Report): Outline {
     const name = (id: string) => b.competitors.find((c) => c.id === id)?.name ?? id;
     const included = b.competitors.filter((c) => c.included);
     const found = b.prices.filter((p) => p.status === "found");
-    summary = [plural(included.length, "company", "companies"), `${found.length} of ${plural(b.prices.length, "price")} found`, plural(b.marketFigures.length, "market figure"), plural(report.sources.length, "source")];
-    add("Overview", b.overview.map((x) => (x.kind === "analysis" ? analysis(x) : fact(x))));
-    add("Competitors", [
+    summary = [
+      plural(included.length, "export.count.company", "export.count.companies"),
+      t(b.prices.length === 1 ? "export.count.priceFound" : "export.count.pricesFound", { found: found.length, n: b.prices.length }),
+      plural(b.marketFigures.length, "export.count.marketFigure", "export.count.marketFigures"),
+      plural(report.sources.length, "export.count.source", "export.count.sources"),
+    ];
+    add(t("report.overview"), b.overview.map((x) => (x.kind === "analysis" ? analysis(x) : fact(x))));
+    add(t("report.competitors"), [
       ...included.map((c) => {
         const site = safeUrl(c.website);
         return { text: clean(site ? `${c.name} (${new URL(site).hostname.replace(/^www\./, "")})` : c.name), refs: refs(c.sellsInCountry), tags: [] };
       }),
-      ...b.competitors.filter((c) => !c.included).map((c) => ({ text: clean(c.droppedReason ?? "left out"), refs: [], tags: ["left out"], left: clean(c.name) })),
+      ...b.competitors.filter((c) => !c.included).map((c) => ({ text: clean(c.droppedReason ?? t("export.leftOut")), refs: [], tags: [t("export.leftOut")], left: clean(c.name) })),
     ]);
     add(
-      "Prices (from each company's own website)",
+      t("report.prices"),
       b.prices.map((p) =>
         p.status === "found"
-          ? { text: clean(`${name(p.competitorId)}: ${p.plan} · ${p.amount ?? "?"} ${p.currency ?? ""} ${p.period ? PERIOD[p.period] : ""}`), refs: refs(p.fact), tags: [] }
-          : { text: clean(`${name(p.competitorId)}: not found on its website`), refs: [], tags: [] },
+          ? { text: clean(`${name(p.competitorId)}: ${p.plan} · ${p.amount ?? "?"} ${p.currency ?? ""} ${p.period ? period(p.period) : ""}`), refs: refs(p.fact), tags: [] }
+          : { text: clean(`${name(p.competitorId)}: ${t("report.priceNotFound")}`), refs: [], tags: [] },
       ),
     );
-    add("Market size", b.marketFigures.map((m) => fact(m.fact, `${m.label}: ${m.amount ?? "?"} ${m.unit}${m.year ? ` (${m.year})` : ""}`, ["estimate by others"])));
-    add("Trends", b.trends.map((t) => fact(t)));
-    add("SWOT: strengths", b.swot.strengths.map(analysis));
-    add("SWOT: weaknesses", b.swot.weaknesses.map(analysis));
-    add("SWOT: opportunities", b.swot.opportunities.map(analysis));
-    add("SWOT: threats", b.swot.threats.map(analysis));
+    add(t("report.marketSize"), b.marketFigures.map((m) => fact(m.fact, `${m.label}: ${m.amount ?? "?"} ${m.unit}${m.year ? ` (${m.year})` : ""}`, [t("report.estimateByOthers")])));
+    add(t("report.trends"), b.trends.map((x) => fact(x)));
+    add(t("report.swot.strengths"), b.swot.strengths.map(analysis));
+    add(t("report.swot.weaknesses"), b.swot.weaknesses.map(analysis));
+    add(t("report.swot.opportunities"), b.swot.opportunities.map(analysis));
+    add(t("report.swot.threats"), b.swot.threats.map(analysis));
   } else {
     const b = report.body;
     subject = `${b.company.name} (${b.company.ticker}) · ${b.company.market}`;
-    summary = [plural(b.revenue.length, "revenue figure"), plural(b.relationships.length, "relationship"), plural(b.customerWins.length, "customer win"), plural(report.sources.length, "source")];
-    add("Revenue (as reported to the SEC)", [
-      ...b.revenue.map((r) => fact(r.fact, `${r.period}: ${r.label} $${r.amount}M`, r.type === "one_off" ? ["one-off"] : [])),
-      ...b.derived.map((d) => ({ text: clean(`${d.claim}: $${d.amount}M`), refs: [], tags: [`worked out: ${clean(d.formula)}`] })),
-    ]);
+    summary = [
+      plural(b.revenue.length, "export.count.revenueFigure", "export.count.revenueFigures"),
+      plural(b.relationships.length, "export.count.relationship", "export.count.relationships"),
+      plural(b.customerWins.length, "export.count.customerWin", "export.count.customerWins"),
+      plural(report.sources.length, "export.count.source", "export.count.sources"),
+    ];
+    add(
+      t("export.revenueSec"),
+      [
+        ...b.revenue.map((r) => fact(r.fact, `${r.period}: ${r.label} $${r.amount}M`, r.type === "one_off" ? [t("report.oneOff")] : [])),
+        ...b.derived.map((d) => ({ text: clean(`${d.claim}: $${d.amount}M`), refs: [], tags: [t("report.workedOut", { formula: clean(d.formula) })] })),
+      ],
+      true,
+    );
     revenue = revenueBars(b.revenue);
     for (const type of ["competitor", "partner", "supplier", "customer"] as const) {
-      add(`${type[0].toUpperCase()}${type.slice(1)}s`, b.relationships.filter((r) => r.type === type).map((r) => fact(r.fact, r.note ? `${r.company}: ${r.note}` : r.company)));
+      add(t(`report.group.${type}`), b.relationships.filter((r) => r.type === type).map((r) => fact(r.fact, r.note ? `${r.company}: ${r.note}` : r.company)));
     }
     // The name only when a source gives it; otherwise the description, marked as not named.
-    add("Customer wins", b.customerWins.map((w) => fact(w.fact, `${w.customerName ?? `${w.customerDescription} (not named by the source)`}: ${w.product}`)));
-    add("Events", b.events.map((e) => fact(e.fact, `${e.date}: ${e.fact.claim}`)));
-    add("Where a small company could fit", b.openings.smallCompany.map(analysis));
-    add("Only for large companies", b.openings.largeCompanyOnly.map(analysis));
-    add("Risks", b.risks.map(analysis));
+    add(t("export.customerWins"), b.customerWins.map((w) => fact(w.fact, `${w.customerName ?? t("export.notNamed", { description: w.customerDescription })}: ${w.product}`)));
+    add(t("report.events"), b.events.map((e) => fact(e.fact, `${e.date}: ${e.fact.claim}`)));
+    add(t("report.smallCompany"), b.openings.smallCompany.map(analysis));
+    add(t("report.largeOnly"), b.openings.largeCompanyOnly.map(analysis));
+    add(t("report.risks"), b.risks.map(analysis));
   }
 
   return {
     title: clean(report.title),
-    kind: report.mode === "market" ? "Market report" : "Incumbent deep-dive",
+    kind: report.mode === "market" ? t("export.kind.market") : t("export.kind.deep"),
     subject: clean(subject),
     date: report.createdAt.slice(0, 10),
     summary,
@@ -162,7 +179,7 @@ export function reportOutline(report: Report): Outline {
       title: clean(s.title),
       site: clean(s.site),
       url: safeUrl(s.url),
-      label: s.official ? (s.type === "sec_filing" || s.type === "earnings_release" ? "official filing" : "own website") : null,
+      label: s.official ? (s.type === "sec_filing" || s.type === "earnings_release" ? t("report.officialFiling") : t("report.ownWebsite")) : null,
     })),
   };
 }

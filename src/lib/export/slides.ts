@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import PptxGenJS from "pptxgenjs";
 import type { Report } from "@/lib/report/schema";
 import { reportOutline, type Line } from "@/lib/export/outline";
+import { translator, type Translate } from "@/lib/i18n/translate";
 
 /**
  * A saved report as slides (.pptx) that can be edited in PowerPoint, Keynote or
@@ -35,8 +36,9 @@ function lineRuns(l: Line): Run[] {
 
 const chunks = <T,>(items: T[], size: number): T[][] => Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, i * size + size));
 
-export async function reportSlides(report: Report): Promise<Buffer> {
-  const o = reportOutline(report);
+/** In the report's language (headings, labels and notes; the text is as written). */
+export async function reportSlides(report: Report, t: Translate = translator("en")): Promise<Buffer> {
+  const o = reportOutline(report, t);
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
   pptx.title = o.title;
@@ -47,7 +49,7 @@ export async function reportSlides(report: Report): Promise<Buffer> {
   pptx.defineSlideMaster({
     title: "MARKAVI",
     background: { color: "FFFFFF" },
-    objects: [{ text: { text: "Markavi · check important facts in the sources", options: { x: 0.5, y: 7.0, w: 9, h: 0.3, fontSize: 9, color: MUTED } } }],
+    objects: [{ text: { text: t("export.slideFooter"), options: { x: 0.5, y: 7.0, w: 9, h: 0.3, fontSize: 9, color: MUTED } } }],
     slideNumber: { x: 12.4, y: 7.0, w: 0.5, h: 0.3, fontSize: 9, color: MUTED },
   });
   const slide = (title: string) => {
@@ -64,7 +66,7 @@ export async function reportSlides(report: Report): Promise<Buffer> {
   first.addText(o.date, { x: 0.85, y: 4.0, w: 11.8, h: 0.4, fontSize: 14, color: MUTED });
 
   // At a glance
-  const glance = slide("At a glance");
+  const glance = slide(t("export.atGlance"));
   o.summary.forEach((text, i) => {
     const [n, ...rest] = text.split(" ");
     const x = 0.5 + i * 3.1;
@@ -74,10 +76,10 @@ export async function reportSlides(report: Report): Promise<Buffer> {
   });
   glance.addText(
     [
-      { text: "How to read this deck", options: { bold: true, breakLine: true } },
-      { text: "Numbers in brackets [1] point to the sources at the end.", options: { bullet: true, breakLine: true } },
-      { text: "“analysis” is Markavi's own judgement, resting on the facts it names.", options: { bullet: true, breakLine: true } },
-      { text: "Market sizes are estimates by others; a customer a source does not name stays unnamed.", options: { bullet: true, breakLine: true } },
+      { text: t("export.howToRead"), options: { bold: true, breakLine: true } },
+      { text: t("export.read.refs"), options: { bullet: true, breakLine: true } },
+      { text: t("export.read.analysis"), options: { bullet: true, breakLine: true } },
+      { text: t("export.read.estimates"), options: { bullet: true, breakLine: true } },
     ],
     { x: 0.5, y: 3.7, w: 12.3, h: 2.6, fontSize: 16, color: INK, valign: "top" },
   );
@@ -86,17 +88,17 @@ export async function reportSlides(report: Report): Promise<Buffer> {
   for (const b of o.blocks.filter((x) => x.lines.length)) {
     const parts = chunks(b.lines, PER_SLIDE);
     parts.forEach((lines, i) => {
-      const s = slide(parts.length > 1 ? `${b.title} (${i + 1} of ${parts.length})` : b.title);
+      const s = slide(parts.length > 1 ? t("export.part", { title: b.title, i: i + 1, n: parts.length }) : b.title);
       s.addText(lines.flatMap(lineRuns), { x: 0.5, y: 1.25, w: 12.3, h: 5.6, fontSize: 15, color: INK, valign: "top", paraSpaceAfter: 6, fit: "shrink" });
     });
-    if (b.title.startsWith("Revenue") && o.revenue.length) {
-      const s = slide("Revenue by period ($M, as reported)");
+    if (b.revenue && o.revenue.length) {
+      const s = slide(t("export.revenueChart"));
       const labels = o.revenue.map((r) => r.period.replace(/^quarter ending /i, "Q ending ").replace(/^year ending /i, "Year ending "));
       s.addChart(
         pptx.ChartType.bar,
         [
-          { name: "Recurring", labels, values: o.revenue.map((r) => r.recurring) },
-          { name: "One-off (part of the total)", labels, values: o.revenue.map((r) => r.oneOff) },
+          { name: t("export.recurring"), labels, values: o.revenue.map((r) => r.recurring) },
+          { name: t("export.oneOffPart"), labels, values: o.revenue.map((r) => r.oneOff) },
         ],
         {
           x: 0.5, y: 1.25, w: 12.3, h: 5.4,
@@ -114,7 +116,7 @@ export async function reportSlides(report: Report): Promise<Buffer> {
   // Sources
   const parts = chunks(o.sources, SOURCES_PER_SLIDE);
   parts.forEach((list, i) => {
-    const s = slide(parts.length > 1 ? `Sources (${i + 1} of ${parts.length})` : "Sources");
+    const s = slide(parts.length > 1 ? t("export.part", { title: t("export.sources"), i: i + 1, n: parts.length }) : t("export.sources"));
     const runs: Run[] = list.flatMap((src) => [
       { text: `[${src.n}] `, options: { color: MUTED } },
       src.url ? { text: src.title, options: { hyperlink: { url: src.url }, color: LINK } } : { text: src.title },

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useT } from "@/components/i18n-provider";
+import { useI18n } from "@/components/i18n-provider";
+import { localeOf } from "@/lib/i18n/languages";
 import { Button } from "@/components/ui/button";
 import { isTested, MAX_TOKEN_CHOICES, supportsTemperature, TESTED_GENERATION, type Generation } from "@/lib/agent/generation";
 import { modelLabel } from "@/lib/agent/models";
@@ -10,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 /** Settings, Admin (the owner only): temperature and token limit for the owner's new runs and their Ask answers. */
 export function GenerationSettings({ initial, model }: { initial: Generation; model: string }) {
-  const t = useT();
+  const { t, language } = useI18n();
   const [value, setValue] = useState<Generation>(initial);
   const [saved, setSaved] = useState<Generation>(initial);
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
@@ -72,7 +73,7 @@ export function GenerationSettings({ initial, model }: { initial: Generation; mo
               onClick={() => change({ maxTokens: n })}
               className={cn("rounded-md border px-3 py-1.5 text-sm tabular-nums", value.maxTokens === n ? "border-primary/60 bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}
             >
-              {n === null ? t("gen.noLimit") : n.toLocaleString("en-US")}
+              {n === null ? t("gen.noLimit") : n.toLocaleString(localeOf(language))}
             </button>
           ))}
         </div>

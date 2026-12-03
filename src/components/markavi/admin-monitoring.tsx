@@ -6,6 +6,7 @@ import { ALERTS, THRESHOLDS, type AlertId } from "@/lib/admin/alerts";
 import type { Monitoring } from "@/lib/admin/monitoring";
 import type { AppEvent } from "@/lib/events";
 import type { MessageKey } from "@/lib/i18n/translate";
+import { localeOf } from "@/lib/i18n/languages";
 
 type Filter = "all" | "warn" | "error";
 
@@ -56,7 +57,7 @@ export function AdminMonitoring() {
   }, []);
   useEffect(load, [load]);
 
-  const locale = language === "de" ? "de-DE" : "en-GB";
+  const locale = localeOf(language);
   const when = (iso: string) => new Date(iso).toLocaleString(locale, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" });
   const uptime = (s: number) => {
     const d = Math.floor(s / 86_400);

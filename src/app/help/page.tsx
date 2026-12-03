@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { serverT } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -9,7 +10,10 @@ import { DEFAULT_LIMITS } from "@/lib/agent/budget";
 import { getConfig } from "@/lib/config";
 import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
 
-export const metadata = { title: "Help · Markavi" };
+/** The tab's title in the page's language (from the cookie, like the rest of the page). */
+export async function generateMetadata() {
+  return { title: `${(await serverT())("nav.help")} · Markavi` };
+}
 
 /** The Help page; its numbers come from the app's settings, so the text stays true. */
 async function Help() {

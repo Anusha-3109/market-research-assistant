@@ -1,7 +1,7 @@
 import { FIGURE_QUESTIONS, figurePlaceSchema, figureProductSchema, relevanceOf, scopeNote } from "@/lib/agent/relevance";
 import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { z } from "zod";
-import { checkAndRepair, guarded, repairBeforeRemoval, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
+import { checkAndRepair, guarded, repairBeforeRemoval, reportTitle, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
 import { countryTld, onCountryDomain, countryCurrency } from "@/lib/agent/countries";
 import { amountInQuote, emptyEvidence, Evidence, hostOf, sameSite, siteOf, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
@@ -952,7 +952,7 @@ ${r.snippet}`,
       schemaVersion: 1,
       mode: "market",
       runId: state.runId,
-      title: `${state.input.product} in ${state.input.country}`,
+      title: reportTitle(deps.language ?? "en", state.input.product, state.input.country, true),
       createdAt: now()
         .toISOString()
         .replace(/\.\d{3}Z$/, "Z"),

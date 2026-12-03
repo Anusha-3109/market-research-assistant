@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { serverT } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -9,7 +10,10 @@ import { requestLanguage } from "@/lib/i18n/server";
 import { translator } from "@/lib/i18n/translate";
 import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
 
-export const metadata = { title: "Evaluation · Markavi" };
+/** The tab's title in the page's language (from the cookie, like the rest of the page). */
+export async function generateMetadata() {
+  return { title: `${(await serverT())("nav.evaluation")} · Markavi` };
+}
 
 /** Reads the saved evaluation files on the server; the session is checked here, not only by the proxy. */
 async function Evaluation() {

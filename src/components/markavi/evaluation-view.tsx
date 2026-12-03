@@ -1,7 +1,7 @@
 import { Check, ChevronDown, X } from "lucide-react";
 import type { CaseRun } from "@/lib/eval/run";
 import { compareModels, compareRounds, costRange, type ChangeRow, type EvaluationPage, type JudgeStat, type Round } from "@/lib/eval/results-page";
-import type { Language } from "@/lib/i18n/languages";
+import { localeOf, type Language } from "@/lib/i18n/languages";
 import type { MessageKey, Translate } from "@/lib/i18n/translate";
 
 /** The Evaluation page: read-only, from the saved result files. Nothing here runs an evaluation. */
@@ -27,7 +27,7 @@ const RELEVANCE: Record<string, MessageKey> = { relevant: "eval.rel.relevant", p
 const relevance = (tr: Translate, s: string) => (RELEVANCE[s] ? tr(RELEVANCE[s]) : s.replace(/_/g, " "));
 const dayOf = (language: Language) => (name: string) => {
   const m = name.match(/(\d{4})-(\d{2})-(\d{2})/);
-  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(language === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : name;
+  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(localeOf(language), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : name;
 };
 
 function Section({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {

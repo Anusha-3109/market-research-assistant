@@ -1,4 +1,4 @@
-import type { Language } from "@/lib/i18n/languages";
+import { asLanguage, LANGUAGE_COOKIE, type Language } from "@/lib/i18n/languages";
 import { translate, type MessageKey } from "@/lib/i18n/translate";
 
 /**
@@ -73,5 +73,6 @@ export function translateServerMessage(message: string, language: Language): str
 /** The language the browser is using now (from its cookie); English on the server. */
 export function browserLanguage(): Language {
   if (typeof document === "undefined") return "en";
-  return /(?:^|;\s*)markavi_lang=de(?:;|$)/.test(document.cookie) ? "de" : "en";
+  const value = document.cookie.split(/;\s*/).find((c) => c.startsWith(`${LANGUAGE_COOKIE}=`));
+  return asLanguage(value?.slice(LANGUAGE_COOKIE.length + 1));
 }

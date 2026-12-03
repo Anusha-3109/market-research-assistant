@@ -1,4 +1,5 @@
 import { answerStyle } from "@/lib/agent/answer-style";
+import { asLanguage } from "@/lib/i18n/languages";
 import { askReport, checkQuestion, listAnswers, MAX_QUESTIONS_PER_REPORT, QuestionError, saveAnswer } from "@/lib/agent/ask";
 import { checkDailyLimits } from "@/lib/auth/accounts";
 import { learnedLessons } from "@/lib/learning";
@@ -39,9 +40,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
     // Worded in the tone and length chosen in Settings, with what was learned from this account's ratings;
     // the rules and checks are the same for every style.
-    const style = answerStyle(await (await accounts()).settings(user.id));
+    const saved = await (await accounts()).settings(user.id);
+    const style = answerStyle(saved);
     const lessons = await learnedLessons(db, user.id, style.length);
-    const answer = await askReport(view.report, question, await app.askModel(id), undefined, style, lessons);
+    const answer = await askReport(view.report, question, await app.askModel(id), undefined, style, lessons, asLanguage(saved.language));
     await saveAnswer(db, id, answer);
     return Response.json(answer);
   } catch (error) {

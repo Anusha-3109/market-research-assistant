@@ -6,6 +6,7 @@ import type { RunSummary } from "@/lib/agent/runner";
 import { api } from "@/lib/client/api";
 import { useI18n } from "@/components/i18n-provider";
 import { StatusBadge } from "@/components/markavi/status-badge";
+import { localeOf } from "@/lib/i18n/languages";
 
 /** Your saved and in-progress runs. */
 export function RunsList({ currentId }: { currentId?: string }) {
@@ -36,7 +37,7 @@ export function RunsList({ currentId }: { currentId?: string }) {
             <span className="line-clamp-1">{run.title}</span>
             <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
               <StatusBadge status={run.status} saved={run.saved} />
-              {new Date(run.createdAt).toLocaleDateString(language === "de" ? "de-DE" : "en-GB")}
+              {new Date(run.createdAt).toLocaleDateString(localeOf(language))}
             </span>
           </Link>
         </li>

@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { serverT } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -17,7 +18,10 @@ import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
 import { loadDisabledTools } from "@/lib/sources/switches";
 import { learningOn } from "@/lib/learning";
 
-export const metadata = { title: "Settings · Markavi" };
+/** The tab's title in the page's language (from the cookie, like the rest of the page). */
+export async function generateMetadata() {
+  return { title: `${(await serverT())("nav.settings")} · Markavi` };
+}
 
 /** Read on the server: the account's settings, the evaluation numbers, the tools turned off, and for the owner only the admin numbers, temperature and token limit. */
 async function Settings() {

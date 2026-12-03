@@ -5,6 +5,7 @@ import { DEFAULT_STYLE, styleInstruction, type AnswerStyle } from "@/lib/agent/a
 import { amountInQuote, numbersIn } from "@/lib/agent/evidence";
 import type { ModelCaller } from "@/lib/agent/model";
 import { system } from "@/lib/agent/prompts";
+import { ENGLISH_NAMES, type Language } from "@/lib/i18n/languages";
 import { lessonInstruction, type Lesson } from "@/lib/learning";
 import { INSTRUCTION_LIKE } from "@/lib/agent/validate-output";
 import { collectItems } from "@/lib/report/check";
@@ -80,6 +81,7 @@ export async function askReport(
   now = () => new Date(),
   style: AnswerStyle = DEFAULT_STYLE,
   lessons: readonly Lesson[] = [],
+  language: Language = "en",
 ): Promise<AskAnswer> {
   const sourceNumber = new Map(report.sources.map((s, i) => [s.id, i + 1]));
   const items = collectItems(report.body).map((x) => x.item);
@@ -108,7 +110,9 @@ export async function askReport(
         // Learned from this account's ratings: fixed tips only, never a user's comment (learning.ts).
         lessonInstruction(lessons) +
         // Tone and length from Settings: fixed choices only (answer-style.ts).
-        styleInstruction(style),
+        styleInstruction(style) +
+        // The account's language (fixed names only); the numbers check still compares the answer with the facts.
+        (language === "en" ? "" : ` Write the answer in ${ENGLISH_NAMES[language]}. Keep every number exactly as the facts write it, and keep the fact IDs in brackets.`),
     ),
     `<report_facts>\n${factLines}\n</report_facts>\n\n<user_question>\n${cleanUntrusted(question, ASK_TAGS)}\n</user_question>`,
   );

@@ -6,7 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AskPanel } from "@/components/markavi/ask-panel";
 import { DownloadMenu } from "@/components/markavi/download-menu";
-import { useT } from "@/components/i18n-provider";
+import { useI18n } from "@/components/i18n-provider";
+import { localeOf } from "@/lib/i18n/languages";
 import { ReportRating } from "@/components/markavi/report-rating";
 import { ReportView, SourcesList } from "@/components/markavi/report-view";
 import { DeepDiveReviewCard, MarketReviewCard, SaveCard } from "@/components/markavi/review-cards";
@@ -28,7 +29,7 @@ const POLL_MS = 1500;
 
 /** One run: progress while it works, the review and save cards when it pauses, then the report. */
 export function RunView({ runId }: { runId: string }) {
-  const t = useT();
+  const { t, language } = useI18n();
   const rawWarning = useSearchParams().get("warning");
   const warning = rawWarning && translateServerMessage(rawWarning, browserLanguage());
   const [state, setState] = useState<RunState | null>(null);
@@ -110,7 +111,7 @@ export function RunView({ runId }: { runId: string }) {
               <span>
                 {t("run.generation", {
                   temperature: supportsTemperature(state.model) ? state.generation.temperature.toFixed(1) : t("gen.notUsed"),
-                  max: state.generation.maxTokens === null ? t("gen.noLimit") : state.generation.maxTokens.toLocaleString("en-US"),
+                  max: state.generation.maxTokens === null ? t("gen.noLimit") : state.generation.maxTokens.toLocaleString(localeOf(language)),
                 })}
               </span>
             )}

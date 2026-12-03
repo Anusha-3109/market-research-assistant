@@ -1,3 +1,4 @@
+import { ENGLISH_NAMES, type Language } from "@/lib/i18n/languages";
 import { cleanUntrusted } from "@/lib/sources/untrusted";
 
 /**
@@ -18,6 +19,24 @@ Rules:
 
 export function system(stepInstructions: string): string {
   return `${BASE_RULES}\n\nYour task:\n${stepInstructions}`;
+}
+
+/** The sentence of rule 2 that sets the language of the model's own text. */
+export const WRITTEN_IN_ENGLISH = "Your own claims and reasons are written in English.";
+
+/**
+ * The rules for a run whose report is written in another language: the model's
+ * own claims, labels, reasons and analysis in that language. Quotes stay word
+ * for word (rule 2), numbers stay as the quote writes them (so the number check
+ * still finds them), and search queries are untouched (they follow the country).
+ */
+export function inReportLanguage(systemPrompt: string, language: Language): string {
+  if (language === "en") return systemPrompt;
+  return systemPrompt.replace(
+    WRITTEN_IN_ENGLISH,
+    `Your own claims, labels, reasons and analysis are written in ${ENGLISH_NAMES[language]}. ` +
+      "Keep every number exactly as the quote writes it, and never translate company names, product names, IDs or search queries.",
+  );
 }
 
 /**

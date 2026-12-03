@@ -1,6 +1,6 @@
 import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { z } from "zod";
-import { checkAndRepair, guarded, repairBeforeRemoval, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
+import { checkAndRepair, guarded, repairBeforeRemoval, reportTitle, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
 import { amountInQuote, emptyEvidence, Evidence, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
 import type { DeepDiveReport, Fact, Report } from "@/lib/report/schema";
@@ -494,7 +494,7 @@ ${hit.snippet}`,
       schemaVersion: 1,
       mode: "deep_dive",
       runId: state.runId,
-      title: `${company?.name ?? state.input.company} in ${state.input.market}`,
+      title: reportTitle(deps.language ?? "en", company?.name ?? state.input.company, state.input.market),
       createdAt: now()
         .toISOString()
         .replace(/\.\d{3}Z$/, "Z"),

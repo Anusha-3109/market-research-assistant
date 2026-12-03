@@ -98,15 +98,27 @@ still name a model (the API checks it against the list). The owner (the first ac
 also sees an Admin tab with the dashboard, computed on the server only for the owner.
 *Cost:* a change in Settings applies to new runs only, which the page says.
 
-**English and German from two word lists, read on the server.** Every text of the app is
-in `src/lib/i18n/en.ts` and `de.ts`; TypeScript refuses a German list that lacks a key,
-and a test checks that the placeholders match. The language comes from a cookie that
+**Six languages from word lists, read on the server.** Every text of the app is in
+`src/lib/i18n/en.ts` and one list per language (`de.ts`, `fr.ts`, `es.ts`, `it.ts`,
+`nl.ts`); TypeScript refuses a list that lacks a key, and tests check that the
+placeholders match and that a list is not left in English. French, Spanish, Italian and
+Dutch were chosen as the largest EU markets next to Germany (the Netherlands is already
+an evaluation case) and because the PDF's built-in font has their letters; formal address
+throughout, like the German "Sie". The language menu shows each language in its own name. The language comes from a cookie that
 the server reads, so pages are rendered in it from the start (no English flash), and it
 is also saved with the account. Messages from the server stay in English (they are also
 the API's and the log's text) and are translated in one place in the browser's API
-client. Report content is not translated: facts and quotes stay in the language of their
-sources, and the analysis is written in English, because the prompts and the evaluation
-are built on English. *Cost:* every new text needs an entry in both lists.
+client. *Cost:* every new text needs an entry in every list.
+
+**A report is written in the language chosen when it starts.** The language is saved
+with the run, like its model. The prompts stay in English; for another language only the
+sentence of the base rules that sets the language of the model's own text changes
+(`inReportLanguage`): claims, labels and analysis in that language, quotes still word for
+word, numbers exactly as the quote writes them (so the number check still finds them) and
+search queries untouched, as they follow the country. Ask answers in the account's
+language. Translating a finished report on demand was rejected: a second model call per
+view, and two versions that could disagree with their quotes. *Cost:* the evaluation runs
+in English only, so other languages are not measured.
 
 **Every evaluation round checks the model it used.** The evaluation saves the model it
 measures with each run, and afterwards checks every recorded model call. A round that

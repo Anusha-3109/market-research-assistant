@@ -256,7 +256,7 @@ describe("account settings", () => {
 
   it("refuses a model not on the list, another language, unknown fields, and requests without a session", async () => {
     const cookie = await signedUp();
-    for (const body of [{ model: "mistralai/mistral-large-4-0" }, { language: "fr" }, { theme: "dark" }, { tone: "sarcastic" }, { length: "essay" }, { tone: "" }]) {
+    for (const body of [{ model: "mistralai/mistral-large-4-0" }, { language: "pl" }, { theme: "dark" }, { tone: "sarcastic" }, { length: "essay" }, { tone: "" }]) {
       expect((await saveSettings(request("PATCH", body, cookie))).status).toBe(400);
     }
     expect((await getSettings(request("GET", undefined))).status).toBe(401);
