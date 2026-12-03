@@ -133,7 +133,7 @@ minimum.
 1. **Start:** choose *Market for a product* (product and country) or *Incumbent
    deep-dive* (a listed company with its ticker, and its market). Input that is not a
    name, or looks like instructions, is refused with a plain message. The line
-   under the form shows the model the run will use, with a link to Settings.
+   under the form shows the model the run will use (chosen in Settings).
 2. **While it runs:** progress in plain words, the cost so far, and a **Stop** button.
    The run works on the server, so you can open other reports meanwhile. Stop ends it
    after its current step; what was found is kept and you are still asked before saving.
@@ -214,8 +214,8 @@ minimum.
 10. **Language:** the language menu at the top right switches every screen, message, the
    reset email and the downloads between English, German, French, Spanish, Italian and
    Dutch; the choice is saved with your account (and in a cookie, so pages start in it).
-   A new report is written in the language chosen when it starts (shown under the start
-   form) and Ask answers in your language; quotes stay word for word in the language of
+   A new report is written in the language chosen when it starts, and Ask answers in
+   your language; quotes stay word for word in the language of
    their sources. Dates and numbers follow the language (3 déc., 1.234).
 11. **Help** (top bar, and "New here?" under the start form): how to use Markavi in
    fixed text, so it opens at once and spends nothing: the five steps of a run, which

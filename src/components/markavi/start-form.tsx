@@ -43,7 +43,7 @@ const MODES: Record<Mode, { title: MessageKey; icon: typeof MapPin; description:
 };
 
 export function StartForm() {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const router = useRouter();
   // An example from the Help page (?example=...) fills the form; the user still presses Start.
   const example = exampleFromQuery(`?${useSearchParams().toString()}`);
@@ -163,14 +163,7 @@ export function StartForm() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">
             {t(config.note)}{" "}
-            <span className="whitespace-nowrap">
-              {t("start.model", { model: modelLabel(model) })} ·{" "}
-              <Link href="/settings" className="text-foreground underline-offset-4 hover:underline">
-                {t("start.changeInSettings")}
-              </Link>
-            </span>{" "}
-            {/* The report is written in the language chosen now (saved with the run). */}
-            {t("start.writtenIn", { language: t(`lang.name.${language}`) })}
+            <span className="whitespace-nowrap">{t("start.model", { model: modelLabel(model) })}</span>
           </span>
           <Button type="submit" disabled={busy || limit !== null || (mode === "deep_dive" && secOff)}>
             {busy ? t("start.starting") : t(config.button)}

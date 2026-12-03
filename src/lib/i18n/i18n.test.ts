@@ -49,7 +49,7 @@ describe("the word lists", () => {
 
   it("name each language in itself in the menu, and in the page's language in sentences", () => {
     expect(NATIVE_NAMES.fr).toBe("Français");
-    expect(translate("de", "start.writtenIn", { language: translate("de", "lang.name.fr") })).toContain("Französisch");
+    expect(translate("de", "lang.name.fr")).toBe("Französisch");
     expect(asLanguage("xx")).toBe("en");
     expect(asLanguage("nl")).toBe("nl");
   });

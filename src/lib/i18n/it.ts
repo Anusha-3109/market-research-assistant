@@ -271,8 +271,6 @@ export const it: Record<MessageKey, string> = {
   "start.deepButton": "Avvia analisi approfondita",
   "start.starting": "Avvio…",
   "start.model": "Modello: {model}",
-  "start.changeInSettings": "modificabile nelle Impostazioni",
-  "start.writtenIn": "Il rapporto è scritto in {language}. Le citazioni restano parola per parola nella lingua delle fonti.",
 
   // ---------------------------------------------------------------- download
   "download.button": "Scarica",

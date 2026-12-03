@@ -271,8 +271,6 @@ export const en = {
   "start.deepButton": "Start deep-dive",
   "start.starting": "Starting…",
   "start.model": "Model: {model}",
-  "start.changeInSettings": "change in Settings",
-  "start.writtenIn": "The report is written in {language}. Quotes stay word for word in the language of their sources.",
 
   // ---------------------------------------------------------------- downloads
   "download.button": "Download",

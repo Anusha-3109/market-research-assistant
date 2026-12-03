@@ -271,8 +271,6 @@ export const nl: Record<MessageKey, string> = {
   "start.deepButton": "Diepteanalyse starten",
   "start.starting": "Starten…",
   "start.model": "Model: {model}",
-  "start.changeInSettings": "wijzigen in Instellingen",
-  "start.writtenIn": "Het rapport wordt in het {language} geschreven. Citaten blijven woordelijk in de taal van hun bronnen.",
 
   // ---------------------------------------------------------------- downloads
   "download.button": "Downloaden",
