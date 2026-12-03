@@ -4,7 +4,7 @@
 
 **Live:** <https://markavi-next-1037824678664.europe-west1.run.app> (sign-in; new accounts need an invite code).
 
-> Status: rebuild in progress (Next.js). Steps 1–11 of the build plan are done, plus an **Evaluation page** in the app and most of the course's optional tasks (see [Optional tasks](#optional-tasks)).
+> Status: rebuild in progress (Next.js). Steps 1–11 of the build plan are done, plus an **Evaluation page** in the app, six languages, the owner's **Dashboard, Analytics and Monitoring** with alerts, and most of the course's optional tasks (see [Optional tasks](#optional-tasks)).
 > Documentation: [ethics and privacy](docs/ethics-and-privacy.md), [technical decisions](docs/technical-decisions.md), [use cases](docs/example-use-cases.md), [known limitations](docs/known-limitations.md), [tests](docs/tests.md), [LLM critique](docs/llm-critique.md), [deployment](docs/deployment.md).
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
@@ -104,6 +104,12 @@ spend the API credit; the daily run and cost limits apply as well.
   account, which can read only its own secrets.
 - **The image** is built from the [Dockerfile](Dockerfile): Next's standalone server
   on Node 24, not run as root.
+- **Monitoring and alerts:** the server writes one JSON line per event, which Cloud
+  Logging reads. `/api/status` answers "ok" or 503 without signing in and spends nothing.
+  Google Cloud Monitoring calls it every 5 minutes and emails the owner when the app is
+  down for 5 minutes, there are over 10 error lines in 15 minutes, Firecrawl or Tavily
+  has under 100 credits left, the day's model cost passes $3, or a run takes over 8
+  minutes. The owner sees the same in Settings, Admin, Monitoring.
 
 How it is set up and how to deploy a new version: [docs/deployment.md](docs/deployment.md).
 
@@ -173,28 +179,38 @@ minimum.
    **How it works** explains a run with two Mermaid diagrams (market
    and deep-dive), the tools and their backups, where the data comes from, the checks and
    the limits, with numbers read from the app's settings and the saved evaluation.
-   **Admin** (the owner, i.e. the first account, only): today's cost and answers, the
-   week's saved reports and active accounts, and cost per day; **Feedback**: the share of
-   ratings that were helpful, what was rated, the top reason and the newest comments, each
-   with the model, tone and length it was written with (last 7 days); **Learn from ratings**:
-   on or off for every account, with the helpful share of answers written with and without
-   lessons; and **temperature and max
-   tokens** for the owner's own runs and their Ask answers (0 to 1, and no limit, 8,000,
-   4,000 or 2,000 tokens per model call). The defaults are the tested values (0, no limit);
-   other accounts always use them. Each run keeps its values, and the run page shows them
-   when they differ. GPT-5.4 mini ignores temperature, and Settings says so. **Tools**: the owner
-   turns Firecrawl, Tavily, the free backups (Google News, DuckDuckGo, direct page download)
-   and SEC EDGAR on or off for every account. A tool that is off is skipped like one without
-   a key, and the next backup is used; "Source used" says it was turned off. At least one
-   search tool stays on; with SEC EDGAR off the deep-dive cannot start (the start screen says
-   so). Each run keeps the list it started with, and the run page and How it works show
-   what is off. "Turn all on (tested)" goes back to the evaluated setup. **Analytics**
-   (owner only, 7 days to a year): active accounts and how many came back on a second day,
-   where runs drop out (started, past the competitor review, saved, asked, rated), the
-   countries, modes and report languages researched with the share saved, cost per saved
-   report, and quality by model (prices found, sources per report, thumbs up), plus the
-   top thumbs-down reasons. It uses only what the app already saves; a country is named
-   only when the input check knows it, and products and companies are never shown.
+   **Admin** (the owner, i.e. the first account, only) has four parts. Dashboard and
+   Analytics cover 7 days, 30 days, 90 days or a year, and every chart has *Show table*.
+   - **Dashboard:** runs by outcome (finished, stopped, refused, limit reached, failed),
+     run time (typical and slowest, without the review pauses), tool calls by provider
+     with failures and cache hits, how the input check sorted requests, errors, tokens,
+     model cost, Firecrawl and Tavily credits, the saved reports, sources, questions and
+     active accounts, and whether each data service has a key and credits left.
+   - **Analytics:** active accounts and how many came back on a second day; where runs
+     drop out (started, past the competitor review, saved, asked, rated); the countries,
+     modes and report languages researched, with the share saved; cost per saved report;
+     quality by model (prices found, sources per report, thumbs up); and the top
+     thumbs-down reasons. It uses only what the app already saves: a country is named only
+     when the input check knows it, and products and companies are never shown.
+   - **Monitoring:** health right now (database, OpenRouter key, runs stuck or slow,
+     today's model cost), the latest 50 events the app saved (refused input, reached
+     limits, errors and warnings, never what someone typed) and the alerts, with when each
+     last warned (see [Deployment](#deployment)).
+   - **Controls:** **Feedback**: the share of ratings that were helpful, what was rated,
+     the top reason and the newest comments, each with the model, tone and length it was
+     written with (last 7 days). **Learn from ratings**: on or off for every account, with
+     the helpful share of answers written with and without lessons. **Temperature and max
+     tokens** for the owner's own runs and their Ask answers (0 to 1, and no limit, 8,000,
+     4,000 or 2,000 tokens per model call). The defaults are the tested values (0, no
+     limit); other accounts always use them. Each run keeps its values, and the run page
+     shows them when they differ. GPT-5.4 mini ignores temperature, and Settings says so.
+     **Tools**: Firecrawl, Tavily, the free backups (Google News, DuckDuckGo, direct page
+     download) and SEC EDGAR on or off for every account. A tool that is off is skipped
+     like one without a key, and the next backup is used; "Source used" says it was
+     turned off. At least one search tool stays on; with SEC EDGAR off the deep-dive cannot
+     start (the start screen says so). Each run keeps the list it started with, and the run
+     page and How it works show what is off. "Turn all on (tested)" goes back to the
+     evaluated setup.
 10. **Language:** the language menu at the top right switches every screen, message, the
    reset email and the downloads between English, German, French, Spanish, Italian and
    Dutch; the choice is saved with your account (and in a cookie, so pages start in it).
@@ -503,6 +519,19 @@ The course lists optional tasks by difficulty. What this version does for each:
 | **Hard 4.** An agent that learns from feedback | Done | A thumbs-down reason given twice in your last 10 answer ratings adds a fixed tip to your Ask instructions, shown with *Forget*; the owner can turn it off and compare helpful shares with and without lessons |
 | **Hard 5.** External data sources | Done | Live web and news search, the companies' own websites, SEC filings and XBRL data, earnings releases |
 
+Also built, beyond the course's list:
+
+- **Six languages** (English, German, French, Spanish, Italian, Dutch): every screen,
+  message, email and download; a report is written in the language chosen when it
+  starts, quotes stay word for word, and the input check knows instructions in all six.
+- **Analytics for the owner:** returning accounts, where runs drop out, what is
+  researched, cost per saved report and quality by model (see [Using the app](#using-the-app), Settings).
+- **Monitoring and alerts:** a health check, the app's own event record, and Google Cloud
+  alerts by email (see [Deployment](#deployment)).
+- **Downloads:** a saved report as Markdown, PDF or editable slides, made in code from
+  the saved report.
+- **Evaluation page:** the saved evaluation rounds in the app, read-only.
+
 ## Documentation
 
 - [Ethics and privacy](docs/ethics-and-privacy.md): what data goes where, what is kept, and the risks the app guards against
@@ -524,7 +553,7 @@ The course lists optional tasks by difficulty. What this version does for each:
 7. Accounts and sign-in: sessions, ownership of runs, sign-in limits, daily limits, delete account — **done**
 8. Evaluation set: five checked cases (incl. Cerence and SoundHound), scoring in code, a three-judge panel checked against a person, results — **done**
 9. Exports: Markdown, PDF, slides — **done**
-10. Deployment: Cloud Run, Turso, Secret Manager, tests on every push — **done**
+10. Deployment: Cloud Run, Turso, Secret Manager, tests on every push, monitoring and alerts — **done**
 11. Documentation: ethics and privacy, technical decisions, use cases, known limitations, tests — **done** (user test results to follow)
 12. Final review against the Sprint 3 baseline
 13. EU funding as a source (after the capstone): EU-funded projects from CORDIS

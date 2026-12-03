@@ -34,6 +34,12 @@ No data is sold or shared for any other purpose, and nothing is used to train a 
   once adds a fixed tip to your own Ask instructions (never your comment, never another
   account's); the Ask panel shows it, and **Forget** stops earlier ratings counting. The
   owner can turn learning off for everyone.
+- **What the owner sees about other accounts** (Settings, Admin, Dashboard and
+  Analytics): only totals, such as runs, cost, how many accounts came back, where runs
+  stop and thumbs up by model. A country is named only when the input check knows it
+  (anything else counts as "Other"); products, companies, what someone typed and email
+  addresses are never shown there. The numbers come from what the app already saves, with
+  no extra tracking.
 - **Deleting your account** (Account page, with your password and the word DELETE)
   removes your runs, reports, sources, questions, ratings, usage records, sessions and
   reset links in one step. Not removed by it: LangSmith traces, the request log of Cloud Run,

@@ -95,7 +95,7 @@ on one model; the others are measured, not tuned.
 a setting saved with the account (Settings, General), not a choice on every start, so
 the start screen stays simple and the choice is the same on every device. A request may
 still name a model (the API checks it against the list). The owner (the first account)
-also sees an Admin tab with the dashboard, computed on the server only for the owner.
+also sees an Admin tab (Dashboard, Analytics, Monitoring, Controls), computed on the server only for the owner.
 *Cost:* a change in Settings applies to new runs only, which the page says.
 
 **Six languages from word lists, read on the server.** Every text of the app is in
@@ -159,8 +159,8 @@ built in code from the same outline of the saved report, so they say exactly wha
 report page says, cost nothing and cannot invent anything. *Cost:* the slides are plain;
 nobody rewrites them for a presentation.
 
-**Monitoring from the app's own record, alerts from its log lines.** The owner's Dashboard
-and Monitoring tabs read the app's database (runs, usage rows and an `app_events` table),
+**Monitoring from the app's own record, alerts from its log lines.** The owner's Dashboard,
+Analytics and Monitoring tabs read the app's database (runs, usage rows and an `app_events` table),
 not Google's APIs, so they work locally and need no extra permission. The server writes
 one JSON line per event, which Cloud Logging reads; Google Cloud's uptime check calls
 `/api/status`, and the alerts (app down, many errors, credits low, spend, a slow run) are
