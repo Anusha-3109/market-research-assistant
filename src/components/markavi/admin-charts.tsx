@@ -34,7 +34,7 @@ export function Legend({ series }: { series: Series[] }) {
   );
 }
 
-function DataTable({ table }: { table: TableData }) {
+export function DataTable({ table }: { table: TableData }) {
   const t = useT();
   if (table.rows.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">{t("dash.nothingYet")}</p>;
   return (

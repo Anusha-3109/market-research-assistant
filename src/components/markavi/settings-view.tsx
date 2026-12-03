@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/components/i18n-provider";
+import { AdminAnalytics } from "@/components/markavi/admin-analytics";
 import { AdminDashboard } from "@/components/markavi/admin-dashboard";
 import { AdminMonitoring } from "@/components/markavi/admin-monitoring";
 import { AnswerStyleChoice } from "@/components/markavi/answer-style-choice";
@@ -19,7 +20,7 @@ import type { FeedbackStats } from "@/lib/feedback";
 import type { ModelStat } from "@/lib/eval/results-page";
 
 type Tab = "general" | "how" | "admin";
-type AdminTab = "dashboard" | "monitoring" | "controls";
+type AdminTab = "dashboard" | "analytics" | "monitoring" | "controls";
 
 export interface AdminLimits {
   searches: number;
@@ -103,6 +104,7 @@ export function SettingsView({
               {(
                 [
                   ["dashboard", t("adminTab.dashboard")],
+                  ["analytics", t("adminTab.analytics")],
                   ["monitoring", t("adminTab.monitoring")],
                   ["controls", t("adminTab.controls")],
                 ] as [AdminTab, string][]
@@ -119,6 +121,7 @@ export function SettingsView({
               ))}
             </div>
             {adminTab === "dashboard" && <AdminDashboard limits={limits} />}
+            {adminTab === "analytics" && <AdminAnalytics />}
             {adminTab === "monitoring" && <AdminMonitoring />}
             {adminTab === "controls" && (
               <div className="space-y-4">

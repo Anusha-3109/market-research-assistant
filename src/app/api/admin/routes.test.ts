@@ -9,6 +9,7 @@ import { flushEvents } from "@/lib/events";
 import { setLogWriterForTests } from "@/lib/log";
 import { setAppForTests } from "@/lib/server/app";
 import { GET as status } from "../status/route";
+import { GET as analytics } from "./analytics/route";
 import { GET as dashboard } from "./dashboard/route";
 import { GET as monitoring } from "./monitoring/route";
 
@@ -94,6 +95,15 @@ describe("the owner's admin routes", () => {
     expect((await dashboard(get("/api/admin/dashboard?range=12", ownerToken))).status).toBe(400);
   });
 
+  it("give the analytics for a time range, and refuse another range", async () => {
+    const response = await analytics(get("/api/admin/analytics?range=90", ownerToken));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { analytics: { range: number; funnel: { started: number } } };
+    expect(body.analytics.range).toBe(90);
+    expect(typeof body.analytics.funnel.started).toBe("number");
+    expect((await analytics(get("/api/admin/analytics?range=0", ownerToken))).status).toBe(400);
+  });
+
   it("give the monitoring view", async () => {
     const response = await monitoring(get("/api/admin/monitoring", ownerToken));
     expect(response.status).toBe(200);
@@ -106,6 +116,7 @@ describe("the owner's admin routes", () => {
     for (const token of [otherToken, undefined]) {
       expect((await dashboard(get("/api/admin/dashboard?range=30", token))).status).toBe(404);
       expect((await monitoring(get("/api/admin/monitoring", token))).status).toBe(404);
+      expect((await analytics(get("/api/admin/analytics?range=30", token))).status).toBe(404);
     }
   });
 });

@@ -124,3 +124,14 @@ export function countryCurrency(country: string): string | null {
   const tld = countryTld(country);
   return tld ? (CURRENCY[tld] ?? null) : null;
 }
+
+/** A country's name in a language ("Germany", "fr-FR" → "Allemagne"), from its web-address ending; unchanged when it has none. */
+export function countryNameIn(country: string, locale: string): string {
+  const code = countryTld(country)?.split(".").pop();
+  if (!code) return country;
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(code === "uk" ? "GB" : code.toUpperCase()) ?? country;
+  } catch {
+    return country;
+  }
+}

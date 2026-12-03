@@ -5,7 +5,7 @@ import type { ModelCaller } from "@/lib/agent/model";
 import { LimitReachedError, type RunBudget } from "@/lib/agent/budget";
 import type { EvidenceSnapshot } from "@/lib/agent/evidence";
 import { system } from "@/lib/agent/prompts";
-import { countryTld } from "@/lib/agent/countries";
+import { countryNameIn } from "@/lib/agent/countries";
 import { localeOf, type Language } from "@/lib/i18n/languages";
 import { translate } from "@/lib/i18n/translate";
 import { checkOutput, factsWithNumbers, unsupportedAnalysisNumbers } from "@/lib/agent/validate-output";
@@ -83,16 +83,7 @@ export interface AgentDeps {
  * "AI meeting assistant – Allemagne". A known country is named in that language.
  */
 export function reportTitle(language: Language, subject: string, place: string, isCountry = false): string {
-  // The country's domain ending gives its region code: "de" → DE, "co.uk" → GB.
-  const code = isCountry && language !== "en" ? countryTld(place)?.split(".").pop() : null;
-  let name = place;
-  if (code) {
-    try {
-      name = new Intl.DisplayNames([localeOf(language)], { type: "region" }).of(code === "uk" ? "GB" : code.toUpperCase()) ?? place;
-    } catch {
-      name = place;
-    }
-  }
+  const name = isCountry && language !== "en" ? countryNameIn(place, localeOf(language)) : place;
   return translate(language, "report.titleIn", { subject, place: name });
 }
 

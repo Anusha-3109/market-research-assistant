@@ -188,7 +188,13 @@ minimum.
    a key, and the next backup is used; "Source used" says it was turned off. At least one
    search tool stays on; with SEC EDGAR off the deep-dive cannot start (the start screen says
    so). Each run keeps the list it started with, and the run page and How it works show
-   what is off. "Turn all on (tested)" goes back to the evaluated setup.
+   what is off. "Turn all on (tested)" goes back to the evaluated setup. **Analytics**
+   (owner only, 7 days to a year): active accounts and how many came back on a second day,
+   where runs drop out (started, past the competitor review, saved, asked, rated), the
+   countries, modes and report languages researched with the share saved, cost per saved
+   report, and quality by model (prices found, sources per report, thumbs up), plus the
+   top thumbs-down reasons. It uses only what the app already saves; a country is named
+   only when the input check knows it, and products and companies are never shown.
 10. **Language:** the language menu at the top right switches every screen, message, the
    reset email and the downloads between English, German, French, Spanish, Italian and
    Dutch; the choice is saved with your account (and in a cookie, so pages start in it).
@@ -503,7 +509,7 @@ The course lists optional tasks by difficulty. What this version does for each:
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 608 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 615 tests cover, and the checks with real services
 - [LLM critique](docs/llm-critique.md): an OpenAI model reviewed usability, security and prompts; every finding with its verdict and what was fixed
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 
