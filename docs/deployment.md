@@ -73,6 +73,8 @@ runs lint, typecheck and the tests on every push to `main` and `nextjs-rebuild`.
   events (`jsonPayload.event`); and five policies with the numbers in
   `src/lib/admin/alerts.ts`: app down for 5 minutes, over 10 error lines in 15 minutes,
   Firecrawl or Tavily below 100 credits, model cost over $3 in a day, a run over 8 minutes.
+  Set up on 3 December 2026: the policies are in `deploy/alerts/` (the channel and uptime
+  check IDs are filled in when they are created, through the Monitoring API).
   An uptime check every 5 minutes also keeps the instance from scaling to zero for long,
   so it adds a little instance time (see Cost).
 
