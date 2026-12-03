@@ -1,0 +1,553 @@
+{
+ "stamp": "2026-12-03T17-08-22",
+ "model": "openai/gpt-4o-mini",
+ "totals": {
+  "figures": "33% relevant, 67% partly, 0% not relevant, 0% disputed (3 figures; all judges agreed on 67%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 5,
+  "checkedRuns": 5,
+  "failedRuns": 0,
+  "recall": 0.6,
+  "wrongCompanies": 0,
+  "prices": "43%",
+  "revenue": "100%",
+  "labels": "88%",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "97%",
+  "ask": "72%",
+  "avgCostUsd": 0.01874706,
+  "avgSeconds": 122
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-2de3641d-dd33-4c3e-8e61-ffb392bd7de1",
+   "startedAt": "2026-12-03T17:08:22.382Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 190,
+   "usage": {
+    "runId": "run-2de3641d-dd33-4c3e-8e61-ffb392bd7de1",
+    "steps": 151,
+    "failedSteps": 19,
+    "inputTokens": 149210,
+    "outputTokens": 3206,
+    "credits": 15,
+    "costUsd": 0.024305099999999996,
+    "costIncomplete": false,
+    "latencyMs": 188754,
+    "searches": 34,
+    "pages": 54
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 24,
+     "numbersBacked": 24,
+     "amounts": {
+      "checked": 10,
+      "backed": 10
+     },
+     "quotes": {
+      "checked": 21,
+      "found": 21,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Jamie",
+      "Memoro"
+     ],
+     "missed": [
+      "Tucan.ai"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Fireflies",
+      "Demodesk",
+      "HappyScribe"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 4,
+      "correct": 1,
+      "wrong": [
+       "tl;dv Pro: key 18 EUR per_month; report 8 EUR per_month",
+       "Jamie Team: key 33 EUR per_month; report 0 EUR per_month, 25 EUR per_month, 47 EUR per_month, 39 EUR per_month"
+      ],
+      "companyMissing": 0
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"What does tl;dv cost per seat?\": does not mention 18"
+     ],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-40f54152-7912-4ca1-b393-28a588d1ee1f",
+   "startedAt": "2026-12-03T17:11:40.062Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 133,
+   "usage": {
+    "runId": "run-40f54152-7912-4ca1-b393-28a588d1ee1f",
+    "steps": 126,
+    "failedSteps": 31,
+    "inputTokens": 133203,
+    "outputTokens": 2611,
+    "credits": 4,
+    "costUsd": 0.021547049999999998,
+    "costIncomplete": false,
+    "latencyMs": 132820,
+    "searches": 23,
+    "pages": 41
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 15,
+     "numbersBacked": 15,
+     "amounts": {
+      "checked": 7,
+      "backed": 7
+     },
+     "quotes": {
+      "checked": 15,
+      "found": 15,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Tandem Health"
+     ],
+     "missed": [
+      "Microsoft Dragon Copilot",
+      "Noa Notes",
+      "Heidi Health",
+      "Doctolib"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "MedTalk",
+      "MediSync"
+     ],
+     "recall": 0.2,
+     "prices": {
+      "expected": 1,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 0
+     },
+     "marketFigures": 2
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 3,
+     "problems": [
+      "\"What does Tandem Health cost?\": said not covered, but the report covers it",
+      "\"Which competitors do not publish prices?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 2,
+     "relevant": 1,
+     "partly": 1,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 1,
+     "items": [
+      {
+       "label": "AI Medical Transcription market size in Europe (broader market)",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "region_with_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI Medical Transcription is the product asked for (AI transcription for doctors); the figure covers Europe, a region containing Germany.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI medical transcription directly matches AI transcription for doctors. The region Europe includes Germany, and the year is 2025.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "The figure covers AI Medical Transcription across Europe, a close category broader than AI transcription specifically for doctors, and Europe is the region containing Germany.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "German AI transcription market size",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2027,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2027,
+         "reason": "Label says German AI transcription market, which is general AI transcription and not limited to doctors, so a broader category. Place is Germany, forecast for 2027.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2027,
+         "reason": "General AI transcription is a broader category that includes medical transcription. The figure covers Germany and forecasts the year 2027.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2027,
+         "reason": "The figure refers to the general German AI transcription market (all use cases, not just medical), which is broader than the doctor-specific product, and it is explicitly about Germany.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-a9ec05c9-e8da-4870-8e27-e9c47e40e927",
+   "startedAt": "2026-12-03T17:14:29.249Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 191,
+   "usage": {
+    "runId": "run-a9ec05c9-e8da-4870-8e27-e9c47e40e927",
+    "steps": 155,
+    "failedSteps": 35,
+    "inputTokens": 253880,
+    "outputTokens": 3056,
+    "credits": 4,
+    "costUsd": 0.0399156,
+    "costIncomplete": false,
+    "latencyMs": 190246,
+    "searches": 25,
+    "pages": 52
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 25,
+     "numbersBacked": 25,
+     "amounts": {
+      "checked": 8,
+      "backed": 8
+     },
+     "quotes": {
+      "checked": 20,
+      "found": 20,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Watermelon",
+      "Trengo",
+      "CM.com",
+      "Zendesk"
+     ],
+     "missed": [
+      "Freshworks"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "DataDream",
+      "Cognizant",
+      "YourGPT",
+      "Conversed.ai"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 2,
+      "correct": 2,
+      "wrong": [],
+      "companyMissing": 1
+     },
+     "marketFigures": 1
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 5,
+     "problems": [],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 1,
+     "relevant": 0,
+     "partly": 1,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 1,
+     "items": [
+      {
+       "label": "Europe Chatbot Market Size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "The figure is for the Europe chatbot market, a broader category that contains AI customer support chatbots. Europe contains the Netherlands. The quote only says the Netherlands holds a key position and gives no year.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "The figure covers the general chatbot market, which is broader than AI customer support chatbots, and focuses on Europe, a region containing the Netherlands. No year is specified.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "The figure covers the general chatbot market, which is broader than AI customer support chatbots specifically, and refers to Europe, the region containing the Netherlands. No year is stated in the claim or quote.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "cerence",
+   "keyStatus": "checked",
+   "runId": "run-5d34745a-e813-475e-af5a-3ff85a3bf3f5",
+   "startedAt": "2026-12-03T17:18:00.450Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 48,
+   "usage": {
+    "runId": "run-5d34745a-e813-475e-af5a-3ff85a3bf3f5",
+    "steps": 28,
+    "failedSteps": 0,
+    "inputTokens": 21661,
+    "outputTokens": 1304,
+    "credits": 0,
+    "costUsd": 0.00403155,
+    "costIncomplete": false,
+    "latencyMs": 47629,
+    "searches": 24,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 21,
+     "numbersBacked": 20,
+     "amounts": {
+      "checked": 5,
+      "backed": 1
+     },
+     "quotes": {
+      "checked": 17,
+      "found": 17,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 4,
+      "correct": 4,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2025-06-30"
+      ]
+     },
+     "oneOffSeparated": true,
+     "relationships": {
+      "expected": 12,
+      "found": 8,
+      "labelCorrect": 7,
+      "wrongLabel": [
+       "Stellantis: key customer, report partner"
+      ],
+      "missing": [
+       "SoundHound AI",
+       "iFlyTek",
+       "NVIDIA",
+       "Audi"
+      ],
+      "notInKey": [
+       "Geely (partner)",
+       "BYD (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Where could a small company compete with Cerence?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  },
+  {
+   "caseId": "soundhound",
+   "keyStatus": "checked",
+   "runId": "run-cf1d2d7d-3697-45f2-9476-6fc234122e06",
+   "startedAt": "2026-12-03T17:18:55.133Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 49,
+   "usage": {
+    "runId": "run-cf1d2d7d-3697-45f2-9476-6fc234122e06",
+    "steps": 32,
+    "failedSteps": 0,
+    "inputTokens": 21224,
+    "outputTokens": 1254,
+    "credits": 0,
+    "costUsd": 0.003936,
+    "costIncomplete": false,
+    "latencyMs": 48538,
+    "searches": 29,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 19,
+     "numbersBacked": 17,
+     "amounts": {
+      "checked": 6,
+      "backed": 2
+     },
+     "quotes": {
+      "checked": 15,
+      "found": 15,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 2,
+      "correct": 2,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2026-03-31",
+       "quarter ending 2025-09-30"
+      ]
+     },
+     "oneOffSeparated": null,
+     "relationships": {
+      "expected": 5,
+      "found": 0,
+      "labelCorrect": 0,
+      "wrongLabel": [],
+      "missing": [
+       "Cerence",
+       "NVIDIA",
+       "OpenAI",
+       "Stellantis",
+       "Hyundai"
+      ],
+      "notInKey": [
+       "LivePerson (partner)",
+       "LG (partner)",
+       "Ultraviolette (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 2,
+     "problems": [
+      "\"How fast did SoundHound's revenue grow in Q3 2026?\": said not covered, but the report covers it",
+      "\"Which Italian sports car maker chose SoundHound?\": should say the report does not cover it",
+      "\"Where could a small company compete with SoundHound?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  }
+ ]
+}

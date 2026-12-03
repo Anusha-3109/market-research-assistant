@@ -359,8 +359,9 @@ Known limitations of the workflows:
   using another address is missed unless you add it at the review.
 - Some sites choose the currency by the visitor's location; Markavi then reads the
   price in that currency (e.g. USD for tl;dv) and says so.
-- In the evaluation, 40% of the companies in the answer keys were found; none of
-  those included was wrong. See Evaluation.
+- In the evaluation, 53% of the companies in the answer keys were found (40% before
+  the candidate and website changes of 3 December); none of those included was wrong.
+  See Evaluation.
 
 Try it: `npm run demo:research` (asks you at each pause) or
 `npm run demo:research -- --auto`. A market run costs about $0.06–0.08 of model calls
@@ -395,50 +396,64 @@ partly or not relevant. Checked against a person's ratings of 8 figures
 ([eval/human-ratings.json](eval/human-ratings.json)): the judges agree on 8 of 8. The results are also on the **Evaluation** page in the app (top bar).
 
 **Results** (gpt-4.1-mini, one run per case;
-[eval/results/final-2026-12-01.md](eval/results/final-2026-12-01.md)):
+[eval/results/final-2026-12-01.md](eval/results/final-2026-12-01.md) and
+[eval/results/final-2026-12-03.md](eval/results/final-2026-12-03.md)). On 3 December
+the market workflow was changed to find more companies: up to 14 candidates (stopping
+at 8 confirmed), a search without the country for international vendors, results for
+the country checked first, a company's site taken from the result that named it (never
+a namesake such as watermelon.org, a directory or a wiki), a legal notice accepted by
+its legal form and postcode, and run limits of 30 searches and 35 pages. Firecrawl was
+off for the rounds of 3 December (credits kept for the live app), so pages were read
+through Tavily and the free reader.
 
-| Measure | Round 1 | Final |
-|---|---|---|
-| Runs that failed | 1 of 5 | 0 of 5 |
-| Wrong companies included | 0 | 0 |
-| Companies found (recall) | 27% | 40% |
-| Prices right | 0% | 0% (1 of 2 in an in-between run) |
-| Revenue figures right | 100% | 100% |
-| Relationship labels right | 100% | 88% |
-| Customer names guessed | 0 | 0 |
-| Quotes found again in the text read | 98% | 100% |
-| Numbers in their quote | 98% | 99% |
-| Market figures shown that do not fit, unmarked | 2 of 9 | 0 (left out, or labelled "broader market" / "global") |
-| Ask answered right | 75% | 83% |
-| Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s |
+| Measure | Round 1 | 1 December | 3 December |
+|---|---|---|---|
+| Runs that failed | 1 of 5 | 0 of 5 | 0 of 5 |
+| Wrong companies included | 0 | 0 | 0 |
+| Companies found (recall) | 27% | 40% | **53%** |
+| Prices right | 0% | 0% | 20% (40% in the other round that day) |
+| Revenue figures right | 100% | 100% | 100% |
+| Relationship labels right | 100% | 88% | 100% |
+| Customer names guessed | 0 | 0 | 0 |
+| Quotes found again in the text read | 98% | 100% | 100% |
+| Numbers in their quote | 98% | 99% | 98% |
+| Market figures shown that do not fit, unmarked | 2 of 9 | 0 (left out, or labelled "broader market" / "global") | 0 (44% relevant, 56% labelled "broader market" / "global") |
+| Ask answered right | 75% | 83% | 80% |
+| Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s | $0.052 / 131 s |
 
-**Agent models compared** (the same five cases, one full round each, the same judges;
-[gpt-5.4-mini](eval/results/2026-12-01T13-48-34.md),
-[gpt-4o-mini](eval/results/2026-12-01T13-58-29.md),
-[gemini-3.8-flash](eval/results/2026-12-02T08-57-05.md),
-[claude-haiku-5.5](eval/results/2026-12-01T21-16-00.md),
-[mistral-large-4](eval/results/2026-12-02T09-20-01.md)). Each round is checked to have
-used only its own model; a round that called another model is stopped and not saved.
+**Agent models compared** (the same five cases and judges, two full rounds each on
+3 December, after the changes above;
+gpt-4.1-mini [1](eval/results/2026-12-03T17-06-34.md), [2](eval/results/2026-12-03T17-49-22.md);
+gpt-5.4-mini [1](eval/results/2026-12-03T17-19-54.md), [2](eval/results/2026-12-03T18-12-48.md);
+gpt-4o-mini [1](eval/results/2026-12-03T17-08-22.md), [2](eval/results/2026-12-03T18-01-49.md);
+gemini-3.8-flash [1](eval/results/2026-12-03T17-26-12.md), [2](eval/results/2026-12-03T18-19-47.md);
+the rounds of 1–2 December before the changes, and of
+[claude-haiku-5.5](eval/results/2026-12-01T21-16-00.md) and
+[mistral-large-4](eval/results/2026-12-02T09-20-01.md), are kept in eval/results). Each
+round is checked to have used only its own model; a round that called another model is
+stopped and not saved. Two values are round 1 / round 2; one value is round 2.
 
 | Measure | gpt-4.1-mini (recommended) | gpt-5.4-mini | gpt-4o-mini | gemini-3.8-flash |
 |---|---|---|---|---|
-| Companies found | **40%** | 27% | 33% | 27% |
-| Ask answered right | **83%** | 77% | 74% | 79% |
-| Relationship labels right | 88% | **100%** | 88% | **100%** |
-| Prices right | 0% | 50% | 67% | 0% |
-| Quotes found again / numbers in their quote | 100% / 99% | 100% / 98% | 100% / 97% | 100% / 99% |
+| Companies found | 53% / 53% | 60% / 53% | 60% / 53% | 53% / 53% |
+| Companies found before 3 December | 40% | 27% | 33% | 27% |
+| Ask answered right | **84% / 80%** | 67% / 67% | 72% / 79% | 65% / 65% |
+| Relationship labels right | 100% | 100% | 88% | 100% |
+| Prices right (few prices) | 20% | 50% | 50% | 0% |
+| Quotes found again / numbers in their quote | 100% / 98% | 100% / 96% | 100% / 96% | 100% / 99% |
 | Revenue right, wrong companies, guessed names, failed runs | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 |
-| Model cost / time per run | $0.053 / 127 s | $0.089 / 103 s | **$0.014** / 100 s | $0.139 / 239 s |
+| Model cost / time per run | $0.052 / 131 s | $0.106 / **61 s** | **$0.021** / 115 s | $0.149 / 201 s |
 
-gpt-4.1-mini stays recommended: it finds the most companies and answers Ask best.
-The evidence rules hold for all four (no wrong company, no guessed name, every quote
-found again), because code checks them, not the model. gpt-4o-mini is about 4×
-cheaper and a fair choice when cost matters most. Gemini 3.8 Flash is the slowest and
-most expensive: its three market runs hit the five-minute limit (so no prices were read),
-but it did best on the deep-dives (the only model to find any of SoundHound's partners,
-2 of 5). Prices are checked on only a few prices per round and each model ran once, so
-small differences are not meaningful. The prompts were tuned on gpt-4.1-mini and used
-unchanged for the others. These four can be chosen in the app.
+All four now find the same companies (53%, in round 2 the same per case: 3, 1 and 4 of
+5), because the searches and checks that decide this are code, not the model. The
+models differ in Ask, cost and speed. gpt-4.1-mini stays recommended: it answers Ask best
+over both rounds, and the prompts were tuned on it. gpt-4o-mini is a fair choice when
+cost matters most (40% of the cost, as good on Ask in round 2, weaker in round 1).
+gpt-5.4-mini is the fastest. Gemini 3.8 Flash is the slowest and most expensive: two of
+its three market runs hit the five-minute limit, so it read no right prices. The evidence
+rules hold for all four (no wrong company, no guessed name, every quote found again),
+because code checks them. Prices are checked on only a few prices per round, so small
+differences there are not meaningful. These four can be chosen in the app.
 
 **Not offered:** Claude Haiku 5.5 (3 of 5 runs failed: it returned more items than a step
 allows, over 12 companies, and the app refuses such an answer) and Mistral Large 4 (5 of 5
@@ -470,8 +485,10 @@ correct quote failed the evidence check (the page's own character is now put bac
 never guessed), and the database could be locked by the running app during a script
 (it now waits, and uses WAL so both can write).
 
-**What is still weak**, and is listed under known limitations: recall is 40%: most
-missed companies are cut by the country check or never become candidates. Prices
+**What is still weak**, and is listed under known limitations: recall is 53%: the
+medical case finds 1 of 5 (large vendors sell under another brand, and "clinical
+documentation" pages are read as a different product), and some companies never
+become candidates. Prices
 are rarely right: some sites choose the currency by the visitor's location (tl;dv
 shows USD to Markavi), many medical tools say "contact sales", and the Dutch run is
 slow enough to hit the five-minute limit before reading prices. Results vary from

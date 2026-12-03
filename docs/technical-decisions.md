@@ -78,7 +78,9 @@ Admin card warns and offers "Turn all on (tested)".
 made the three-judge panel possible and let the agent model be compared. The
 comparison of three models on the same five cases kept gpt-4.1-mini: it found the most
 companies (40%) and answered Ask best (83%); gpt-4o-mini was about 4× cheaper but found
-fewer. *Cost:* one more service between the app and the model provider.
+fewer. After the market workflow found more companies (3 December), all four models
+found the same (53%, two rounds each), and gpt-4.1-mini still answered Ask best (84% and
+80%); gpt-4o-mini came close in one round (79%) at 40% of the cost. *Cost:* one more service between the app and the model provider.
 
 **A model choice from a fixed list, with its evaluation shown.** The founder may choose
 the model for a run on the start screen (folded away; most keep the recommended one).

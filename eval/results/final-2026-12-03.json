@@ -1,0 +1,755 @@
+{
+ "name": "final-2026-12-03",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "44% relevant, 56% partly, 0% not relevant, 0% disputed (9 figures; all judges agreed on 78%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 5,
+  "checkedRuns": 5,
+  "failedRuns": 0,
+  "recall": 0.5333333333333333,
+  "wrongCompanies": 0,
+  "prices": "20%",
+  "revenue": "100%",
+  "labels": "100%",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "98%",
+  "ask": "80%",
+  "avgCostUsd": 0.051993040000000004,
+  "avgSeconds": 131
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-16a1ca9e-00ac-44b8-a185-e17187c74651",
+   "startedAt": "2026-12-03T17:49:22.153Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 150,
+   "usage": {
+    "runId": "run-16a1ca9e-00ac-44b8-a185-e17187c74651",
+    "steps": 146,
+    "failedSteps": 23,
+    "inputTokens": 158080,
+    "outputTokens": 5572,
+    "credits": 3,
+    "costUsd": 0.07214720000000002,
+    "costIncomplete": false,
+    "latencyMs": 149564,
+    "searches": 35,
+    "pages": 48
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 30,
+     "numbersBacked": 29,
+     "amounts": {
+      "checked": 15,
+      "backed": 14
+     },
+     "quotes": {
+      "checked": 28,
+      "found": 28,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Jamie"
+     ],
+     "missed": [
+      "Tucan.ai",
+      "Memoro"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Fireflies.ai",
+      "Demodesk"
+     ],
+     "recall": 0.6,
+     "prices": {
+      "expected": 3,
+      "correct": 0,
+      "wrong": [
+       "tl;dv Pro: key 18 EUR per_month; report 8 EUR per_month",
+       "Jamie Team: key 33 EUR per_month; report 0 EUR per_month, 25 EUR per_month, 47 EUR per_month, 39 EUR per_month"
+      ],
+      "companyMissing": 1
+     },
+     "marketFigures": 4
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"What does tl;dv cost per seat?\": does not mention 18"
+     ],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 4,
+     "relevant": 4,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 4,
+     "items": [
+      {
+       "label": "Germany AI Meeting Assistants Market size 2024",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2024,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Label, claim and quote all describe the Germany AI Meeting Assistants market size in 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "The quote directly states the Germany AI Meeting Assistants market size for 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Label, claim and quote all explicitly refer to the Germany AI Meeting Assistants market size for 2024.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany AI Meeting Assistants Market size 2025",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Claim and label say Germany AI meeting assistants market in 2025; the quote refers to the AI meeting-assistants market projected from 175.16M in 2025, consistent with the Germany report.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "The figure covers the Germany AI meeting assistants market for 2025.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Label and claim specify the Germany AI Meeting Assistants market for 2025; the quote confirms the 2025 projection figure.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany AI Meeting Assistants Market size 2035",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2035,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "Forecast for 2035 of the Germany AI meeting assistants market, with a CAGR of 25.6%, matching the claim.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "The figure forecasts the Germany AI meeting assistants market by 2035.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "Label and claim specify the Germany AI Meeting Assistants market forecast for 2035; the quote provides the 2035 value.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Europe AI Meeting Assistants Market revenue 2024 (broader market)",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "region_with_country",
+       "year": 2024,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2024,
+         "reason": "Figure is for the Europe AI meeting assistants market, a region containing Germany, in 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2024,
+         "reason": "The quote reports revenue for Europe, which is the region containing Germany, for 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2024,
+         "reason": "Figure refers to the Europe AI Meeting Assistants market, which is a region that contains Germany, for the year 2024.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-e8bdb793-e641-485e-a862-8355cc77ba26",
+   "startedAt": "2026-12-03T17:52:17.858Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 130,
+   "usage": {
+    "runId": "run-e8bdb793-e641-485e-a862-8355cc77ba26",
+    "steps": 151,
+    "failedSteps": 38,
+    "inputTokens": 148047,
+    "outputTokens": 5186,
+    "credits": 1,
+    "costUsd": 0.06751639999999999,
+    "costIncomplete": false,
+    "latencyMs": 128933,
+    "searches": 24,
+    "pages": 48
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 24,
+     "numbersBacked": 24,
+     "amounts": {
+      "checked": 11,
+      "backed": 11
+     },
+     "quotes": {
+      "checked": 23,
+      "found": 23,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Tandem Health"
+     ],
+     "missed": [
+      "Microsoft Dragon Copilot",
+      "Noa Notes",
+      "Heidi Health",
+      "Doctolib"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Corti",
+      "MedTalk AI",
+      "MediSync"
+     ],
+     "recall": 0.2,
+     "prices": {
+      "expected": 0,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 1
+     },
+     "marketFigures": 5
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"What does Tandem Health cost?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 5,
+     "relevant": 0,
+     "partly": 5,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 3,
+     "items": [
+      {
+       "label": "Germany AI-based medical transcription market CAGR (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": null,
+         "reason": "Germany AI-based medical transcription is essentially the product (AI transcription for doctors) in Germany; no year given for the forecast period.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "AI-based medical transcription covers all medical voice transcription, not just transcription specifically for doctors. No specific year is given.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "AI-based medical transcription is a broader category than AI transcription specifically for doctors; the figure covers Germany but no specific year is stated.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany AI transcription market size projection (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2027,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2027,
+         "reason": "Germany AI transcription in general (not only medical), so a broader category; projection for 2027.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2027,
+         "reason": "General AI transcription across all industries is broader than AI transcription for doctors. The figure is for Germany in 2027.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2027,
+         "reason": "The AI transcription market is broader than the specific product for doctors; the figure is for Germany and projects the market size for 2027.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Europe AI Medical Transcription market size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI Medical Transcription market in Europe, a region containing Germany; figure for 2025.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "The market covers Europe-wide AI medical transcription in 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI medical transcription is broader than the target product; Europe is the region containing Germany; the figure gives the market size for 2025.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany share of Europe medical transcription software market (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2026,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Medical transcription software (not only AI) is broader; the share concerns Germany within Europe, 2026.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "General medical transcription software is broader than AI transcription for doctors. The figure measures Germany's share in 2026.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Medical transcription software is broader than AI transcription for doctors; the figure concerns Germany's share of the European market in 2026.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Europe share of global medical transcription AI market (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "global",
+         "year": null,
+         "reason": "Share of the global medical transcription AI market held by Europe; the figure is about the global market split, no year stated.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "AI medical transcription is a broader category than transcription for doctors. The figure measures Europe's regional share, and no year is specified.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Medical transcription AI is broader than the target product; Europe is the region containing Germany; no specific year is mentioned for the 28.4% share.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-bf3aab18-ae62-47d2-8cd4-8e71528355b2",
+   "startedAt": "2026-12-03T17:55:06.475Z",
+   "status": "done",
+   "error": null,
+   "limitHit": "The run stopped at the time limit (5 minutes). What was found so far is kept.",
+   "seconds": 306,
+   "usage": {
+    "runId": "run-bf3aab18-ae62-47d2-8cd4-8e71528355b2",
+    "steps": 143,
+    "failedSteps": 42,
+    "inputTokens": 230426,
+    "outputTokens": 3095,
+    "credits": 1,
+    "costUsd": 0.09712239999999998,
+    "costIncomplete": true,
+    "latencyMs": 305564,
+    "searches": 22,
+    "pages": 44
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 17,
+     "numbersBacked": 17,
+     "amounts": {
+      "checked": 3,
+      "backed": 3
+     },
+     "quotes": {
+      "checked": 14,
+      "found": 14,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Watermelon",
+      "Trengo",
+      "CM.com",
+      "Zendesk"
+     ],
+     "missed": [
+      "Freshworks"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "DataDream",
+      "Cognizant",
+      "YourGPT"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 2,
+      "correct": 1,
+      "wrong": [],
+      "companyMissing": 1
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"What does Zendesk cost per agent?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "cerence",
+   "keyStatus": "checked",
+   "runId": "run-383cc37c-5612-492d-b019-2b9338e7331b",
+   "startedAt": "2026-12-03T18:00:20.739Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 38,
+   "usage": {
+    "runId": "run-383cc37c-5612-492d-b019-2b9338e7331b",
+    "steps": 28,
+    "failedSteps": 0,
+    "inputTokens": 21895,
+    "outputTokens": 2037,
+    "credits": 0,
+    "costUsd": 0.012017199999999999,
+    "costIncomplete": false,
+    "latencyMs": 38318,
+    "searches": 24,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 28,
+     "numbersBacked": 27,
+     "amounts": {
+      "checked": 5,
+      "backed": 1
+     },
+     "quotes": {
+      "checked": 24,
+      "found": 24,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 4,
+      "correct": 4,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2025-06-30"
+      ]
+     },
+     "oneOffSeparated": true,
+     "relationships": {
+      "expected": 12,
+      "found": 8,
+      "labelCorrect": 8,
+      "wrongLabel": [],
+      "missing": [
+       "SoundHound AI",
+       "iFlyTek",
+       "NVIDIA",
+       "Audi"
+      ],
+      "notInKey": [
+       "BYD (partner)",
+       "BYD (customer)",
+       "Geely (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Where could a small company compete with Cerence?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  },
+  {
+   "caseId": "soundhound",
+   "keyStatus": "checked",
+   "runId": "run-d133ad7a-ab0b-4706-9bb1-8459dcf22b72",
+   "startedAt": "2026-12-03T18:01:08.946Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 29,
+   "usage": {
+    "runId": "run-d133ad7a-ab0b-4706-9bb1-8459dcf22b72",
+    "steps": 32,
+    "failedSteps": 0,
+    "inputTokens": 21237,
+    "outputTokens": 1667,
+    "credits": 0,
+    "costUsd": 0.011162,
+    "costIncomplete": false,
+    "latencyMs": 28746,
+    "searches": 29,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 24,
+     "numbersBacked": 24,
+     "amounts": {
+      "checked": 4,
+      "backed": 0
+     },
+     "quotes": {
+      "checked": 20,
+      "found": 20,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 2,
+      "correct": 2,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2026-03-31",
+       "quarter ending 2025-09-30"
+      ]
+     },
+     "oneOffSeparated": null,
+     "relationships": {
+      "expected": 5,
+      "found": 0,
+      "labelCorrect": 0,
+      "wrongLabel": [],
+      "missing": [
+       "Cerence",
+       "NVIDIA",
+       "OpenAI",
+       "Stellantis",
+       "Hyundai"
+      ],
+      "notInKey": [
+       "LivePerson (partner)",
+       "Alta Resources (partner)",
+       "LG (partner)",
+       "a massive global IT services and consulting provider (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Where could a small company compete with SoundHound?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  }
+ ]
+}
