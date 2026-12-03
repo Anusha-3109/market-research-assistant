@@ -4,7 +4,7 @@
 
 **Live:** <https://markavi-next-1037824678664.europe-west1.run.app> (sign-in; new accounts need an invite code).
 
-> Status: rebuild in progress (Next.js). Steps 1–11 of the build plan are done, plus an **Evaluation page** in the app, six languages, the owner's **Dashboard, Analytics and Monitoring** with alerts, and most of the course's optional tasks (see [Optional tasks](#optional-tasks)).
+> Status: rebuild in progress (Next.js). Steps 1–11 of the build plan are done, plus an **Evaluation page** in the app, six languages, light and dark themes, the owner's **Dashboard, Analytics and Monitoring** with alerts, and most of the course's optional tasks (see [Optional tasks](#optional-tasks)).
 > Documentation: [ethics and privacy](docs/ethics-and-privacy.md), [technical decisions](docs/technical-decisions.md), [use cases](docs/example-use-cases.md), [known limitations](docs/known-limitations.md), [tests](docs/tests.md), [LLM critique](docs/llm-critique.md), [deployment](docs/deployment.md).
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
@@ -224,7 +224,15 @@ minimum.
    reports. Two *Try* buttons fill in the start form with an example of each mode;
    nothing runs until you press Start. Settings, How it works has the technical side.
 
-Works in light and dark mode and at phone width.
+12. **Theme:** the sun or moon button next to the language menu switches between
+   **Light** (a warm sunrise background), **Dark** (warm charcoal) and **System**
+   (follows the device). The choice is kept on this device and applied before the page
+   draws, so it never flashes the wrong colours. Cards stand out from the background
+   with a border and a soft shadow, number tiles (Dashboard, Analytics, Monitoring,
+   Usage, Evaluation) have a coloured top edge, and the selected tab or button is coral
+   in light and amber in dark. The How it works diagrams redraw in the theme's colours.
+
+Works at phone width.
 
 ## Accounts and security
 
@@ -397,29 +405,33 @@ partly or not relevant. Checked against a person's ratings of 8 figures
 
 **Results** (gpt-4.1-mini, one run per case;
 [eval/results/final-2026-12-01.md](eval/results/final-2026-12-01.md) and
-[eval/results/final-2026-12-03.md](eval/results/final-2026-12-03.md)). On 3 December
+[eval/results/final-2026-12-03b.md](eval/results/final-2026-12-03b.md)). On 3 December
 the market workflow was changed to find more companies: up to 14 candidates (stopping
 at 8 confirmed), a search without the country for international vendors, results for
 the country checked first, a company's site taken from the result that named it (never
 a namesake such as watermelon.org, a directory or a wiki), a legal notice accepted by
 its legal form and postcode, and run limits of 30 searches and 35 pages. Firecrawl was
 off for the rounds of 3 December (credits kept for the live app), so pages were read
-through Tavily and the free reader.
+through Tavily and the free reader. Two more gpt-4.1-mini rounds were run that evening
+with the same research code ([1](eval/results/2026-12-03T20-36-09.md),
+[2](eval/results/final-2026-12-03b.md)): both got 40% of prices right and 64% of market
+figures relevant, so the second is now the final round (the earlier final round,
+[final-2026-12-03](eval/results/final-2026-12-03.md), is kept; it had 20% and 44%).
 
 | Measure | Round 1 | 1 December | 3 December |
 |---|---|---|---|
 | Runs that failed | 1 of 5 | 0 of 5 | 0 of 5 |
 | Wrong companies included | 0 | 0 | 0 |
 | Companies found (recall) | 27% | 40% | **53%** |
-| Prices right | 0% | 0% | 20% (40% in the other round that day) |
+| Prices right | 0% | 0% | **40%** (40% in the round before it too) |
 | Revenue figures right | 100% | 100% | 100% |
 | Relationship labels right | 100% | 88% | 100% |
 | Customer names guessed | 0 | 0 | 0 |
 | Quotes found again in the text read | 98% | 100% | 100% |
-| Numbers in their quote | 98% | 99% | 98% |
-| Market figures shown that do not fit, unmarked | 2 of 9 | 0 (left out, or labelled "broader market" / "global") | 0 (44% relevant, 56% labelled "broader market" / "global") |
-| Ask answered right | 75% | 83% | 80% |
-| Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s | $0.052 / 131 s |
+| Numbers in their quote | 98% | 99% | 99% |
+| Market figures shown that do not fit, unmarked | 2 of 9 | 0 (left out, or labelled "broader market" / "global") | 0 (64% relevant, 27% labelled "broader market" / "global", 1 figure the judges disagree on) |
+| Ask answered right | 75% | 83% | **84%** |
+| Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s | $0.054 / 141 s |
 
 **Agent models compared** (the same five cases and judges, two full rounds each on
 3 December, after the changes above;
@@ -439,7 +451,7 @@ stopped and not saved. Two values are round 1 / round 2; one value is round 2.
 | Companies found before 3 December | 40% | 27% | 33% | 27% |
 | Ask answered right | **84% / 80%** | 67% / 67% | 72% / 79% | 65% / 65% |
 | Relationship labels right | 100% | 100% | 88% | 100% |
-| Prices right (few prices) | 20% | 50% | 50% | 0% |
+| Prices right (few prices) | 20% (40% in the two rounds that evening) | 50% | 50% | 0% |
 | Quotes found again / numbers in their quote | 100% / 98% | 100% / 96% | 100% / 96% | 100% / 99% |
 | Revenue right, wrong companies, guessed names, failed runs | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 |
 | Model cost / time per run | $0.052 / 131 s | $0.106 / **61 s** | **$0.021** / 115 s | $0.149 / 201 s |
@@ -459,17 +471,17 @@ differences there are not meaningful. These four can be chosen in the app.
 allows, over 12 companies, and the app refuses such an answer) and Mistral Large 4 (5 of 5
 runs failed: its answers took longer than a model call may take, 60 seconds and two retries).
 
-**The three judges compared** (50 market figures across all saved rounds):
+**The three judges compared** (161 market figures across all saved rounds):
 
 | | Claude Sonnet 5.5 | Gemini 3.8 Flash | Mistral Large 4 |
 |---|---|---|---|
-| Agrees with the panel | 94% | 100% | 100% |
+| Agrees with the panel | 89% | 94% | 88% |
 | Agrees with the person (8 figures) | 7 of 8 | 8 of 8 | 8 of 8 |
-| Reads the product the same | 96% | 100% | 82% |
-| Reads the place the same | 92% | 100% | 100% |
-| Called "not relevant" | 5 | 2 | 2 |
+| Reads the product the same | 89% | 96% | 83% |
+| Reads the place the same | 93% | 98% | 96% |
+| Called "not relevant" | 6 | 9 | 3 |
 
-Sonnet is the strictest judge and Mistral reads the product differently most often;
+Mistral reads the product differently most often and Gemini calls the most figures not relevant;
 neither changes the panel's majority, which agrees with the person on 8 of 8. This is
 why a panel is used, not one judge.
 
@@ -548,6 +560,8 @@ Also built, beyond the course's list:
 - **Downloads:** a saved report as Markdown, PDF or editable slides, made in code from
   the saved report.
 - **Evaluation page:** the saved evaluation rounds in the app, read-only.
+- **Light and dark themes:** Sunrise in light, Sand in dark, or the device's setting;
+  cards, number tiles and the selected tab stand out in both.
 
 ## Documentation
 
