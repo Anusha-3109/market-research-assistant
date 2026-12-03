@@ -146,6 +146,7 @@ export class ResearchRunner {
       model: inLanguage(custom.model ?? (new OpenRouterCaller(runId, recorder, budget, { ...getConfig(), OPENROUTER_MODEL: model }, run?.generation) as ModelCaller), run?.language ?? "en"),
       now: custom.now,
       language: run?.language ?? "en",
+      budget: custom.budget ?? budget,
     };
     return { store, recorder, deps };
   }

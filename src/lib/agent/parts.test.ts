@@ -128,6 +128,58 @@ describe("rankCandidates", () => {
       { name: "Fireflies", website: null }, // 1 result, later
     ]);
   });
+
+  it("gives a company its own site from a result on that site, never a directory or another company's page", async () => {
+    const { rankCandidates } = await import("@/lib/agent/market");
+    const urls: Record<string, string> = {
+      R1: "https://tldv.io/blog/best-ai-meeting-assistants/", // tl;dv's own blog names tl;dv and Otter
+      R2: "https://www.crunchbase.com/organization/otter-ai",
+      R3: "https://www.heidihealth.com/de/",
+    };
+    const ranked = rankCandidates(
+      [
+        { name: "tl;dv", website: null, resultRefs: ["R1"] },
+        { name: "Otter.ai", website: null, resultRefs: ["R1", "R2"] },
+        { name: "Heidi AI", website: null, resultRefs: ["R3"] },
+      ],
+      ["R1", "R2", "R3"],
+      ["R1", "R2", "R3"],
+      (ref) => urls[ref],
+    );
+    expect(ranked).toEqual([
+      { name: "Otter.ai", website: null }, // no result on otter.ai: found later by search
+      { name: "tl;dv", website: null, site: "https://tldv.io/" },
+      { name: "Heidi AI", website: null, site: "https://www.heidihealth.com/" },
+    ]);
+  });
+
+  it("matches a brand's address, and not a short name inside another word", async () => {
+    const { brandVariants, siteOfBrand } = await import("@/lib/agent/market");
+    expect(brandVariants("Heidi AI")).toEqual(["heidiai", "heidi"]);
+    expect(siteOfBrand("https://www.meetjamie.ai/de/", "Jamie")).toBe(true);
+    expect(siteOfBrand("https://sally.io/", "Sally")).toBe(true);
+    expect(siteOfBrand("https://www.canada.ca/", "Ada")).toBe(false);
+    expect(siteOfBrand("https://ada.cx/", "Ada")).toBe(true);
+    expect(siteOfBrand("https://tandemhealth.ai/de/", "Tandem Health / Eterno")).toBe(true);
+    expect(siteOfBrand("https://eterno.health/", "Tandem Health (Eterno)")).toBe(true);
+    expect(siteOfBrand("https://example.com/watermelon-review", "Watermelon")).toBe(false);
+  });
+
+  it("puts companies from a search for the country before global names, and never takes a Tavily profile as a website", async () => {
+    const { rankCandidates } = await import("@/lib/agent/market");
+    const ranked = rankCandidates(
+      [
+        { name: "GlobalScribe", website: "https://globalscribe.com/", resultRefs: ["R3", "R4"] },
+        { name: "Heidi", website: "https://tavily.com/knowledge/company/abc", resultRefs: ["R2"] },
+      ],
+      ["R1", "R2", "R3", "R4"],
+      ["R1", "R2"],
+    );
+    expect(ranked).toEqual([
+      { name: "Heidi", website: null }, // named by a search for the country, though by fewer results
+      { name: "GlobalScribe", website: "https://globalscribe.com/" },
+    ]);
+  });
 });
 
 describe("repairBeforeRemoval", () => {

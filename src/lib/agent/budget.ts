@@ -14,8 +14,8 @@ export interface RunLimits {
 }
 
 export const DEFAULT_LIMITS: RunLimits = {
-  searches: 20,
-  pageReads: 22,
+  searches: 30,
+  pageReads: 35,
   modelCalls: 60,
   costUsd: 0.3,
   activeMs: 5 * 60 * 1000,

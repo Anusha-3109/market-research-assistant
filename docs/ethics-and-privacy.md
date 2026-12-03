@@ -92,8 +92,8 @@ read from each company's own website.
 
 **Cost and misuse.** The app needs a sign-in, and a new account needs an invite code, so
 a stranger with the link cannot spend the API credit. Each account has daily limits
-(50 runs and $1 of model cost by default), and each run stops at its own limits (20
-searches, 22 pages, 60 model calls, $0.30, 5 minutes of active time).
+(50 runs and $1 of model cost by default), and each run stops at its own limits (30
+searches, 35 pages, 60 model calls, $0.30, 5 minutes of active time).
 
 **A person decides.** A run pauses twice: for the founder to review the companies, and
 for their approval before anything is saved. Everything the checks removed or changed is

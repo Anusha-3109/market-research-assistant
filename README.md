@@ -296,7 +296,7 @@ version of its site for that country (an address such as /de/ or .de) is, and so
 company's address in its legal notice (Impressum); a quote about selling in a country must
 name that country; a price found on a blog or FAQ page of a company's site must belong to
 that company, not to a competitor the page compares it with; IDs are given out by code; a
-run stops at its limits (20 searches, 22 pages read, 60 model calls, $0.30, 5 minutes of
+run stops at its limits (30 searches, 35 pages read, 60 model calls, $0.30, 5 minutes of
 active time; failed attempts do not count) and keeps what it found.
 
 The final check first repairs what it can (a customer name its quote does not
@@ -538,7 +538,7 @@ Also built, beyond the course's list:
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 615 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 625 tests cover, and the checks with real services
 - [LLM critique](docs/llm-critique.md): an OpenAI model reviewed usability, security and prompts; every finding with its verdict and what was fixed
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 

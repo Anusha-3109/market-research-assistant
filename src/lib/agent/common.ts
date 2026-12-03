@@ -2,7 +2,7 @@ import { interrupt } from "@langchain/langgraph";
 import { traceable } from "langsmith/traceable";
 import { z } from "zod";
 import type { ModelCaller } from "@/lib/agent/model";
-import { LimitReachedError, type RunBudget } from "@/lib/agent/budget";
+import { LimitReachedError, type RunBudget, type RunLimits, type RunSpend } from "@/lib/agent/budget";
 import type { EvidenceSnapshot } from "@/lib/agent/evidence";
 import { system } from "@/lib/agent/prompts";
 import { countryNameIn } from "@/lib/agent/countries";
@@ -76,6 +76,8 @@ export interface AgentDeps {
   now?: () => Date;
   /** The language the report is written in (English when not given). */
   language?: Language;
+  /** What the run has used so far and its limits, for optional extra work (more candidates). Without it, no extra work is done. */
+  budget?: { spend(): Promise<RunSpend>; readonly limits: RunLimits };
 }
 
 /**

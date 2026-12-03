@@ -2,7 +2,7 @@ import type { Client } from "@libsql/client";
 import { MemorySaver } from "@langchain/langgraph";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_LIMITS, type RunLimits } from "@/lib/agent/budget";
-import type { MarketReviewRequest } from "@/lib/agent/market";
+import { legalAddressIn, MAX_KEPT, mentionsProduct, productWords, type MarketReviewRequest } from "@/lib/agent/market";
 import { ResearchRunner } from "@/lib/agent/runner";
 import { FakeSources, ScriptedModel, type FakeData, type Script } from "@/lib/agent/test-fakes";
 import { openDatabase } from "@/lib/db";
@@ -42,8 +42,8 @@ const data: FakeData = {
     ],
     // Both the global and the German site come back; the German one must win.
     "minuto germany": [
-      { url: "https://minuto.com/", title: "Minuto", snippet: "", published: null },
-      { url: "https://minuto.de/menu?ref=1", title: "Minuto Deutschland", snippet: "", published: null },
+      { url: "https://minuto.com/", title: "Minuto", snippet: "AI meeting assistant", published: null },
+      { url: "https://minuto.de/menu?ref=1", title: "Minuto Deutschland", snippet: "KI-Meeting-Assistent", published: null },
     ],
     "talkly germany": [{ url: "https://talkly.com/", title: "Talkly", snippet: "", published: null }],
     "squatly germany": [{ url: "https://squatly.com/", title: "Squatly", snippet: "", published: null }],
@@ -52,7 +52,7 @@ const data: FakeData = {
       { url: "https://elsewhere.test/protokolla-prices", title: "Not their site", snippet: "", published: null },
       { url: "https://protokolla.test/faq", title: "Was kostet Protokolla?", snippet: "", published: null },
     ],
-    "notiz official website": [{ url: "https://notiz.test/", title: "Notiz", snippet: "", published: null }],
+    "notiz ai meeting assistant official website": [{ url: "https://notiz.test/", title: "Notiz", snippet: "", published: null }],
   },
   pages: {
     "https://protokolla.test/": {
@@ -239,7 +239,7 @@ describe("market workflow", () => {
     const review = second.pending as MarketReviewRequest;
     expect(review.kind).toBe("review");
     expect(review.competitors.find((c) => c.name === "Notiz")).toMatchObject({ included: true, website: "https://notiz.test/" });
-    expect(fakes.get(first.runId)!.sources.searched).toContain("Notiz official website");
+    expect(fakes.get(first.runId)!.sources.searched).toContain("Notiz AI meeting assistant official website");
   });
 
   it("stops without a report when cancelled at the review", async () => {
@@ -314,11 +314,11 @@ describe("market workflow", () => {
     expect((second.pending as { dropped: string[] }).dropped.join(" ")).toMatch(/discount or voucher, not a price/);
   });
 
-  it("reads the brand's own country site, not a group site that contains the name", async () => {
+  it("takes the site from the result that named the company, without a search, and never a group site", async () => {
     const { runner: r, fakes } = runner();
     const first = await r.start("market", input);
     const review = first.pending as MarketReviewRequest;
-    expect(fakes.get(first.runId)!.sources.searched).toContain("Protokolla Germany");
+    expect(fakes.get(first.runId)!.sources.searched).not.toContain("Protokolla Germany");
     expect(review.competitors[0]).toMatchObject({ name: "Protokolla", website: "https://protokolla.test/", included: true });
     expect(fakes.get(first.runId)!.sources.read).not.toContain("https://protokollagroup.test/");
   });
@@ -452,12 +452,12 @@ describe("market workflow", () => {
   });
 
   it("stops research at a limit, keeps what it found, and still asks before saving", async () => {
-    const { runner: r } = runner({ limits: { ...DEFAULT_LIMITS, searches: 5 } });
+    const { runner: r } = runner({ limits: { ...DEFAULT_LIMITS, searches: 4 } });
     const first = await r.start("market", input);
     expect(first.pending).toMatchObject({ kind: "review" });
     expect(first.limitHit).toBeNull();
     const second = await r.resume(first.runId, { action: "approve" });
-    expect(second.limitHit).toMatch(/search limit \(5 searches\)/);
+    expect(second.limitHit).toMatch(/search limit \(4 searches\)/);
     expect(second.pending).toMatchObject({ kind: "save", limitHit: second.limitHit });
     // Competitors and prices found before the limit are kept.
     expect((second.report as MarketReport).body.prices.some((p) => p.status === "found")).toBe(true);
@@ -509,10 +509,108 @@ describe("finding the company's site for the country", () => {
     expect(competitor).toMatchObject({ included: true, website: "https://talkly.de/" });
   });
 
+  it("skips a namesake whose result is not about the product, and searches again with the product", async () => {
+    const withNabla: FakeData = {
+      ...data,
+      searches: {
+        ...data.searches,
+        "nabla germany": [{ url: "https://nablacosmetics.test/", title: "Nabla Cosmetics", snippet: "Make-up and skincare", published: null }],
+        "nabla ai meeting assistant": [{ url: "https://nabla.test/", title: "Nabla", snippet: "The AI meeting assistant for teams", published: null }],
+      },
+      pages: { ...data.pages, "https://nabla.test/": { title: "Nabla", text: "Nabla KI-Meeting-Assistent. Für Teams in ganz Deutschland." } },
+    };
+    const { runner: r, fakes } = runner({ script: script({ verify_competitor: verifyByPage }), data: withNabla });
+    const first = await r.start("market", input);
+    const second = await r.resume(first.runId, { action: "approve", add: [{ name: "Nabla" }] });
+    const nabla = (second.pending as MarketReviewRequest).competitors.find((c) => c.name === "Nabla")!;
+    expect(nabla).toMatchObject({ included: true, website: "https://nabla.test/" });
+    expect(fakes.get(first.runId)!.sources.read).not.toContain("https://nablacosmetics.test/");
+  });
+
+  it("never takes a namesake's site, even one named exactly after the brand", async () => {
+    const withMelon: FakeData = {
+      ...data,
+      searches: {
+        ...data.searches,
+        "watermelon germany": [{ url: "https://watermelon.org/press", title: "National Watermelon Board", snippet: "Fresh fruit promotion", published: null }],
+      },
+      pages: { ...data.pages, "https://watermelon.org/": { title: "Watermelon Board", text: "Watermelon fruit. Für Teams in ganz Deutschland." } },
+    };
+    const { runner: r, fakes } = runner({ script: script({ verify_competitor: verifyByPage }), data: withMelon });
+    const first = await r.start("market", input);
+    const second = await r.resume(first.runId, { action: "approve", add: [{ name: "Watermelon" }] });
+    const melon = (second.pending as MarketReviewRequest).competitors.find((c) => c.name === "Watermelon")!;
+    expect(melon).toMatchObject({ included: false, reason: "No website could be found for this company." });
+    expect(fakes.get(first.runId)!.sources.read).not.toContain("https://watermelon.org/");
+  });
+
   it("does not accept a guessed domain that does not mention the company", async () => {
     const { competitor, read } = await reviewAfterAdding("Squatly", "https://squatly.com/");
     expect(read).toContain("https://squatly.de/");
     expect(competitor).toMatchObject({ included: false, website: "https://squatly.com/" });
+  });
+});
+
+describe("how many candidates are checked", () => {
+  /** Ten candidates, Firma1 … Firma10, each with its own site; `shows` is what every site says. */
+  function tenCandidates(shows: string) {
+    const names = Array.from({ length: 10 }, (_, i) => `Firma${i + 1}`);
+    const fakeData: FakeData = { ...data, searches: { ...data.searches }, pages: { ...data.pages } };
+    for (const n of names) {
+      const site = `https://${n.toLowerCase()}.test/`;
+      fakeData.searches![`${n.toLowerCase()} germany`] = [{ url: site, title: n, snippet: "KI-Meeting-Assistent", published: null }];
+      fakeData.pages![site] = { title: n, text: `${n}: ${shows}` };
+    }
+    const s = script({
+      find_candidates: () => ({ companies: names.map((name) => ({ name, website: null, resultRefs: ["R1"] })) }),
+      verify_competitor: (user) => ({
+        sellsProduct: user.includes("KI-Meeting-Assistent") ? yes("KI-Meeting-Assistent") : no(),
+        sellsInCountry: user.includes("Für Teams in ganz Deutschland") ? yes("Für Teams in ganz Deutschland") : no(),
+        reasonIfNot: null,
+        pricingUrl: null,
+        prices: [],
+      }),
+    });
+    return { fakeData, s };
+  }
+
+  it("stops once eight companies are confirmed, and lists the rest as not checked", async () => {
+    const { fakeData, s } = tenCandidates("KI-Meeting-Assistent. Für Teams in ganz Deutschland.");
+    const { runner: r } = runner({ script: s, data: fakeData });
+    const review = (await r.start("market", input)).pending as MarketReviewRequest;
+    expect(review.competitors.filter((c) => c.included)).toHaveLength(MAX_KEPT);
+    const notChecked = review.competitors.filter((c) => /^Not checked: 8 companies/.test(c.reason ?? ""));
+    expect(notChecked.map((c) => c.name)).toEqual(["Firma9", "Firma10"]);
+  });
+
+  it("checks more than eight only while searches are left for prices and market figures", async () => {
+    // Every site sells the product but does not show Germany, so none is confirmed.
+    const { fakeData, s } = tenCandidates("KI-Meeting-Assistent.");
+    const { runner: r } = runner({ script: s, data: fakeData, limits: { ...DEFAULT_LIMITS, searches: 19, pageReads: 200 } });
+    const review = (await r.start("market", input)).pending as MarketReviewRequest;
+    const notChecked = review.competitors.filter((c) => /kept for prices and market figures/.test(c.reason ?? ""));
+    expect(notChecked.map((c) => c.name)).toEqual(["Firma9", "Firma10"]);
+    expect(review.limitHit).toBeNull();
+  });
+});
+
+describe("product words and legal addresses", () => {
+  it("matches a search result about the product, also in German", () => {
+    expect(productWords("AI meeting assistant software")).toEqual(["meeti", "assis"]);
+    expect(mentionsProduct("Protokolla – KI-Meeting-Assistent", "AI meeting assistant")).toBe(true);
+    expect(mentionsProduct("Nabla Cosmetics – make-up", "AI transcription for doctors")).toBe(false);
+  });
+
+  it("accepts a German legal notice by its legal form and postcode, without the word Germany", () => {
+    expect(legalAddressIn("wespond UG (haftungsbeschränkt) Alte Kölner Straße 25a 51503 Rösrath", "Germany")).toBe(true);
+    expect(legalAddressIn("Jamio GmbH, Musterstraße 1, 20095 Hamburg, Deutschland", "Germany")).toBe(true);
+  });
+
+  it("refuses an address without both signs, or from a neighbour country", () => {
+    expect(legalAddressIn("Alte Kölner Straße 25a, 51503 Rösrath", "Germany")).toBe(false); // no legal form
+    expect(legalAddressIn("Beispiel GmbH, Stephansplatz 1, 1010 Wien", "Germany")).toBe(false); // Austrian postcode
+    expect(legalAddressIn("Voorbeeld B.V., Keizersgracht 1, 1015 CJ Amsterdam", "Netherlands")).toBe(true);
+    expect(legalAddressIn("Acme Inc., 100 Main Street, San Francisco, CA 94105", "Germany")).toBe(false);
   });
 });
 
