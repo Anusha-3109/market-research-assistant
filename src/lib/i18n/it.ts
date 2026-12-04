@@ -103,6 +103,11 @@ export const it: Record<MessageKey, string> = {
   "ask.yourQuestion": "La Sua domanda",
   "ask.send": "Invia domanda",
   "ask.notSent": "Non è stato possibile inviare la domanda. Riprovi.",
+  "ask.close": "Chiudi la chat",
+  "ask.subtitle": "Risposte solo dai fatti del rapporto, con fonti",
+  "ask.titleAny": "Chieda sui Suoi rapporti",
+  "ask.pickReport": "Quale rapporto?",
+  "ask.noReports": "Nessun rapporto salvato. Quando salva un rapporto, può fare domande qui.",
 
   // ---------------------------------------------------------------- verifica e salvataggio
   "review.marketTitle": "Verifica: concorrenti per {product} in {country}",
@@ -224,7 +229,6 @@ export const it: Record<MessageKey, string> = {
   "run.stop": "Interrompi",
   "run.working": "In corso…",
   "run.tabReport": "Rapporto",
-  "run.tabAsk": "Chiedi",
   "run.tabSources": "Fonti ({n})",
   "run.noReport": "Questa ricerca è terminata senza un rapporto.",
   "run.newResearch": "Avvia una nuova ricerca",
@@ -344,7 +348,7 @@ export const it: Record<MessageKey, string> = {
   "help.pauses.q": "Cosa succede alle due pause?",
   "help.pauses.a": "Prima verifica le aziende trovate: rimuova quelle sbagliate, aggiunga quelle mancanti o cambi un'etichetta (concorrente, partner, fornitore, cliente). Alla fine decide se salvare il rapporto. Nulla viene salvato senza il Suo consenso.",
   "help.ask.q": "Posso fare domande su un rapporto?",
-  "help.ask.a": "Sì, su un rapporto salvato, fino a {questions} domande. Le risposte usano solo i fatti del rapporto, con i numeri delle fonti, e non viene cercato nulla di nuovo; se il rapporto non tratta una domanda, la risposta lo dice. Scelga tono e lunghezza delle risposte nelle Impostazioni.",
+  "help.ask.a": "Sì, con il pulsante del robot in basso a destra, su un rapporto salvato, fino a {questions} domande. Le risposte usano solo i fatti del rapporto, con i numeri delle fonti, e non viene cercato nulla di nuovo; se il rapporto non tratta una domanda, la risposta lo dice. Scelga tono e lunghezza delle risposte nelle Impostazioni.",
   "help.downloads.q": "Come scarico un rapporto?",
   "help.downloads.a": "Apra un rapporto salvato e usi il menu di download: Markdown, PDF o diapositive. Le fonti e le etichette restano in ogni formato.",
   "help.limits.q": "Limiti, interruzioni e ricerche non riuscite",

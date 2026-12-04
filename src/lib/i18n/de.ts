@@ -103,6 +103,11 @@ export const de: Record<MessageKey, string> = {
   "ask.yourQuestion": "Ihre Frage",
   "ask.send": "Frage senden",
   "ask.notSent": "Die Frage konnte nicht gesendet werden. Bitte versuchen Sie es noch einmal.",
+  "ask.close": "Chat schließen",
+  "ask.subtitle": "Antworten nur aus den Fakten des Berichts, mit Quellen",
+  "ask.titleAny": "Fragen zu Ihren Berichten",
+  "ask.pickReport": "Welcher Bericht?",
+  "ask.noReports": "Noch keine gespeicherten Berichte. Sobald Sie einen Bericht speichern, können Sie hier Fragen dazu stellen.",
 
   // ---------------------------------------------------------------- Prüfen und Speichern
   "review.marketTitle": "Prüfen: Wettbewerber für {product} in {country}",
@@ -224,7 +229,6 @@ export const de: Record<MessageKey, string> = {
   "run.stop": "Stoppen",
   "run.working": "Läuft…",
   "run.tabReport": "Bericht",
-  "run.tabAsk": "Fragen",
   "run.tabSources": "Quellen ({n})",
   "run.noReport": "Diese Recherche endete ohne Bericht.",
   "run.newResearch": "Neue Recherche starten",
@@ -344,7 +348,7 @@ export const de: Record<MessageKey, string> = {
   "help.pauses.q": "Was passiert bei den zwei Pausen?",
   "help.pauses.a": "Zuerst prüfen Sie die gefundenen Unternehmen: falsche entfernen, fehlende ergänzen oder eine Einordnung ändern (Wettbewerber, Partner, Zulieferer, Kunde). Am Ende entscheiden Sie, ob der Bericht gespeichert wird. Ohne Ihr OK wird nichts gespeichert.",
   "help.ask.q": "Kann ich Fragen zu einem Bericht stellen?",
-  "help.ask.a": "Ja, zu einem gespeicherten Bericht, bis zu {questions} Fragen. Antworten nutzen nur die Fakten des Berichts, mit Quellennummern, und es wird nichts Neues gesucht; deckt der Bericht eine Frage nicht ab, sagt die Antwort das. Ton und Länge der Antworten wählen Sie in den Einstellungen.",
+  "help.ask.a": "Ja, mit dem Roboter-Knopf unten rechts, zu einem gespeicherten Bericht, bis zu {questions} Fragen. Antworten nutzen nur die Fakten des Berichts, mit Quellennummern, und es wird nichts Neues gesucht; deckt der Bericht eine Frage nicht ab, sagt die Antwort das. Ton und Länge der Antworten wählen Sie in den Einstellungen.",
   "help.downloads.q": "Wie lade ich einen Bericht herunter?",
   "help.downloads.a": "Öffnen Sie einen gespeicherten Bericht und nutzen Sie das Download-Menü: Markdown, PDF oder Folien. Quellen und Kennzeichnungen bleiben in jedem Format erhalten.",
   "help.limits.q": "Grenzen, Stoppen und fehlgeschlagene Recherchen",

@@ -145,7 +145,9 @@ minimum.
    changed, with the reason. Edit the title, then save or discard.
 5. **The report:** numbered sources [1] [2] with their quotes on hover and an "own
    website" or "official filing" badge; analysis and estimates are labelled.
-6. **Ask:** follow-up questions answered only from the report's facts and its own
+6. **Ask:** the robot button at the bottom right (on a report's page and on the home
+   page, where you first pick one of your saved reports) opens a small chat in the
+   corner, with follow-up questions answered only from the report's facts and its own
    analysis (said to be analysis, cited by the facts it rests on), with numbered
    sources; a question the report cannot answer gets "not covered". Nothing new is
    searched. Questions are kept with the report. The tone (neutral, friendly, formal)
@@ -630,7 +632,7 @@ Also built, beyond the course's list:
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 670 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 672 tests cover, and the checks with real services
 - [LLM critique](docs/llm-critique.md): an OpenAI model reviewed usability, security and prompts; every finding with its verdict and what was fixed
 - [Agentic coding](docs/agentic-coding.md): how the coding agent was guided (AGENTS.md, planning, exploration, skills, code review) and how its code was verified
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version

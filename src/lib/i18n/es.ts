@@ -103,6 +103,11 @@ export const es: Record<MessageKey, string> = {
   "ask.yourQuestion": "Su pregunta",
   "ask.send": "Enviar pregunta",
   "ask.notSent": "No se ha podido enviar la pregunta. Inténtelo de nuevo.",
+  "ask.close": "Cerrar el chat",
+  "ask.subtitle": "Respuestas solo con los datos del informe, con fuentes",
+  "ask.titleAny": "Preguntar sobre sus informes",
+  "ask.pickReport": "¿Qué informe?",
+  "ask.noReports": "Todavía no hay informes guardados. Cuando guarde un informe, podrá preguntar sobre él aquí.",
 
   // ---------------------------------------------------------------- revisar y guardar
   "review.marketTitle": "Revisión: competidores de {product} en {country}",
@@ -224,7 +229,6 @@ export const es: Record<MessageKey, string> = {
   "run.stop": "Detener",
   "run.working": "Trabajando…",
   "run.tabReport": "Informe",
-  "run.tabAsk": "Preguntar",
   "run.tabSources": "Fuentes ({n})",
   "run.noReport": "Esta investigación terminó sin informe.",
   "run.newResearch": "Iniciar nueva investigación",
@@ -344,7 +348,7 @@ export const es: Record<MessageKey, string> = {
   "help.pauses.q": "¿Qué pasa en las dos pausas?",
   "help.pauses.a": "Primero comprueba las empresas encontradas: quite las incorrectas, añada las que falten o cambie una etiqueta (competidor, socio, proveedor, cliente). Al final decide si guarda el informe. No se guarda nada sin su visto bueno.",
   "help.ask.q": "¿Puedo hacer preguntas sobre un informe?",
-  "help.ask.a": "Sí, sobre un informe guardado, hasta {questions} preguntas. Las respuestas usan solo los datos del informe, con números de fuente, y no se busca nada nuevo; si el informe no cubre una pregunta, la respuesta lo dice. Elija el tono y la extensión de las respuestas en Ajustes.",
+  "help.ask.a": "Sí, con el botón del robot abajo a la derecha, sobre un informe guardado, hasta {questions} preguntas. Las respuestas usan solo los datos del informe, con números de fuente, y no se busca nada nuevo; si el informe no cubre una pregunta, la respuesta lo dice. Elija el tono y la extensión de las respuestas en Ajustes.",
   "help.downloads.q": "¿Cómo descargo un informe?",
   "help.downloads.a": "Abra un informe guardado y use el menú de descarga: Markdown, PDF o diapositivas. Las fuentes y las etiquetas se mantienen en todos los formatos.",
   "help.limits.q": "Límites, detener e investigaciones fallidas",

@@ -12,6 +12,7 @@ import type { AskAnswer } from "@/lib/agent/ask";
 import { RatingControl } from "@/components/markavi/rating";
 import { api, ApiError, type RatingsReply } from "@/lib/client/api";
 import type { MessageKey } from "@/lib/i18n/translate";
+import { cn } from "@/lib/utils";
 
 /** Plain text with [n] citations turned into links to the cited source. */
 function AnswerText({ answer }: { answer: AskAnswer }) {
@@ -35,7 +36,7 @@ function AnswerText({ answer }: { answer: AskAnswer }) {
 }
 
 /** "Ask about this report": answered only from the report's facts, with numbered sources. */
-export function AskPanel({ runId }: { runId: string }) {
+export function AskPanel({ runId, className }: { runId: string; className?: string }) {
   const t = useT();
   const [answers, setAnswers] = useState<AskAnswer[]>([]);
   const [question, setQuestion] = useState("");
@@ -76,7 +77,7 @@ export function AskPanel({ runId }: { runId: string }) {
   }
 
   return (
-    <div className="flex h-[32rem] flex-col surface-card">
+    <div className={cn("flex h-[32rem] flex-col surface-card", className)}>
       <Conversation>
         <ConversationContent className="gap-5">
           {answers.length === 0 && !pending ? (

@@ -103,6 +103,11 @@ export const fr: Record<MessageKey, string> = {
   "ask.yourQuestion": "Votre question",
   "ask.send": "Envoyer la question",
   "ask.notSent": "La question n'a pas pu être envoyée. Veuillez réessayer.",
+  "ask.close": "Fermer le chat",
+  "ask.subtitle": "Réponses tirées des seuls faits du rapport, avec sources",
+  "ask.titleAny": "Questions sur vos rapports",
+  "ask.pickReport": "Quel rapport ?",
+  "ask.noReports": "Aucun rapport enregistré pour l'instant. Dès que vous enregistrez un rapport, vous pouvez poser vos questions ici.",
 
   // ---------------------------------------------------------------- vérification et enregistrement
   "review.marketTitle": "Vérification : concurrents pour {product} – {country}",
@@ -224,7 +229,6 @@ export const fr: Record<MessageKey, string> = {
   "run.stop": "Arrêter",
   "run.working": "En cours…",
   "run.tabReport": "Rapport",
-  "run.tabAsk": "Questions",
   "run.tabSources": "Sources ({n})",
   "run.noReport": "Cette recherche s'est terminée sans rapport.",
   "run.newResearch": "Lancer une nouvelle recherche",
@@ -344,7 +348,7 @@ export const fr: Record<MessageKey, string> = {
   "help.pauses.q": "Que se passe-t-il lors des deux pauses ?",
   "help.pauses.a": "D'abord, vous vérifiez les entreprises trouvées : retirez les mauvaises, ajoutez celles qui manquent ou changez une étiquette (concurrent, partenaire, fournisseur, client). À la fin, vous décidez d'enregistrer ou non le rapport. Rien n'est enregistré sans votre accord.",
   "help.ask.q": "Puis-je poser des questions sur un rapport ?",
-  "help.ask.a": "Oui, sur un rapport enregistré, jusqu'à {questions} questions. Les réponses n'utilisent que les faits du rapport, avec les numéros des sources, et aucune nouvelle recherche n'est faite ; si le rapport ne couvre pas une question, la réponse le dit. Choisissez le ton et la longueur des réponses dans Paramètres.",
+  "help.ask.a": "Oui, avec le bouton robot en bas à droite, sur un rapport enregistré, jusqu'à {questions} questions. Les réponses n'utilisent que les faits du rapport, avec les numéros des sources, et aucune nouvelle recherche n'est faite ; si le rapport ne couvre pas une question, la réponse le dit. Choisissez le ton et la longueur des réponses dans Paramètres.",
   "help.downloads.q": "Comment télécharger un rapport ?",
   "help.downloads.a": "Ouvrez un rapport enregistré et utilisez le menu de téléchargement : Markdown, PDF ou diapositives. Les sources et les étiquettes restent dans chaque format.",
   "help.limits.q": "Limites, arrêts et recherches échouées",

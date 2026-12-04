@@ -4,7 +4,7 @@ import { Check, Loader2, Square } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { AskPanel } from "@/components/markavi/ask-panel";
+import { AskChatLauncher } from "@/components/markavi/ask-chat-launcher";
 import { DownloadMenu } from "@/components/markavi/download-menu";
 import { useI18n } from "@/components/i18n-provider";
 import { localeOf } from "@/lib/i18n/languages";
@@ -157,16 +157,12 @@ export function RunView({ runId }: { runId: string }) {
         <Tabs defaultValue="report">
           <TabsList>
             <TabsTrigger value="report">{t("run.tabReport")}</TabsTrigger>
-            <TabsTrigger value="ask">{t("run.tabAsk")}</TabsTrigger>
             <TabsTrigger value="sources">{t("run.tabSources", { n: state.report.sources.length })}</TabsTrigger>
             <TabsTrigger value="usage">{t("run.tabUsage")}</TabsTrigger>
           </TabsList>
           <TabsContent value="report" className="surface-card px-5 py-2">
             <ReportView report={state.report} />
             {state.saved && <ReportRating runId={runId} />}
-          </TabsContent>
-          <TabsContent value="ask">
-            <AskPanel runId={runId} />
           </TabsContent>
           <TabsContent value="sources" className="surface-card p-5">
             <SourcesList report={state.report} />
@@ -177,6 +173,7 @@ export function RunView({ runId }: { runId: string }) {
           </TabsContent>
         </Tabs>
       )}
+      {state.report && <AskChatLauncher runId={runId} />}
 
       {!state.report && state.usage.steps > 0 && (
         <details className="group surface-card" open={working}>

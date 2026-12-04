@@ -103,6 +103,11 @@ export const nl: Record<MessageKey, string> = {
   "ask.yourQuestion": "Uw vraag",
   "ask.send": "Vraag versturen",
   "ask.notSent": "De vraag kon niet worden verstuurd. Probeer het opnieuw.",
+  "ask.close": "Chat sluiten",
+  "ask.subtitle": "Antwoorden alleen uit de feiten van het rapport, met bronnen",
+  "ask.titleAny": "Vragen over uw rapporten",
+  "ask.pickReport": "Welk rapport?",
+  "ask.noReports": "Nog geen opgeslagen rapporten. Zodra u een rapport opslaat, kunt u er hier vragen over stellen.",
 
   // ---------------------------------------------------------------- controleren en opslaan
   "review.marketTitle": "Controle: concurrenten voor {product} in {country}",
@@ -224,7 +229,6 @@ export const nl: Record<MessageKey, string> = {
   "run.stop": "Stoppen",
   "run.working": "Bezig…",
   "run.tabReport": "Rapport",
-  "run.tabAsk": "Vragen",
   "run.tabSources": "Bronnen ({n})",
   "run.noReport": "Dit onderzoek is zonder rapport geëindigd.",
   "run.newResearch": "Nieuw onderzoek starten",
@@ -344,7 +348,7 @@ export const nl: Record<MessageKey, string> = {
   "help.pauses.q": "Wat gebeurt er bij de twee pauzes?",
   "help.pauses.a": "Eerst controleert u de gevonden bedrijven: verwijder verkeerde, voeg ontbrekende toe, of wijzig een label (concurrent, partner, leverancier, klant). Aan het eind beslist u of het rapport wordt opgeslagen. Er wordt niets opgeslagen zonder uw akkoord.",
   "help.ask.q": "Kan ik vragen stellen over een rapport?",
-  "help.ask.a": "Ja, over een opgeslagen rapport, tot {questions} vragen. Antwoorden gebruiken alleen de feiten van het rapport, met bronnummers, en er wordt niets nieuws gezocht; als het rapport een vraag niet behandelt, zegt het antwoord dat. Kies de toon en lengte van de antwoorden in Instellingen.",
+  "help.ask.a": "Ja, met de robotknop rechtsonder, over een opgeslagen rapport, tot {questions} vragen. Antwoorden gebruiken alleen de feiten van het rapport, met bronnummers, en er wordt niets nieuws gezocht; als het rapport een vraag niet behandelt, zegt het antwoord dat. Kies de toon en lengte van de antwoorden in Instellingen.",
   "help.downloads.q": "Hoe download ik een rapport?",
   "help.downloads.a": "Open een opgeslagen rapport en gebruik het downloadmenu: Markdown, PDF of dia’s. De bronnen en labels blijven in elk formaat behouden.",
   "help.limits.q": "Limieten, stoppen en mislukte onderzoeken",

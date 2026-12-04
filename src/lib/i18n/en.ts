@@ -103,6 +103,11 @@ export const en = {
   "ask.yourQuestion": "Your question",
   "ask.send": "Send question",
   "ask.notSent": "The question could not be sent. Please try again.",
+  "ask.close": "Close the chat",
+  "ask.subtitle": "Answers only from the report's facts, with sources",
+  "ask.titleAny": "Ask about your reports",
+  "ask.pickReport": "Which report?",
+  "ask.noReports": "No saved reports yet. Once you save a report, you can ask about it here.",
 
   // ---------------------------------------------------------------- review and save
   "review.marketTitle": "Review: competitors for {product} in {country}",
@@ -224,7 +229,6 @@ export const en = {
   "run.stop": "Stop",
   "run.working": "Working…",
   "run.tabReport": "Report",
-  "run.tabAsk": "Ask",
   "run.tabSources": "Sources ({n})",
   "run.noReport": "This run ended without a report.",
   "run.newResearch": "Start new research",
@@ -344,7 +348,7 @@ export const en = {
   "help.pauses.q": "What happens at the two pauses?",
   "help.pauses.a": "First you check the companies it found: remove wrong ones, add missing ones, or change a label (competitor, partner, supplier, customer). At the end you decide whether to save the report. Nothing is saved without your OK.",
   "help.ask.q": "Can I ask questions about a report?",
-  "help.ask.a": "Yes, on a saved report, up to {questions} questions. Answers use only the report's facts, with source numbers, and nothing new is searched; if the report does not cover a question, the answer says so. Choose the tone and length of the answers in Settings.",
+  "help.ask.a": "Yes, with the robot button at the bottom right, on a saved report, up to {questions} questions. Answers use only the report's facts, with source numbers, and nothing new is searched; if the report does not cover a question, the answer says so. Choose the tone and length of the answers in Settings.",
   "help.downloads.q": "How do I download a report?",
   "help.downloads.a": "Open a saved report and use the download menu: Markdown, PDF or slides. The sources and labels stay in every format.",
   "help.limits.q": "Limits, stopping and failed runs",

@@ -28,7 +28,7 @@ reason, so a reader does not expect them.
 | Owner's view | Each account's own use | Dashboard, Analytics, Monitoring with Google Cloud alerts |
 | Models | 3, one setting for everyone | 4 evaluated models, each account chooses, with its evaluation results shown |
 | Languages | English and German | Six; a report is written in its language from the start |
-| Measured quality | 1040 unit tests | 670 unit tests plus an evaluation: five checked cases, scored in code, a three-judge panel checked against a person, shown on an Evaluation page |
+| Measured quality | 1040 unit tests | 672 unit tests plus an evaluation: five checked cases, scored in code, a three-judge panel checked against a person, shown on an Evaluation page |
 | Deployment | Cloud Run, tests then deploy | Also Turso, Secret Manager, a status check and alerts |
 
 ## The same, or changed on purpose

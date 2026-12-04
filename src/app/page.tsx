@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/markavi/app-shell";
+import { AskChatLauncher } from "@/components/markavi/ask-chat-launcher";
 import { HomeHeading } from "@/components/markavi/home-heading";
 import { Suspense } from "react";
 import { StartForm } from "@/components/markavi/start-form";
@@ -17,6 +18,7 @@ export default function Home() {
           </div>
         </div>
       </div>
+      <AskChatLauncher />
     </AppShell>
   );
 }
