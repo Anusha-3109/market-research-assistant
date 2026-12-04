@@ -406,7 +406,7 @@ partly or not relevant. Checked against a person's ratings of 8 figures
 
 **Results** (gpt-4.1-mini, one run per case;
 [eval/results/final-2026-12-01.md](eval/results/final-2026-12-01.md) and
-[eval/results/final-2026-12-03c.md](eval/results/final-2026-12-03c.md)). On 3 December
+[eval/results/final-2026-12-04.md](eval/results/final-2026-12-04.md)). On 3 December
 the market workflow was changed to find more companies: up to 14 candidates (stopping
 at 8 confirmed), a search without the country for international vendors, results for
 the country checked first, a company's site taken from the result that named it (never
@@ -427,23 +427,45 @@ a foreign currency now leads to the main pricing page; Ask may use the report's 
 analysis (said to be analysis, cited by its facts); and the scorer now counts an Ask
 question as answerable only when every word it needs is in one fact. Two rounds after
 the fixes ([1](eval/results/2026-12-03T22-17-10.md), [2](eval/results/2026-12-03T22-31-08.md))
-got 60% and 40% of prices right and 92% and 96% of Ask answers; the first is the
-final round ([final-2026-12-03c](eval/results/final-2026-12-03c.md)).
+got 60% and 40% of prices right and 92% and 96% of Ask answers; the first became the
+final round of 3 December ([final-2026-12-03c](eval/results/final-2026-12-03c.md)).
 
-| Measure | Round 1 | 1 December | 3 December |
+On 4 December four more weak results were traced and fixed. A price quote that put the
+plan's heading in front of its price ("Team" … "€33/seat/mo.") was dropped, as a line of
+text sits between them on the page; the words after the heading are now kept when the
+plan is named just before them. A price with the right amount in another currency
+(tl;dv shows $18 to some locations) is listed apart and not counted as right. Ask says
+"not covered" whenever no fact states what was asked. SoundHound's 10-K has no
+Competition section, so the deep-dive now searches other companies' 10-Ks (SEC
+full-text search) for one whose Competition section names it, and quotes that sentence
+(Cerence's names SoundHound); a description such as "a multinational OEM" is no longer
+stored as a relationship. Sections are read from the whole filing, past page breaks,
+which also found two more of Cerence's competitors. The round after these fixes
+([final-2026-12-04](eval/results/final-2026-12-04.md)) is the final round; it passed the
+regression check against the round before
+([comparison](eval/results/compare-2026-12-04T09-50-46-vs-final-2026-12-03c.md)).
+
+| Measure | Round 1 | 1 December | 3–4 December |
 |---|---|---|---|
 | Runs that failed | 1 of 5 | 0 of 5 | 0 of 5 |
 | Wrong companies included | 0 | 0 | 0 |
 | Companies found (recall) | 27% | 40% | **53%** |
-| Prices right | 0% | 0% | **60%** (40% in the round after it) |
+| Prices right | 0% | 0% | **80%** (60% before the fixes of 4 December) |
 | Revenue figures right | 100% | 100% | 100% |
 | Relationship labels right | 100% | 88% | 100% |
+| Deep-dive relationships found | – | Cerence 8 of 12, SoundHound 0 of 5 | Cerence 10 of 12, SoundHound 1 of 5 |
 | Customer names guessed | 0 | 0 | 0 |
 | Quotes found again in the text read | 100% | 100% | 100% |
 | Numbers in their quote | 98% | 99% | 99% |
-| Market figures shown that do not fit, unmarked | 2 of 9 | 0 (left out, or labelled "broader market" / "global") | 0 (55% relevant, 45% labelled "broader market" / "global") |
-| Ask answered right | 75% | 83% | **92%** (96% in the round after it) |
-| Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s | $0.052 / 117 s |
+| Market figures shown that do not fit, unmarked | 2 of 9 | 0 (left out, or labelled "broader market" / "global") | 0 (36% relevant, 55% labelled "broader market" / "global", 1 figure the judges disagree on) |
+| Ask answered right | 75% | 83% | **92%** |
+| Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s | $0.047 / 105 s |
+
+The two Ask questions counted wrong in the final round are honest "not covered" answers:
+that round's report had no fact on data hosting (the scorer counts it wrong because the
+word it needs, "server", also appears in an unrelated "MCP server" quote), and the
+SoundHound report had its revenue but no growth rate, which Ask refused to work out.
+Market figures vary with the live search results of the doctors' case.
 
 **Agent models compared** (the same five cases and judges, two full rounds each on
 3 December, after the changes above;
@@ -463,7 +485,7 @@ stopped and not saved. Two values are round 1 / round 2; one value is round 2.
 | Companies found before 3 December | 40% | 27% | 33% | 27% |
 | Ask answered right | **84% / 80%** (92% / 96% after Ask could use the analysis) | 67% / 67% | 72% / 79% | 65% / 65% |
 | Relationship labels right | 100% | 100% | 88% | 100% |
-| Prices right (few prices) | 20% (40% in the two rounds that evening, 60% and 40% after the price fixes) | 50% | 50% | 0% |
+| Prices right (few prices) | 20% (40% in the two rounds that evening, 60% and 40% after the price fixes, 80% after the fixes of 4 December) | 50% | 50% | 0% |
 | Quotes found again / numbers in their quote | 100% / 98% | 100% / 96% | 100% / 96% | 100% / 99% |
 | Revenue right, wrong companies, guessed names, failed runs | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 |
 | Model cost / time per run | $0.052 / 131 s | $0.106 / **61 s** | **$0.021** / 115 s | $0.149 / 201 s |
@@ -605,7 +627,7 @@ Also built, beyond the course's list:
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 652 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 670 tests cover, and the checks with real services
 - [LLM critique](docs/llm-critique.md): an OpenAI model reviewed usability, security and prompts; every finding with its verdict and what was fixed
 - [Agentic coding](docs/agentic-coding.md): how the coding agent was guided (AGENTS.md, planning, exploration, skills, code review) and how its code was verified
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version

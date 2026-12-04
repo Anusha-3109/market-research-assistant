@@ -766,6 +766,7 @@ export const de: Record<MessageKey, string> = {
   "eval.wronglyIncluded": "Falsch aufgenommen",
   "eval.notInKey": "Gefunden, nicht im Schlüssel (zu prüfen)",
   "eval.priceDiff": "Preisabweichungen",
+  "eval.priceOtherCurrency": "Richtiger Betrag, andere Währung (nicht als richtig gezählt)",
   "eval.relMissed": "Verpasste Beziehungen",
   "eval.wrongLabel": "Falsche Zuordnung",
   "eval.revenueWrong": "Umsatz falsch",

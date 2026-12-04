@@ -453,3 +453,54 @@ describe("prices on the company's own posts about other products", () => {
     expect(mainPricingPage("not a url")).toBeNull();
   });
 });
+
+describe("a price quote that puts the plan's heading in front of its price", () => {
+  // meetjamie.ai/pricing: a line of text between the plan's heading and its price.
+  const page =
+    "* ### Team\n\n  A secure, collaborative workspace for startups and growing teams.\n\n  €33/seat/mo.\n\n  billed annually\n\n  Everything in Pro, plus:\n";
+
+  it("keeps the page's own words after the heading when the plan is named just before them", async () => {
+    const { quoteAfterPlanHeading } = await import("@/lib/agent/market");
+    expect(quoteAfterPlanHeading("Team", "Team\n\n€33/seat/mo.\n\n  billed annually", page)).toBe("€33/seat/mo.\n\n  billed annually");
+  });
+
+  it("refuses when the first line is not the plan, or the plan is not named before the price", async () => {
+    const { quoteAfterPlanHeading } = await import("@/lib/agent/market");
+    expect(quoteAfterPlanHeading("Pro", "Team\n\n€33/seat/mo.", page)).toBeNull();
+    expect(quoteAfterPlanHeading("Business", "Business\n\n€33/seat/mo.", page)).toBeNull();
+    expect(quoteAfterPlanHeading("Team", "Team\n\n€35/seat/mo.", page)).toBeNull(); // not on the page
+    expect(quoteAfterPlanHeading("Team", "€33/seat/mo.", page)).toBeNull(); // no heading line
+  });
+});
+
+describe("searching other filings for a company", () => {
+  it("takes the company's distinctive first word", async () => {
+    const { searchName } = await import("@/lib/agent/deep-dive");
+    expect(searchName("SOUNDHOUND AI, INC.")).toBe("SOUNDHOUND");
+    expect(searchName("Cerence Inc.")).toBe("Cerence");
+    expect(searchName("The Trade Desk, Inc.")).toBeNull();
+    expect(searchName("IBM")).toBeNull();
+  });
+
+  it("finds the sentence that names it, as a whole word", async () => {
+    const { sentenceNaming } = await import("@/lib/agent/deep-dive");
+    const section = "The market is competitive.\nVoice specialists. Companies such as SoundHound offer voice assistants; others build their own.";
+    expect(sentenceNaming(section, "SOUNDHOUND")).toBe("Companies such as SoundHound offer voice assistants;");
+    expect(sentenceNaming("We compete with SoundHoundish tools.", "SoundHound")).toBeNull();
+  });
+});
+
+describe("a description in place of a company's name", () => {
+  it.each([
+    ["a major Japanese automaker", true],
+    ["A multinational OEM", true],
+    ["an EV maker", true],
+    ["the largest US bank", true],
+    ["The Home Depot", false],
+    ["Stellantis", false],
+    ["A123 Systems", false],
+  ])("%s is unnamed: %s", async (company, expected) => {
+    const { unnamed } = await import("@/lib/agent/deep-dive");
+    expect(unnamed(company)).toBe(expected);
+  });
+});

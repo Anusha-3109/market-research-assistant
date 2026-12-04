@@ -185,7 +185,7 @@ beforeEach(async () => {
   saver = new MemorySaver();
 });
 
-function makeRunner(s: Script = script()) {
+function makeRunner(s: Script = script(), d: FakeData = data) {
   const models = new Map<string, ScriptedModel>();
   const runner = new ResearchRunner({
     db,
@@ -193,7 +193,7 @@ function makeRunner(s: Script = script()) {
     makeDeps: async (runId, { recorder, budget }) => {
       if (!models.has(runId)) models.set(runId, new ScriptedModel(s, recorder, runId, () => budget.check("model")));
       return {
-        sources: new BudgetedSources(new FakeSources(data, recorder, runId), budget),
+        sources: new BudgetedSources(new FakeSources(d, recorder, runId), budget),
         model: models.get(runId)!,
         now: () => new Date("2026-11-30T12:00:00Z"),
       };
@@ -312,5 +312,52 @@ describe("helpers", () => {
   it("picks quarterly figures, newest first, one per quarter", () => {
     const quarters = latestQuarters(data.revenue!, 4);
     expect(quarters.map((q) => q.end)).toEqual(["2026-03-31", "2025-12-31"]);
+  });
+});
+
+describe("competitors named in other companies' annual reports", () => {
+  const otherTenK = "https://www.sec.gov/Archives/edgar/data/1840856/000184085626000006/soun-20251231.htm";
+  const withoutSection: FakeData = {
+    ...data,
+    documents: {
+      ...data.documents,
+      [tenK.url]: { title: "10-K", text: "Item 1. Business\nOverview\nWe make in-car assistants for automakers around the world.\nEmployees\nWe have staff." },
+      [otherTenK]: {
+        title: "SoundHound 10-K",
+        text: "Item 1. Business\nCompetition\nThe voice AI market is competitive. We compete with Cerence and with large technology companies.\nEmployees\nWe have staff.",
+      },
+    },
+    filingSearch: {
+      '"Cerence"': [
+        { cik: "1768267", company: "Cerence Inc.", form: "10-K", accessionNumber: tenK.accessionNumber, filedOn: "2025-11-20", url: tenK.url }, // its own: skipped
+        { cik: "1840856", company: "SoundHound AI, Inc.", form: "10-K", accessionNumber: "0001840856-26-000006", filedOn: "2026-03-02", url: otherTenK },
+      ],
+    },
+  };
+
+  it("adds the company whose own Competition section names it, quoting that sentence", async () => {
+    const { runner } = makeRunner(script(), withoutSection);
+    const first = await runner.start("deep_dive", input);
+    const review = first.pending as DeepDiveReviewRequest;
+    const added = review.relationships.find((r) => r.company === "SoundHound AI, Inc.");
+    expect(added).toMatchObject({ type: "competitor", quote: "We compete with Cerence and with large technology companies." });
+    const done = await runner.resume(first.runId, { action: "approve" });
+    const report = done.report as DeepDiveReport;
+    const rel = report.body.relationships.find((r) => r.company === "SoundHound AI, Inc.")!;
+    expect(report.sources.find((s) => s.id === rel.fact.sourceIds[0])).toMatchObject({
+      title: "SoundHound AI, Inc. 10-K filed 2026-03-02, Competition section",
+      official: true,
+      sec: { form: "10-K", accessionNumber: "0001840856-26-000006" },
+    });
+  });
+
+  it("adds nothing when the other report does not name the company in its Competition section", async () => {
+    const noMention: FakeData = {
+      ...withoutSection,
+      documents: { ...withoutSection.documents, [otherTenK]: { title: "SoundHound 10-K", text: "Item 1. Business\nCompetition\nWe compete with large technology companies. Buyers compare accuracy, languages, price and how easily the assistant fits into their own products and cloud services, and they often run several vendors side by side.\nEmployees\nCerence is not named here." } },
+    };
+    const { runner } = makeRunner(script(), noMention);
+    const first = await runner.start("deep_dive", input);
+    expect((first.pending as DeepDiveReviewRequest).relationships.map((r) => r.company)).not.toContain("SoundHound AI, Inc.");
   });
 });

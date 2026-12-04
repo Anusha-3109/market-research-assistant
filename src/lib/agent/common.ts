@@ -13,7 +13,7 @@ import { checkReport, collectItems, type Issue } from "@/lib/report/check";
 import type { Report } from "@/lib/report/schema";
 import type { ReportStore } from "@/lib/report/store";
 import type { Fetched } from "@/lib/sources/tools";
-import type { CompanyRef, FilingRef, ReportedFigure } from "@/lib/sources/sec";
+import type { CompanyRef, FilingHit, FilingRef, ReportedFigure } from "@/lib/sources/sec";
 import type { PageContent, SearchResult } from "@/lib/sources/types";
 import type { PageLink } from "@/lib/sources/free";
 
@@ -28,6 +28,10 @@ export interface Sources {
   secPressReleases(filing: FilingRef): Promise<Fetched<string[]>>;
   secDocument(url: string): Promise<Fetched<PageContent>>;
   secRevenue(cik: string): Promise<Fetched<ReportedFigure[]>>;
+  /** Other companies' filings that contain a phrase (SEC full-text search). Optional: without it, no such filings are looked for. */
+  secSearchFilings?(phrase: string, forms: string[], since: string): Promise<Fetched<FilingHit[]>>;
+  /** One section of a filing, read from its whole text (null when it has no such section). */
+  secSection?(url: string, heading: string): Promise<Fetched<PageContent | null>>;
 }
 
 /**
@@ -66,6 +70,14 @@ export class BudgetedSources implements Sources {
   secPressReleases = asTool("sec_press_releases", (filing: FilingRef) => this.inner.secPressReleases(filing));
   secDocument = asTool("sec_document", (url: string) => this.inner.secDocument(url));
   secRevenue = asTool("sec_revenue", (cik: string) => this.inner.secRevenue(cik));
+  secSearchFilings = asTool("sec_search_filings", (phrase: string, forms: string[], since: string) => {
+    if (!this.inner.secSearchFilings) throw new Error("filing search is not available");
+    return this.inner.secSearchFilings(phrase, forms, since);
+  });
+  secSection = asTool("sec_section", (url: string, heading: string) => {
+    if (!this.inner.secSection) throw new Error("filing sections are not available");
+    return this.inner.secSection(url, heading);
+  });
 }
 
 export interface AgentDeps {

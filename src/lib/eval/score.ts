@@ -123,7 +123,12 @@ export interface MarketScore {
   /** Included companies the key does not mention: neither right nor wrong, for a person to look at. */
   notInKey: string[];
   recall: number;
-  prices: { expected: number; correct: number; wrong: string[]; companyMissing: number };
+  /**
+   * otherCurrency: the right amount and period in another currency (a site that picks the
+   * currency by the visitor's location). Not counted as right; listed apart from wrong prices.
+   * Missing in rounds scored before it was added.
+   */
+  prices: { expected: number; correct: number; wrong: string[]; companyMissing: number; otherCurrency?: string[] };
   marketFigures: number;
 }
 
@@ -135,7 +140,7 @@ export function scoreMarket(report: MarketReport, key: MarketKey): MarketScore {
     .filter((c) => !key.mustFind.some((k) => sameCompany(c, k)) && !key.mustNotInclude.some((k) => sameCompany(c, k)))
     .map((c) => c.name);
 
-  const prices = { expected: 0, correct: 0, wrong: [] as string[], companyMissing: 0 };
+  const prices = { expected: 0, correct: 0, wrong: [] as string[], companyMissing: 0, otherCurrency: [] as string[] };
   for (const kp of key.prices) {
     const company = included.find((c) => sameCompany(c, { name: kp.company }));
     if (!company) {
@@ -146,7 +151,12 @@ export function scoreMarket(report: MarketReport, key: MarketKey): MarketScore {
     const theirs = report.body.prices.filter((p) => p.competitorId === company.id && p.status === "found");
     const amounts = [kp.amount, ...(kp.alsoAccept ?? [])];
     const match = theirs.some((p) => p.amount !== null && amounts.some((a) => Math.abs(p.amount! - a) < 0.005) && p.currency === kp.currency && p.period === kp.period);
+    const sameAmountOtherCurrency = theirs.filter(
+      (p) => p.amount !== null && amounts.some((a) => Math.abs(p.amount! - a) < 0.005) && p.currency !== kp.currency && p.period === kp.period,
+    );
     if (match) prices.correct++;
+    else if (sameAmountOtherCurrency.length)
+      prices.otherCurrency.push(`${kp.company} ${kp.plan}: key ${kp.amount} ${kp.currency}; report ${sameAmountOtherCurrency.map((p) => `${p.amount} ${p.currency}`).join(", ")}`);
     else if (theirs.length) prices.wrong.push(`${kp.company} ${kp.plan}: key ${kp.amount} ${kp.currency} ${kp.period}; report ${theirs.map((p) => `${p.amount} ${p.currency} ${p.period}`).join(", ")}`);
   }
 

@@ -3,7 +3,7 @@ import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver
 import { z } from "zod";
 import { checkAndRepair, guarded, repairBeforeRemoval, reportTitle, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
 import { countryTld, onCountryDomain, countryCurrency } from "@/lib/agent/countries";
-import { amountInQuote, emptyEvidence, Evidence, hostOf, sameSite, siteOf, type EvidenceSnapshot } from "@/lib/agent/evidence";
+import { amountInQuote, emptyEvidence, Evidence, hostOf, matchQuote, normaliseForQuote, sameSite, siteOf, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
 import type { MarketReport, Report } from "@/lib/report/schema";
 import type { PageContent } from "@/lib/sources/types";
@@ -483,8 +483,32 @@ export function brandLabel(url: string): string {
 /** Words that mark a discount, voucher or saving rather than a price. */
 const DISCOUNT = /(rabatt|discount|gutschein|voucher|coupon|\bspare\b|\bsparen\b|\bsave\b|% off|\boff your\b|ermäßigung|réduction|remise|descuento)/i;
 
+/**
+ * The model often puts a plan's heading in front of its price ("Team\n\n€33/seat/mo.") while the
+ * page has a line of text between them, so the quote is not on the page as written. Returns the
+ * quote without that first line when the rest is on the page and the plan's name is shortly before
+ * it; null otherwise. Nothing is added: the stored quote is the page's own words.
+ */
+export function quoteAfterPlanHeading(plan: string, quote: string, pageText: string): string | null {
+  const squash = (s: string) => normaliseForQuote(s).replace(/[^\p{L}\p{N}]/gu, "");
+  const [first, ...rest] = quote.trim().split("\n");
+  const heading = squash(first);
+  if (!heading || heading !== squash(plan) || rest.length === 0) return null;
+  const matched = matchQuote(rest.join("\n"), pageText);
+  if (!matched) return null;
+  const page = squash(pageText);
+  const at = page.indexOf(squash(matched.replace(/\s*…$/, "")).slice(0, 30));
+  if (at === -1) return null;
+  return page.slice(Math.max(0, at - 300), at).includes(heading) ? matched : null;
+}
+
 /** A price fact, only if its quote states the amount and is not a discount (code checks, not prompt rules). */
 function priceFact(evidence: Evidence, company: string, p: z.infer<typeof priceItem>, sourceId: string) {
+  const text = evidence.textOf(sourceId);
+  if (text !== undefined && matchQuote(p.quote, text) === null) {
+    const rest = quoteAfterPlanHeading(p.plan, p.quote, text);
+    if (rest) p = { ...p, quote: rest };
+  }
   if (DISCOUNT.test(p.quote) || DISCOUNT.test(p.plan)) {
     evidence.note(`"${company}: ${p.plan}": its quote describes a discount or voucher, not a price, so it was left out.`);
     return null;
@@ -935,6 +959,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
         system(
           `List the prices this page shows for ${competitor.name}'s own "${state.input.product}", each with a quote. If it shows none, return an empty list. ` +
             "If the page compares other companies' prices, leave those out. " +
+            "Copy each quote in one piece, exactly as the page writes it, with the amount in it. " +
             "A price is what a customer pays for the product; discounts, vouchers, savings and shipping fees are not prices, so leave them out.",
         ),
         wrapUntrusted(sourceId, page),

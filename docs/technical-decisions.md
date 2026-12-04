@@ -31,7 +31,10 @@ then removes what still breaks a rule, and lists every change at the approval to
 **Revenue from SEC data, worked out by code.** For the deep-dive, reported revenue comes
 from SEC XBRL data and one-off items from earnings releases; recurring revenue
 (total minus one-offs) is calculated by code and shown with its formula, never by the
-model. *Cost:* only US-listed companies; a company that files elsewhere has no deep-dive.
+model. A competitor that the company's own 10-K does not name can be found in another
+company's 10-K (SEC full-text search): code finds the sentence in its Competition section
+that names the company and quotes it word for word; the model is not asked.
+*Cost:* only US-listed companies; a company that files elsewhere has no deep-dive.
 
 **Sources with backups: Firecrawl, then Tavily, then free sources** (news: Firecrawl, then Google News, then Tavily). One entry point
 (`SourceTools`) tries the next provider when one fails or runs out of credit, caches

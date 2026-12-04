@@ -766,6 +766,7 @@ export const en = {
   "eval.wronglyIncluded": "Wrongly included",
   "eval.notInKey": "Found, not in the key (to look at)",
   "eval.priceDiff": "Price differences",
+  "eval.priceOtherCurrency": "Right amount, other currency (not counted as right)",
   "eval.relMissed": "Relationships missed",
   "eval.wrongLabel": "Wrong label",
   "eval.revenueWrong": "Revenue wrong",

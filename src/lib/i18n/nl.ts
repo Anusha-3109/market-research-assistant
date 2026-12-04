@@ -766,6 +766,7 @@ export const nl: Record<MessageKey, string> = {
   "eval.wronglyIncluded": "Ten onrechte opgenomen",
   "eval.notInKey": "Gevonden, niet in de sleutel (om naar te kijken)",
   "eval.priceDiff": "Prijsverschillen",
+  "eval.priceOtherCurrency": "Juist bedrag, andere valuta (niet als juist geteld)",
   "eval.relMissed": "Gemiste relaties",
   "eval.wrongLabel": "Verkeerd label",
   "eval.revenueWrong": "Omzet verkeerd",

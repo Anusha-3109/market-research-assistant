@@ -30,6 +30,16 @@ export interface FilingRef {
   folderUrl: string;
 }
 
+/** A filing found by SEC full-text search: its main document. */
+export interface FilingHit {
+  cik: string; // without leading zeros
+  company: string; // as SEC lists it, without the ticker and CIK ("Cerence Inc.")
+  form: string;
+  accessionNumber: string;
+  filedOn: string;
+  url: string;
+}
+
 export interface ReportedFigure {
   concept: string;
   label: string;
@@ -184,6 +194,44 @@ export class SecClient {
   }
 
   /**
+   * Filings whose text contains the phrase (SEC full-text search), newest first: only their
+   * main documents (no exhibits), one per filing, filed on or after `since` (YYYY-MM-DD).
+   */
+  async searchFilings(phrase: string, forms: string[], since: string, limit = 10): Promise<FilingHit[]> {
+    const params = new URLSearchParams({ q: phrase, forms: forms.join(","), dateRange: "custom", startdt: since });
+    const data = await this.json<{
+      hits?: { hits?: { _id: string; _source: { ciks?: string[]; display_names?: string[]; form?: string; file_type?: string; file_date?: string } }[] };
+    }>(`https://efts.sec.gov/LATEST/search-index?${params}`);
+    const out: FilingHit[] = [];
+    for (const hit of data.hits?.hits ?? []) {
+      const s = hit._source;
+      const [adsh, file] = hit._id.split(":");
+      const cik = s.ciks?.[0]?.replace(/^0+/, "");
+      if (!cik || !adsh || !file || !s.form || s.file_type !== s.form || out.some((o) => o.accessionNumber === adsh)) continue;
+      out.push({
+        cik,
+        company: (s.display_names?.[0] ?? "").split(/\s{2,}\(/)[0].trim(),
+        form: s.form,
+        accessionNumber: adsh,
+        filedOn: s.file_date ?? "",
+        url: `https://www.sec.gov/Archives/edgar/data/${cik}/${adsh.replace(/-/g, "")}/${file}`,
+      });
+    }
+    return out.sort((a, b) => b.filedOn.localeCompare(a.filedOn)).slice(0, limit);
+  }
+
+  /**
+   * One section of a filing document, taken from its whole text: a 10-K is far longer than
+   * a page read keeps (60,000 characters), and a section such as Competition can be anywhere.
+   */
+  async readSection(url: string, heading: string): Promise<PageContent | null> {
+    const html = await this.request(url);
+    const { title, text } = htmlToText(html);
+    const section = extractSection(text, heading);
+    return section ? { url, finalUrl: url, title, text: section, truncated: false } : null;
+  }
+
+  /**
    * Total revenue as the company reported it in its filings (XBRL data),
    * newest period first. Each figure carries the filing it came from.
    */
@@ -251,6 +299,8 @@ export function extractSection(text: string, heading: string, maxChars = 8_000):
   let length = 0;
   for (let i = start + 1; i < lines.length; i++) {
     const line = lines[i].trim();
+    // A page break inside the section (a page number, "Table of Contents") is not its end.
+    if (/^(\d{1,3}|table of contents)$/i.test(line)) continue;
     const looksLikeHeading =
       line.length > 0 && line.length <= 60 && !/[.,;:]$/.test(line) && /^[A-Z]/.test(line) && !/\d{2,}/.test(line);
     if (looksLikeHeading && length > 200) break;

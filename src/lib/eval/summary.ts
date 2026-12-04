@@ -128,6 +128,7 @@ export function resultsMarkdown(stamp: string, model: string, runs: CaseRun[]): 
             `- Wrongly included: ${r.scores.market.wrong.map((w) => `${w.name} (${w.reason})`).join(", ") || "none"}`,
             `- Included, not in the key (to look at): ${r.scores.market.notInKey.join(", ") || "none"}`,
             `- Price differences: ${r.scores.market.prices.wrong.join("; ") || "none"}`,
+            `- Right amount, other currency (not counted as right): ${r.scores.market.prices.otherCurrency?.join("; ") || "none"}`,
           ]
         : []),
       ...(r.scores.figures?.items.length

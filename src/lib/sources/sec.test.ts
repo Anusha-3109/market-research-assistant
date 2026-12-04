@@ -128,4 +128,60 @@ describe("extractSection", () => {
   it("returns null when the heading is missing", () => {
     expect(extractSection("No such heading here", "Competition")).toBeNull();
   });
+
+  it("reads on across a page break (a page number and \"Table of Contents\") inside the section", () => {
+    // Cerence's 10-K: SoundHound is named after a page break in its Competition section.
+    const paged = [
+      "Competition",
+      "The in-vehicle AI space is competitive. Today, we face competition from three types of organizations, each described below with the ways we win against them in automaker programs.",
+      "7",
+      "",
+      "Table of Contents",
+      "",
+      "Small, focused competitors. We compete directly with certain companies, including SoundHound in the U.S.",
+      "Research and Development",
+      "We maintain engineering centers.",
+    ].join("\n");
+    const section = extractSection(paged, "Competition");
+    expect(section).toMatch(/including SoundHound in the U\.S\./);
+    expect(section).not.toMatch(/Table of Contents|engineering centers/);
+  });
+});
+
+describe("SEC full-text search and filing sections", () => {
+  const ftsRoute: Recorded = {
+    match: "https://efts.sec.gov/LATEST/search-index?",
+    body: {
+      hits: {
+        hits: [
+          { _id: "0001628280-25-053372:crnc-20250930.htm", _source: { ciks: ["0001768267"], display_names: ["Cerence Inc.  (CRNC)  (CIK 0001768267)"], form: "10-K", file_type: "10-K", file_date: "2025-11-20" } },
+          { _id: "0001628280-26-076514:crnc-20260930.htm", _source: { ciks: ["0001768267"], display_names: ["Cerence Inc.  (CRNC)  (CIK 0001768267)"], form: "10-K", file_type: "10-K", file_date: "2026-12-01" } },
+          { _id: "0001628280-26-076514:ex21.htm", _source: { ciks: ["0001768267"], display_names: ["Cerence Inc.  (CRNC)  (CIK 0001768267)"], form: "10-K", file_type: "EX-21.1", file_date: "2026-12-01" } },
+          { _id: "0001628280-26-076514:crnc-20260930.htm", _source: { ciks: ["0001768267"], display_names: ["Cerence Inc.  (CRNC)  (CIK 0001768267)"], form: "10-K", file_type: "10-K", file_date: "2026-12-01" } },
+        ],
+      },
+    },
+  };
+
+  it("lists main documents only, newest first, one per filing, with the company's name and address", async () => {
+    const calls: string[] = [];
+    const sec = new SecClient({ userAgent: UA, fetchImpl: recordedFetch([ftsRoute], calls), minIntervalMs: 0 });
+    const hits = await sec.searchFilings('"SoundHound"', ["10-K"], "2025-06-01");
+    expect(hits).toEqual([
+      expect.objectContaining({ cik: "1768267", company: "Cerence Inc.", accessionNumber: "0001628280-26-076514", filedOn: "2026-12-01", url: "https://www.sec.gov/Archives/edgar/data/1768267/000162828026076514/crnc-20260930.htm" }),
+      expect.objectContaining({ accessionNumber: "0001628280-25-053372", filedOn: "2025-11-20" }),
+    ]);
+    expect(calls[0]).toContain("q=%22SoundHound%22");
+    expect(calls[0]).toContain("forms=10-K");
+  });
+
+  it("reads a section from the whole document, beyond what a page read keeps", async () => {
+    const url = "https://www.sec.gov/Archives/edgar/data/1768267/000162828026076514/crnc-20260930.htm";
+    const long = `<html><body><p>${"Business text. ".repeat(6000)}</p><p>Competition</p><p>We compete with voice specialists such as SoundHound and with large technology companies. Buyers compare accuracy, languages, price and how easily the assistant fits into their own products and cloud services, and they often run several vendors side by side before choosing one.</p><p>Employees</p><p>We have staff.</p></body></html>`;
+    const sec = new SecClient({ userAgent: UA, fetchImpl: recordedFetch([{ match: url, body: long }]), minIntervalMs: 0 });
+    const section = await sec.readSection(url, "Competition");
+    expect(section?.text).toContain("such as SoundHound");
+    expect(section?.text).not.toContain("We have staff");
+    expect(await sec.readSection(url, "Seasonality")).toBeNull();
+  });
 });

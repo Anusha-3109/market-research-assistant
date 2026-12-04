@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import type { Sources } from "@/lib/agent/common";
 import type { ModelCaller } from "@/lib/agent/model";
-import type { CompanyRef, FilingRef, ReportedFigure } from "@/lib/sources/sec";
+import { extractSection, type CompanyRef, type FilingHit, type FilingRef, type ReportedFigure } from "@/lib/sources/sec";
 import type { Fetched } from "@/lib/sources/tools";
 import type { PageContent, SearchResult } from "@/lib/sources/types";
 import type { UsageRecorder } from "@/lib/usage/recorder";
@@ -57,6 +57,8 @@ export interface FakeData {
   pressReleases?: Record<string, string[]>;
   documents?: Record<string, { title: string; text: string }>;
   revenue?: ReportedFigure[];
+  /** SEC full-text search results by phrase (the phrase as searched, quotes included). */
+  filingSearch?: Record<string, FilingHit[]>;
 }
 
 export class FakeSources implements Sources {
@@ -116,5 +118,16 @@ export class FakeSources implements Sources {
 
   async secRevenue() {
     return fetched(this.data.revenue ?? [], "sec_edgar");
+  }
+
+  async secSearchFilings(phrase: string) {
+    return fetched(this.data.filingSearch?.[phrase] ?? [], "sec_edgar");
+  }
+
+  async secSection(url: string, heading: string) {
+    const doc = this.data.documents?.[url];
+    if (!doc) throw new Error(`Document not available: ${url}`);
+    const text = extractSection(doc.text, heading);
+    return fetched<PageContent | null>(text ? { url, finalUrl: url, title: doc.title, text, truncated: false } : null, "sec_edgar");
   }
 }

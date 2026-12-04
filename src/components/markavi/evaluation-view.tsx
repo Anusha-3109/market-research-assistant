@@ -85,6 +85,7 @@ function CaseRow({ run, title, tr }: { run: CaseRun; title: string; tr: Translat
             <List label={tr("eval.wronglyIncluded")} items={m.wrong.map((w) => `${w.name} (${w.reason})`)} />
             <List label={tr("eval.notInKey")} items={m.notInKey} />
             <List label={tr("eval.priceDiff")} items={m.prices.wrong} />
+            <List label={tr("eval.priceOtherCurrency")} items={m.prices.otherCurrency ?? []} />
           </>
         )}
         {d && (

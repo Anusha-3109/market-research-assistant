@@ -3,7 +3,7 @@ import { toolOf, type ToolName } from "@/lib/sources/switches";
 import { cacheKey, FetchCache, TTL } from "@/lib/sources/cache";
 import type { FirecrawlClient } from "@/lib/sources/firecrawl";
 import { duckDuckGoSearch, googleNewsSearch, plainRead, siteLinks, waybackRead, wikipediaLookup, type CompanyBasics, type PageLink } from "@/lib/sources/free";
-import type { CompanyRef, FilingRef, ReportedFigure, SecClient } from "@/lib/sources/sec";
+import type { CompanyRef, FilingHit, FilingRef, ReportedFigure, SecClient } from "@/lib/sources/sec";
 import type { TavilyClient } from "@/lib/sources/tavily";
 import {
   PROVIDER_LABEL,
@@ -271,6 +271,20 @@ export class SourceTools {
 
   secDocument(url: string): Promise<Fetched<PageContent>> {
     return this.sec("SEC document", ["document", url], (s) => s.readDocument(url), { target: url, count: characters });
+  }
+
+  secSearchFilings(phrase: string, forms: string[], since: string): Promise<Fetched<FilingHit[]>> {
+    return this.sec("SEC full-text search", ["fts", phrase, forms, since], (s) => s.searchFilings(phrase, forms, since), {
+      target: `${phrase} · ${forms.join(", ")}`,
+      count: items,
+    });
+  }
+
+  secSection(url: string, heading: string): Promise<Fetched<PageContent | null>> {
+    return this.sec("SEC document", ["section-v2", url, heading] /* v2: reads on across page breaks */, (s) => s.readSection(url, heading), {
+      target: `${url} · ${heading}`,
+      count: (v) => (v ? characters(v) : { count: 0, unit: "characters" }),
+    });
   }
 
   secRevenue(cik: string): Promise<Fetched<ReportedFigure[]>> {

@@ -81,3 +81,12 @@ describe("Ask and the report's analysis", () => {
     expect(shown.answer).toMatch(COULD_NOT);
   });
 });
+
+describe("Ask when no fact states what was asked", () => {
+  it("is told to answer not covered even when it mentions related facts", async () => {
+    const model = new ScriptedModel({ ask_report: () => ({ answer: "The report does not give a price.", factIds: [], notInReport: true }) });
+    const shown = await askReport(sampleMarketReport(), "What does Tandem cost?", model);
+    expect(model.calls[0].system).toContain("whenever no fact states the thing asked for");
+    expect(shown.notInReport).toBe(true);
+  });
+});

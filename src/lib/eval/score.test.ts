@@ -195,3 +195,13 @@ describe("Ask score: what a question needs must be in one fact", () => {
     expect(score).toMatchObject({ asked: 0, right: 0, problems: [] });
   });
 });
+
+describe("a price with the right amount in another currency", () => {
+  it("is listed apart: not counted right, not counted wrong", () => {
+    const report = sampleMarketReport();
+    report.body.prices[0].currency = "USD"; // a site that shows dollars to the visitor's location
+    const { prices } = scoreMarket(report, marketKey());
+    expect(prices).toMatchObject({ expected: 1, correct: 0, wrong: [] });
+    expect(prices.otherCurrency).toEqual([expect.stringMatching(/key 49.99 EUR; report 49.99 USD/)]);
+  });
+});

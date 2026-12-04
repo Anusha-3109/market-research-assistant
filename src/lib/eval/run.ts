@@ -95,6 +95,16 @@ export class RecordingSources implements Sources {
   secRevenue(cik: string) {
     return this.inner.secRevenue(cik);
   }
+  secSearchFilings(phrase: string, forms: string[], since: string) {
+    if (!this.inner.secSearchFilings) throw new Error("filing search is not available");
+    return this.inner.secSearchFilings(phrase, forms, since);
+  }
+  async secSection(url: string, heading: string) {
+    if (!this.inner.secSection) throw new Error("filing sections are not available");
+    const result = await this.inner.secSection(url, heading);
+    if (result.value) this.keep(url, `${result.value.title}\n${result.value.text}`);
+    return result;
+  }
 }
 
 export interface CaseRun {

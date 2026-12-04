@@ -24,6 +24,33 @@ const QUARTERS = 4;
 const RELEASES = 4;
 const RELEASE_CHARS = 9_000;
 
+/**
+ * The word to search other filings for: the company's distinctive first word
+ * ("SOUNDHOUND AI, INC." → "SoundHound" matches case-insensitively), or null when it is too
+ * short or too common to mean this company.
+ */
+export function searchName(name: string): string | null {
+  const first = name.trim().split(/[\s,]+/)[0]?.replace(/[^\p{L}\p{N}&.-]/gu, "") ?? "";
+  if (first.length < 4 || /^(the|first|american|global|international|united|general|national)$/i.test(first)) return null;
+  return first;
+}
+
+/** A description in place of a name ("a major Japanese automaker", "an EV maker", "the largest US bank"). */
+export function unnamed(company: string): boolean {
+  const c = company.trim();
+  return /^(a|an)\s/i.test(c) || /^(the|one|several|certain|some)\s/.test(c);
+}
+
+/** The sentence of a text that names the word (any case, as a whole word), or null. Taken from the text as it is. */
+export function sentenceNaming(text: string, word: string): string | null {
+  const re = new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+  const sentence = text
+    .split(/(?<=[.!?;])\s+|\n+/)
+    .map((s) => s.trim())
+    .find((s) => re.test(s));
+  return sentence && sentence.length >= 10 ? sentence : null;
+}
+
 export const DeepDiveState = Annotation.Root({
   runId: Annotation<string>,
   input: Annotation<{ company: string; market: string }>,
@@ -274,6 +301,7 @@ export function buildDeepDiveGraph(deps: AgentDeps, checkpointer?: BaseCheckpoin
     const found: Relationship[] = [...state.relationships];
     const add = (r: z.infer<typeof relItem>) => {
       if (r.company.toLowerCase().includes(name.toLowerCase().split(" ")[0])) return; // the company itself
+      if (unnamed(r.company)) return; // "a major Japanese automaker": a description, kept only as an unnamed customer win
       const fact = evidence.fact(`${r.company} is a ${r.type} of ${name}`, r.sourceRef, r.quote);
       if (fact && !found.some((f) => f.company.toLowerCase() === r.company.toLowerCase() && f.type === r.type)) {
         found.push({ company: r.company.trim(), type: r.type, note: r.note?.trim() || null, fact });
@@ -306,6 +334,41 @@ export function buildDeepDiveGraph(deps: AgentDeps, checkpointer?: BaseCheckpoin
       }
     }
 
+    // The company's own 10-K names no competitor (SoundHound's has no Competition section): look
+    // for other companies' 10-Ks that name it in their own Competition section (Cerence's names
+    // SoundHound). Code finds the sentence that names it; the model is not asked.
+    if (!found.some((r) => r.type === "competitor") && deps.sources.secSearchFilings && deps.sources.secSection) {
+      const word = searchName(name);
+      if (word) {
+        try {
+          const since = new Date(now().getTime() - 540 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+          const hits = (await deps.sources.secSearchFilings(`"${word}"`, ["10-K"], since)).value.filter((h) => h.cik !== cik.replace(/^0+/, ""));
+          const companies = new Set<string>();
+          for (const hit of hits) {
+            if (companies.size >= 3) break;
+            if (companies.has(hit.cik)) continue; // the newest 10-K of each company only
+            companies.add(hit.cik);
+            const section = (
+              await deps.sources.secSection(hit.url, "Competition").catch((error) => {
+                if ((error as Error).name === "LimitReachedError") throw error;
+                return null;
+              })
+            )?.value;
+            const sentence = section ? sentenceNaming(section.text, word) : null;
+            if (!section || !sentence) continue;
+            const sourceId = evidence.addSource(
+              { ...section, title: `${hit.company} 10-K filed ${hit.filedOn}, Competition section` },
+              { type: "sec_filing", official: true, publishedAt: hit.filedOn, sec: { form: "10-K", accessionNumber: hit.accessionNumber, fiscalPeriod: null } },
+            );
+            add({ company: hit.company, type: "competitor", note: `${hit.company}'s own annual report names ${name} as a competitor.`, sourceRef: sourceId, quote: sentence });
+          }
+        } catch (error) {
+          if ((error as Error).name === "LimitReachedError") throw error;
+          // Full-text search is not available: the relationships come from releases and news only.
+        }
+      }
+    }
+
     // Earnings releases already read, and recent news.
     const releaseSources = state.evidence.sources.filter((s) => s.type === "earnings_release");
     const releaseTexts: string[] = [];
@@ -333,6 +396,8 @@ export function buildDeepDiveGraph(deps: AgentDeps, checkpointer?: BaseCheckpoin
       system(
         `From ${name}'s earnings releases (source IDs S…) and news results (R…), list: ` +
           "relationships with other companies (competitor, partner, supplier or customer); customer wins (an automaker or other buyer choosing its product); and dated events. " +
+          'A named company that already uses the product and expands, renews or adds to its use ("X increased adoption") is a customer relationship too. ' +
+          'Relationships are named companies only: a customer the source does not name ("a major Japanese automaker") goes only under customer wins. ' +
           'For a customer win, set customerName to the customer\'s name exactly as the quote writes it (e.g. "BYD") and customerDescription to the same name. ' +
           'Only when the quote does not name the customer, set customerName to null and put the source\'s own words in customerDescription (e.g. "a major Japanese automaker"). ' +
           "Dates as YYYY-MM-DD. Cite each item's source ID or result ID in sourceRef.",
