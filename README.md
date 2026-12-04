@@ -164,9 +164,9 @@ minimum.
    holds. The Ask panel shows what was learned, with **Forget** (earlier ratings then stop
    counting). "Too long" and "too short" cancel out, and a Length you chose in Settings wins.
 7. **Evaluation** (top bar): how well Markavi does its job, from the saved evaluation
-   rounds: the headline, each case, the judges next to a person's ratings, the three
-   agent models and the three judges compared, and before and after. Read-only: it
-   never runs an evaluation.
+   rounds: the headline, each case with its cost and time, the three judges next to each
+   other and to a person's ratings, and round 1 next to every agent model's latest round
+   (each as a chart or a table). Read-only: it never runs an evaluation.
 8. **Download:** a saved report as Markdown, PDF or slides (.pptx, editable in
    PowerPoint, Keynote or Google Slides). All three are made from the saved report in
    code, without a model call, so they say exactly what the report page says: every fact

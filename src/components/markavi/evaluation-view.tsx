@@ -1,6 +1,7 @@
 import { Check, ChevronDown, X } from "lucide-react";
+import { ChartTableToggle } from "@/components/markavi/chart-table-toggle";
 import type { CaseRun } from "@/lib/eval/run";
-import { compareModels, compareRounds, costRange, type ChangeRow, type EvaluationPage, type JudgeStat, type Round } from "@/lib/eval/results-page";
+import { compareModels, compareRounds, costRange, type EvaluationPage, type JudgeStat, type Round } from "@/lib/eval/results-page";
 import { localeOf, type Language } from "@/lib/i18n/languages";
 import type { MessageKey, Translate } from "@/lib/i18n/translate";
 
@@ -67,8 +68,8 @@ function CaseRow({ run, title, tr }: { run: CaseRun; title: string; tr: Translat
   const facts = m ? frac(m.prices.correct, m.prices.expected) : d ? frac(d.revenue.correct, d.revenue.expected) : "–";
   return (
     <details className="group border-t py-2.5 first:border-t-0">
-      <summary className="grid cursor-pointer list-none grid-cols-[repeat(3,minmax(0,1fr))_1rem] sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_1rem] items-center gap-2 text-sm [&::-webkit-details-marker]:hidden">
-        <span className="col-span-4 min-w-0 sm:col-span-1">
+      <summary className="grid cursor-pointer list-none grid-cols-[repeat(5,minmax(0,1fr))_1rem] sm:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))_1rem] items-center gap-3 text-sm [&::-webkit-details-marker]:hidden">
+        <span className="col-span-6 min-w-0 sm:col-span-1">
           {title}
           {run.limitHit && <span className="ml-2 whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-900 dark:bg-amber-900 dark:text-amber-100">{tr("eval.timeLimit")}</span>}
           {run.status === "failed" && <span className="ml-2 whitespace-nowrap rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] text-destructive">{tr("eval.failed")}</span>}
@@ -76,6 +77,8 @@ function CaseRow({ run, title, tr }: { run: CaseRun; title: string; tr: Translat
         <span className="tabular-nums">{companies}</span>
         <span className="tabular-nums">{facts}</span>
         <span className="tabular-nums">{a ? frac(a.right, a.asked) : "–"}</span>
+        <span className="tabular-nums">${run.usage.costUsd.toFixed(3)}</span>
+        <span className="tabular-nums">{run.seconds} s</span>
         <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div className="mt-2 space-y-1 rounded-md bg-muted/50 p-3 text-sm">
@@ -128,32 +131,6 @@ function CaseRow({ run, title, tr }: { run: CaseRun; title: string; tr: Translat
   );
 }
 
-function Bars({ rows, tr }: { rows: ChangeRow[]; tr: Translate }) {
-  const bars = rows.filter((r) => r.bars);
-  return (
-    <figure>
-      <div className="mb-3 flex gap-4 text-xs text-muted-foreground" aria-hidden="true">
-        <span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm bg-muted-foreground/40" />{tr("eval.round1")}</span>
-        <span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm bg-emerald-600" />{tr("eval.final")}</span>
-      </div>
-      <ul className="space-y-2.5">
-        {bars.map((r) => (
-          <li key={r.label} className="grid grid-cols-[8.5rem_minmax(0,1fr)_5.5rem] items-center gap-3 text-xs sm:grid-cols-[11rem_minmax(0,1fr)_6rem]">
-            <span>{measure(tr, r.label)}</span>
-            <span className="space-y-1" aria-hidden="true">
-              <span className="block h-2 rounded-sm bg-muted-foreground/40" style={{ width: `${Math.max(r.bars!.first, 0.5)}%` }} />
-              <span className="block h-2 rounded-sm bg-emerald-600" style={{ width: `${Math.max(r.bars!.final, 0.5)}%` }} />
-            </span>
-            <span className="tabular-nums text-muted-foreground">
-              <span className="sr-only">{tr("eval.round1")} </span>{r.first} → <span className="sr-only">{tr("eval.final")} </span>{r.final}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </figure>
-  );
-}
-
 /** Fixed colours per series, in order (the judges use the first three; up to six models). */
 const SERIES = ["bg-[#2a78d6]", "bg-[#eb6834]", "bg-[#1baf7a]", "bg-[#eda100]", "bg-[#e87ba4]", "bg-[#6250d6]"];
 const short = (model: string) => model.split("/").pop() ?? model;
@@ -197,7 +174,7 @@ function JudgeComparison({ judges, tr }: { judges: JudgeStat[]; tr: Translate })
     { label: tr("eval.j.place"), values: judges.map((j) => pct(j.samePlace, j.figures)) },
     { label: tr("eval.j.year"), values: judges.map((j) => pct(j.sameYear, j.figures)) },
   ];
-  return (
+  const chart = (
     <>
       <GroupedBars names={names} groups={rows} />
       <h3 className="mt-6 mb-2 text-sm font-medium">{tr("eval.j.called")}</h3>
@@ -222,75 +199,138 @@ function JudgeComparison({ judges, tr }: { judges: JudgeStat[]; tr: Translate })
       </p>
     </>
   );
-}
-
-function ModelComparison({ models, tr }: { models: Round[]; tr: Translate }) {
-  // Only models the app offers are here (loadEvaluationPage leaves the others out).
-  const names = models.map((m) => short(m.model));
-  const rows = compareModels(models.map((m) => m.totals));
-  const failed = models.filter((m) => m.totals.failedRuns > 0);
-  return (
-    <>
-      <GroupedBars names={names} groups={rows.filter((r) => r.bars).map((r) => ({ ...r, label: measure(tr, r.label) }))} />
-      {failed.length > 0 && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          {tr("eval.failedNote", { list: failed.map((m) => tr("eval.failedOne", { model: short(m.model), n: m.totals.failedRuns, total: m.totals.runs })).join("; ") })}
-        </p>
-      )}
-      <div className="mt-5 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs text-muted-foreground">
-            <tr>
-              <th className="py-1.5 font-normal">{tr("eval.measure")}</th>
-              {names.map((n) => (
-                <th key={n} className="py-1.5 font-normal">{n}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="tabular-nums">
-            {rows.map((r) => (
-              <tr key={r.label} className="border-t">
-                <td className="py-1.5 pr-2">{measure(tr, r.label)}</td>
-                {r.shown.map((s, i) => (
-                  <td key={i} className="py-1.5 pr-2">{s}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
-}
-
-const CHANGE_COLOUR = { better: "text-emerald-700 dark:text-emerald-400", worse: "text-destructive", same: "text-muted-foreground", unknown: "text-muted-foreground" };
-
-function ChangeTable({ rows, tr }: { rows: ChangeRow[]; tr: Translate }) {
-  return (
+  const table = (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-muted-foreground">
           <tr>
             <th className="py-1.5 font-normal">{tr("eval.measure")}</th>
-            <th className="py-1.5 font-normal">{tr("eval.round1")}</th>
-            <th className="py-1.5 font-normal">{tr("eval.final")}</th>
-            <th className="py-1.5 font-normal">{tr("eval.change")}</th>
+            {names.map((n) => (
+              <th key={n} className="py-1.5 font-normal">{n}</th>
+            ))}
           </tr>
         </thead>
         <tbody className="tabular-nums">
           {rows.map((r) => (
             <tr key={r.label} className="border-t">
-              <td className="py-1.5 pr-2">{measure(tr, r.label)}</td>
-              <td className="py-1.5 pr-2">{r.first}</td>
-              <td className="py-1.5 pr-2">{r.final}</td>
-              <td className={`py-1.5 ${CHANGE_COLOUR[r.direction]}`}>{r.direction === "same" ? tr("eval.same") : r.change}{r.direction === "better" ? " ✓" : ""}</td>
+              <td className="py-1.5 pr-2">{r.label}</td>
+              {r.values.map((v, i) => (
+                <td key={i} className="py-1.5 pr-2">{v === null ? "–" : `${v}%`}</td>
+              ))}
             </tr>
           ))}
+          <tr className="border-t">
+            <td className="py-1.5 pr-2">{tr("eval.j.called")}</td>
+            {judges.map((j) => (
+              <td key={j.judge} className="py-1.5 pr-2">{tr("eval.j.split", { relevant: j.relevant, partly: j.partly, not: j.notRelevant })}</td>
+            ))}
+          </tr>
         </tbody>
       </table>
     </div>
   );
+  return <ChartTableToggle chart={chart} table={table} labels={{ chart: tr("eval.view.chart"), table: tr("eval.view.table") }} />;
 }
+
+/** The person's grade next to the panel's, figure by figure, folded away under the judges. */
+function PersonRatings({ ratings, titles, tr }: { ratings: NonNullable<EvaluationPage["ratings"]>; titles: Record<string, string>; tr: Translate }) {
+  return (
+    <details className="group mt-5 border-t pt-3">
+      <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium [&::-webkit-details-marker]:hidden">
+        {tr("eval.personTable", { agree: ratings.agree, total: ratings.rows.length })}
+        <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="py-1.5 font-normal">{tr("eval.col.case")}</th>
+              <th className="py-1.5 font-normal">{tr("eval.col.figure")}</th>
+              <th className="py-1.5 font-normal">{tr("eval.col.person")}</th>
+              <th className="py-1.5 font-normal">{tr("eval.col.judges")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ratings.rows.map((r, n) => (
+              <tr key={n} className="border-t">
+                <td className="py-1.5 pr-2 text-muted-foreground">{titles[r.caseId] ?? r.caseId}</td>
+                <td className="py-1.5 pr-2">{r.label}</td>
+                <td className="py-1.5 pr-2">{relevance(tr, r.person)}</td>
+                <td className="py-1.5">
+                  <span className="inline-flex items-center gap-1">
+                    {r.panel ? relevance(tr, r.panel) : "–"}
+                    {r.agree ? <Check className="size-3.5 text-emerald-600" aria-label={tr("eval.agrees")} /> : <X className="size-3.5 text-destructive" aria-label={tr("eval.differs")} />}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+/**
+ * Round 1 and every agent model's latest full round on the same cases and
+ * measures, in one chart or table; the change column is round 1 to the final round.
+ */
+function RoundsAndModels({ first, models, final, tr, day }: { first: Round | null; models: Round[]; final: Round; tr: Translate; day: (name: string) => string }) {
+  // Only models the app offers are here (loadEvaluationPage leaves the others out); the final round's model comes first.
+  const series = [...(first ? [first] : []), ...(models.length ? models : [final])];
+  const names = series.map((r, i) => (first && i === 0 ? `${tr("eval.round1")} · ${short(r.model)}` : i === (first ? 1 : 0) ? `${tr("eval.final")} · ${short(r.model)}` : short(r.model)));
+  const rows = compareModels(series.map((r) => r.totals));
+  const changes = first ? compareRounds(first.totals, final.totals) : [];
+  const failed = series.slice(first ? 1 : 0).filter((m) => m.totals.failedRuns > 0);
+  const chart = <GroupedBars names={names} groups={rows.filter((r) => r.bars).map((r) => ({ ...r, label: measure(tr, r.label) }))} />;
+  const table = (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="text-left text-xs text-muted-foreground">
+          <tr>
+            <th className="py-1.5 font-normal">{tr("eval.measure")}</th>
+            {names.map((n) => (
+              <th key={n} className="py-1.5 pr-2 font-normal">{n}</th>
+            ))}
+            {first && <th className="py-1.5 font-normal">{tr("eval.change")}</th>}
+          </tr>
+        </thead>
+        <tbody className="tabular-nums">
+          {rows.map((r) => {
+            const c = changes.find((x) => x.label === r.label);
+            return (
+              <tr key={r.label} className="border-t">
+                <td className="py-1.5 pr-2">{measure(tr, r.label)}</td>
+                {r.shown.map((s, i) => (
+                  <td key={i} className="py-1.5 pr-2">{s}</td>
+                ))}
+                {first && (
+                  <td className={`py-1.5 ${c ? CHANGE_COLOUR[c.direction] : ""}`}>
+                    {!c ? "–" : c.direction === "same" ? tr("eval.same") : c.change}
+                    {c?.direction === "better" ? " ✓" : ""}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+  return (
+    <>
+      <ChartTableToggle chart={chart} table={table} labels={{ chart: tr("eval.view.chart"), table: tr("eval.view.table") }} />
+      {failed.length > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {tr("eval.failedNote", { list: failed.map((m) => tr("eval.failedOne", { model: short(m.model), n: m.totals.failedRuns, total: m.totals.runs })).join("; ") })}
+        </p>
+      )}
+      {first && <p className="mt-2 text-xs text-muted-foreground">{tr("eval.beforeAfterIntro", { day: day(first.name) })}</p>}
+    </>
+  );
+}
+
+const CHANGE_COLOUR = { better: "text-emerald-700 dark:text-emerald-400", worse: "text-destructive", same: "text-muted-foreground", unknown: "text-muted-foreground" };
 
 export function EvaluationView({ data, tr, language }: { data: EvaluationPage | null; tr: Translate; language: Language }) {
   if (!data) {
@@ -308,7 +348,6 @@ export function EvaluationView({ data, tr, language }: { data: EvaluationPage | 
   const tot = final.totals;
   const recall = tot.recall === null ? "–" : `${Math.round(tot.recall * 100)}%`;
   const judges = final.runs.find((r) => r.scores.figures?.judges?.length)?.scores.figures?.judges ?? [];
-  const changes = first ? compareRounds(first.totals, tot) : [];
   const range = costRange(data.models);
 
   return (
@@ -341,11 +380,13 @@ export function EvaluationView({ data, tr, language }: { data: EvaluationPage | 
 
       <Section title={tr("eval.perCase")} intro={tr("eval.perCaseIntro")}>
         {/* Narrow screens: the case name on its own line, the three numbers in equal columns below it, so every language's column names fit. */}
-        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_1rem] sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_1rem] gap-2 pb-1 text-xs text-muted-foreground">
+        <div className="grid grid-cols-[repeat(5,minmax(0,1fr))_1rem] sm:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))_1rem] gap-3 pb-1 text-xs text-muted-foreground">
           <span className="hidden sm:block">{tr("eval.col.case")}</span>
           <span>{tr("eval.col.companies")}</span>
           <span>{tr("eval.col.prices")}</span>
           <span>{tr("eval.col.ask")}</span>
+          <span>{tr("eval.col.cost")}</span>
+          <span>{tr("eval.col.time")}</span>
           <span />
         </div>
         {final.runs.map((r) => (
@@ -353,62 +394,24 @@ export function EvaluationView({ data, tr, language }: { data: EvaluationPage | 
         ))}
       </Section>
 
-      {ratings && (
+      {data.judges.length > 0 && (
         <Section
           title={tr("eval.judgesPerson")}
-          intro={tr("eval.judgesPersonIntro", {
-            n: judges.length || 3,
-            names: judges.length ? ` (${judges.map((j) => short(j)).join(", ")})` : "",
-            agree: ratings.agree,
-            total: ratings.rows.length,
-          })}
+          intro={[
+            ratings && tr("eval.judgesPersonIntro", { n: judges.length || 3, names: judges.length ? ` (${judges.map((j) => short(j)).join(", ")})` : "", agree: ratings.agree, total: ratings.rows.length }),
+            tr("eval.judgesComparedIntro", { n: data.judges[0].figures }),
+          ]
+            .filter(Boolean)
+            .join(" ")}
         >
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="py-1.5 font-normal">{tr("eval.col.figure")}</th>
-                  <th className="py-1.5 font-normal">{tr("eval.col.person")}</th>
-                  <th className="py-1.5 font-normal">{tr("eval.col.judges")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ratings.rows.map((r, n) => (
-                  <tr key={n} className="border-t">
-                    <td className="py-1.5 pr-2">{r.label}</td>
-                    <td className="py-1.5 pr-2">{relevance(tr, r.person)}</td>
-                    <td className="py-1.5">
-                      <span className="inline-flex items-center gap-1">
-                        {r.panel ? relevance(tr, r.panel) : "–"}
-                        {r.agree ? <Check className="size-3.5 text-emerald-600" aria-label={tr("eval.agrees")} /> : <X className="size-3.5 text-destructive" aria-label={tr("eval.differs")} />}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Section>
-      )}
-
-      {data.judges.length > 0 && (
-        <Section title={tr("eval.judgesCompared")} intro={tr("eval.judgesComparedIntro", { n: data.judges[0].figures })}>
           <JudgeComparison judges={data.judges} tr={tr} />
+          {ratings && <PersonRatings ratings={ratings} titles={titles} tr={tr} />}
         </Section>
       )}
 
-      {data.models.length > 1 && (
-        <Section title={tr("eval.modelsCompared")} intro={tr("eval.modelsComparedIntro", { n: tot.runs })}>
-          <ModelComparison models={data.models} tr={tr} />
-        </Section>
-      )}
-
-      {first && (
-        <Section title={tr("eval.beforeAfter")} intro={tr("eval.beforeAfterIntro", { day: day(first.name) })}>
-          <Bars rows={changes} tr={tr} />
-          <div className="mt-5">
-            <ChangeTable rows={changes} tr={tr} />
-          </div>
+      {(first || data.models.length > 1) && (
+        <Section title={tr("eval.roundsModels")} intro={tr("eval.modelsComparedIntro", { n: tot.runs })}>
+          <RoundsAndModels first={first} models={data.models} final={final} tr={tr} day={day} />
         </Section>
       )}
 
