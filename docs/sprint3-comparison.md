@@ -28,7 +28,7 @@ reason, so a reader does not expect them.
 | Owner's view | Each account's own use | Dashboard, Analytics, Monitoring with Google Cloud alerts |
 | Models | 3, one setting for everyone | 4 evaluated models, each account chooses, with its evaluation results shown |
 | Languages | English and German | Six; a report is written in its language from the start |
-| Measured quality | 1040 unit tests | 629 unit tests plus an evaluation: five checked cases, scored in code, a three-judge panel checked against a person, shown on an Evaluation page |
+| Measured quality | 1040 unit tests | 652 unit tests plus an evaluation: five checked cases, scored in code, a three-judge panel checked against a person, shown on an Evaluation page |
 | Deployment | Cloud Run, tests then deploy | Also Turso, Secret Manager, a status check and alerts |
 
 ## The same, or changed on purpose
@@ -47,7 +47,7 @@ reason, so a reader does not expect them.
 
 | Sprint 3 feature | Why it is not in the rebuild |
 |---|---|
-| Open chat agent with single-question tools (search, news, page reader, trend, financials) and next-question suggestions | Ask answers only from the saved report's checked facts, so every answer can be traced to a quote. A free agent could not be held to that rule |
+| Open chat agent with single-question tools (search, news, page reader, trend, financials) and next-question suggestions | Ask answers only from the saved report's checked facts (and its analysis, cited by those facts), so every answer can be traced to a quote. A free agent could not be held to that rule |
 | Demand trend (Google Trends, Wikipedia page views) | A trend line is not a fact with a quote; the report keeps market figures that a page states, judged for fit |
 | Currency conversion (ECB rates) | Prices stay as the company states them, in its own currency, so they match their quote |
 | Company figures from Yahoo Finance and Wikidata | Replaced by SEC filings for listed companies; the Wikipedia lookup is still in the code but not used |

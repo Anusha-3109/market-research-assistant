@@ -36,3 +36,9 @@ jobs:
 
       - name: Run the tests
         run: npm test
+
+      # Compares the newest saved evaluation round with the accepted one
+      # (eval/results/final-*.json). Reads files only: no model calls or keys.
+      # Fails when an evidence rule that passed before fails now.
+      - name: Evaluation regression check
+        run: npm run eval:compare

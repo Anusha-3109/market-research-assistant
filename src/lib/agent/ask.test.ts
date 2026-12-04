@@ -52,3 +52,32 @@ describe("Ask against prompt injection", () => {
     expect(shown.citations.map((c) => c.factId)).toEqual(["F6"]);
   });
 });
+
+describe("Ask and the report's analysis", () => {
+  it("gives the model the analysis, labelled, with the facts it rests on", async () => {
+    const model = new ScriptedModel({ ask_report: () => ({ answer: "Interest rose in 2026 [F6].", factIds: ["F6"], notInReport: false }) });
+    await askReport(sampleMarketReport(), "Where is the opening?", model);
+    const { system, user } = model.calls[0];
+    expect(user).toContain("A3 (the report's analysis, based on F6, F5): Rising interest may support a new entrant.");
+    expect(system).toContain("say that it is the report's analysis");
+  });
+
+  it("cites an analysis item by the sources of its facts", async () => {
+    const model = new ScriptedModel({
+      ask_report: () => ({ answer: "The report's analysis suggests rising interest may support a new entrant [A3].", factIds: ["A3"], notInReport: false }),
+    });
+    const shown = await askReport(sampleMarketReport(), "Where could a newcomer compete?", model);
+    expect(shown.answer).not.toContain("A3");
+    expect(shown.answer).toMatch(/new entrant (\[\d+\])+\.$/);
+    expect(shown.citations.map((c) => c.factId).sort()).toEqual(["F5", "F6"]);
+    expect(shown.notInReport).toBe(false);
+  });
+
+  it("does not show an answer that adds a figure to the analysis", async () => {
+    const model = new ScriptedModel({
+      ask_report: () => ({ answer: "The report's analysis suggests a 40% opening for a new entrant [A3].", factIds: ["A3"], notInReport: false }),
+    });
+    const shown = await askReport(sampleMarketReport(), "Where could a newcomer compete?", model);
+    expect(shown.answer).toMatch(COULD_NOT);
+  });
+});

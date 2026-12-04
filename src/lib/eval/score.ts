@@ -244,19 +244,21 @@ export interface AskScore {
   gaps: string[];
 }
 
-/** The text of a report's facts (claims and quotes) and labels, for checking what a question needs. */
-export function reportText(report: Report): string {
-  const parts = factsOf(report).flatMap((f) => [f.claim, f.quote]);
-  if (report.mode === "market") parts.push(...report.body.competitors.filter((c) => c.included).map((c) => c.name));
-  return parts.join("\n").toLowerCase();
+/**
+ * Each fact of a report (its claim and quote) as one piece of text, for checking what a
+ * question needs: every word a question needs must be in the same fact ("Tandem" in one
+ * fact and "costs" in another company's price is not a Tandem price).
+ */
+export function reportPieces(report: Report): string[] {
+  return factsOf(report).map((f) => `${f.claim}\n${f.quote}`.toLowerCase());
 }
 
 /** Checks the answers to a case's questions: covered ones answered with sources, the rest "not covered". */
 export function scoreAnswers(questions: Question[], answers: AskAnswer[], report: Report | null = null): AskScore {
   const problems: string[] = [];
   const gaps: string[] = [];
-  const text = report ? reportText(report) : "";
-  const answerable = (q: Question) => q.needs.every((w) => text.includes(w.toLowerCase()));
+  const pieces = report ? reportPieces(report) : [];
+  const answerable = (q: Question) => pieces.some((piece) => q.needs.every((w) => piece.includes(w.toLowerCase())));
   questions.forEach((q, i) => {
     const a = answers[i];
     if (!a) return problems.push(`"${q.question}": no answer`);

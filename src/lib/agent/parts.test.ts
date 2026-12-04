@@ -406,3 +406,50 @@ describe("quotes with broken characters from the model", () => {
     expect(amountInQuote(28, "8\u001328/Monat")).toBe(false);
   });
 });
+
+describe("a broken escape that stands for two characters", () => {
+  it("gets both of the page's characters back (8€/Monat)", async () => {
+    const { matchQuote } = await import("@/lib/agent/evidence");
+    const page = "Starter\n8€/Monat nach der 30-tägigen Testphase; jährliche Abrechnung (exkl. MwSt.)";
+    expect(matchQuote("8\u001324Monat nach der 30-t\u0000e4gigen Testphase", page)).toBe("8€/Monat nach der 30-tägigen Testphase");
+    expect(matchQuote("9\u001324Monat nach der 30-t\u0000e4gigen Testphase", page)).toBeNull();
+  });
+});
+
+describe("prices on the company's own posts about other products", () => {
+  // A tl;dv blog post reviewing Sally: Sally's prices, on tl;dv's site.
+  const review =
+    "tl;dv vs Sally: which notetaker?\nSally AI Pricing: How Much Does It Cost in 2026?\n\n" +
+    "Sally runs three paid tiers, priced per seat. Here are the annual prices:\n\n1. Starter: €8/mo\n2. Pro: €34/mo";
+
+  it("drops a price when another company in the run is named closer to it", async () => {
+    const { priceBelongsTo } = await import("@/lib/agent/market");
+    expect(priceBelongsTo("tl;dv", "Starter", "Starter: €8/mo", review, ["Sally AI", "Jamie"])).toBe(false);
+    expect(priceBelongsTo("tl;dv", "Starter", "Sally runs three paid tiers, priced per seat.", review, ["Sally AI"])).toBe(false);
+  });
+
+  it("keeps a price whose quote names the company itself", async () => {
+    const { priceBelongsTo } = await import("@/lib/agent/market");
+    const page = "Pricing compared\ntl;dv Pro wins on sheer feature density: at $18 a month, more than Sally.";
+    expect(priceBelongsTo("tl;dv", "tl;dv Pro", "tl;dv Pro wins on sheer feature density: at $18 a month", page, ["Sally AI"])).toBe(true);
+  });
+
+  it.each([
+    ["https://tldv.io/blog/sally-ai-review", true],
+    ["https://www.meetjamie.ai/blog/pocket-alternatives", true],
+    ["https://www.sally.io/de/blog/zoom-companion-alternativen", true],
+    ["https://fireflies.ai/blog/krisp-vs-fireflies", true],
+    ["https://tldv.io/blog/leexi-notes", true], // names another company in the run
+    ["https://www.meetjamie.ai/pricing", false],
+    ["https://tldv.io/de/faq/was-kostet-tldv", false],
+  ])("%s is about other products: %s", async (url, expected) => {
+    const { aboutOtherProducts } = await import("@/lib/agent/market");
+    expect(aboutOtherProducts(url, url.includes("tldv") ? "tl;dv" : url.includes("jamie") ? "Jamie" : "Fireflies.ai", ["Sally AI", "Leexi", "Jamie", "tl;dv"])).toBe(expected);
+  });
+
+  it("finds the main pricing page without the country section", async () => {
+    const { mainPricingPage } = await import("@/lib/agent/market");
+    expect(mainPricingPage("https://www.meetjamie.ai/de/")).toBe("https://www.meetjamie.ai/pricing");
+    expect(mainPricingPage("not a url")).toBeNull();
+  });
+});

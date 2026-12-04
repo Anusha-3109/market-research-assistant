@@ -240,9 +240,13 @@ const GENERIC_PLAN = /^(free|basic|starter|start|plus|pro|premium|business|team|
  * its name appears in the quote or shortly before it on the page, and the plan
  * is not named after another product ("Otter Pro" on a tl;dv blog post).
  */
-export function priceBelongsTo(company: string, plan: string, quote: string, pageText: string): boolean {
+export function priceBelongsTo(company: string, plan: string, quote: string, pageText: string, others: readonly string[] = []): boolean {
   const key = brandKey(company);
   const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  // Other companies in the run: a quote that names one, or one named after this company
+  // just before the quote, is about that company (a review of Sally on tl;dv's blog).
+  const otherKeys = others.flatMap(brandVariants).filter((k) => k.length >= 3 && k !== key && !k.includes(key) && !key.includes(k));
+  if (!squash(quote).includes(key) && otherKeys.some((k) => squash(quote).includes(k))) return false;
   const firstWord = plan.trim().split(/\s+/)[0] ?? "";
   if (firstWord && !GENERIC_PLAN.test(firstWord) && !squash(firstWord).includes(key) && !key.includes(squash(firstWord))) {
     if (/^[A-Z]/.test(firstWord)) return false; // a plan named after something else
@@ -250,7 +254,37 @@ export function priceBelongsTo(company: string, plan: string, quote: string, pag
   if (squash(quote).includes(key)) return true;
   const at = pageText.indexOf(quote.trim().slice(0, 30));
   if (at === -1) return false;
-  return squash(pageText.slice(Math.max(0, at - 300), at)).includes(key);
+  const before = squash(pageText.slice(Math.max(0, at - 300), at));
+  const own = before.lastIndexOf(key);
+  if (own === -1) return false;
+  return !otherKeys.some((k) => before.lastIndexOf(k) > own);
+}
+
+/** The site's main pricing page, without a country section: https://www.meetjamie.ai/de/ → https://www.meetjamie.ai/pricing. */
+export function mainPricingPage(website: string): string | null {
+  try {
+    return new URL("/pricing", website).toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A page of the company's own site that is about other products: a review, a comparison or
+ * a list of alternatives (tldv.io/blog/sally-ai-review, meetjamie.ai/blog/pocket-alternatives).
+ * Its prices are other companies' prices, so it is not read for prices.
+ */
+export function aboutOtherProducts(url: string, company: string, others: readonly string[] = []): boolean {
+  let path: string;
+  try {
+    path = decodeURIComponent(new URL(url).pathname).toLowerCase();
+  } catch {
+    return false;
+  }
+  if (/(alternative|alternativen|alternatieven|-vs-|\bvs\b|versus|review|compar|vergleich|vergelijk|comparatif)/.test(path)) return true;
+  const key = brandKey(company);
+  const squashed = path.replace(/[^a-z0-9]/g, "");
+  return others.flatMap(brandVariants).some((k) => k.length >= 3 && k !== key && !k.includes(key) && !key.includes(k) && squashed.includes(k));
 }
 
 /** Names of countries in English and in their own language, for checking that a quote is about the country. */
@@ -876,6 +910,10 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
     const foreign: typeof prices = [];
     const found = (id: string) => prices.some((p) => p.competitorId === id && p.status === "found");
     const alreadyRead = new Set(state.evidence.sources.map((s) => s.url));
+    /** Pages read for prices in this step (an earlier step may have read a page for something else). */
+    const readForPrices = new Set<string>();
+    /** The other companies in the run, for telling whose price a page states. */
+    const otherNames = (competitor: Competitor) => state.competitors.filter((c) => c.id !== competitor.id).map((c) => c.name);
 
     /**
      * Reads one page of the competitor's own site and keeps the prices it states.
@@ -883,6 +921,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
      * page can compare other companies' prices, so each price must belong to this company.
      */
     const readPricePage = async (competitor: Competitor, url: string, checkOwner = false) => {
+      readForPrices.add(url);
       const page = (await deps.sources.readPage(url)).value;
       alreadyRead.add(url);
       if (!competitor.website || !sameSite(page.finalUrl || page.url, competitor.website)) return;
@@ -901,7 +940,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
         wrapUntrusted(sourceId, page),
       );
       for (const p of answer.prices) {
-        if (checkOwner && !priceBelongsTo(competitor.name, p.plan, p.quote, page.text)) {
+        if (checkOwner && !priceBelongsTo(competitor.name, p.plan, p.quote, page.text, otherNames(competitor))) {
           evidence.note(`"${competitor.name}: ${p.plan}": the price on ${hostOf(url)} may belong to another company, so it was left out.`);
           continue;
         }
@@ -947,13 +986,29 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
             }
           }
         }
+        // 1c. Only prices in another currency so far (meetjamie.ai/de/pricing in dollars): the main
+        //     pricing page often shows the country's currency (meetjamie.ai/pricing in euros).
+        //     Read for prices even when an earlier step read it for something else.
+        if (!found(competitor.id) && competitor.website && foreign.some((p) => p.competitorId === competitor.id)) {
+          const main = mainPricingPage(competitor.website);
+          if (main && !readForPrices.has(main)) {
+            try {
+              await readPricePage(competitor, main);
+            } catch (error) {
+              if ((error as Error).name === "LimitReachedError") throw error;
+              // No such page: go on to the site search.
+            }
+          }
+        }
         // 2. Prices behind a form (postcode, sign-up) often also appear on other pages of the
         //    same site (plans, FAQ, "how much does it cost"). Search only that site, read up to two.
         if (!found(competitor.id) && competitor.website && siteSearches < MAX_SITE_SEARCHES) {
           siteSearches++;
           const host = hostOf(competitor.website);
           const results = await deps.sources.search(`site:${host} ${state.input.product} ${PRICE_WORDS}`, { kind: "web", limit: 5 });
-          const pages = results.value.filter((r) => sameSite(r.url, competitor.website!) && !alreadyRead.has(r.url)).slice(0, 2);
+          const pages = results.value
+            .filter((r) => sameSite(r.url, competitor.website!) && !alreadyRead.has(r.url) && !aboutOtherProducts(r.url, competitor.name, otherNames(competitor)))
+            .slice(0, 2);
           for (const r of pages) {
             if (found(competitor.id)) break;
             await readPricePage(competitor, r.url, !PRICING_PAGE.test(r.url));

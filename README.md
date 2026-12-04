@@ -5,7 +5,7 @@
 **Live:** <https://markavi-next-1037824678664.europe-west1.run.app> (sign-in; new accounts need an invite code).
 
 > Status: rebuild in progress (Next.js). Steps 1–12 of the build plan are done (user tests to follow), plus an **Evaluation page** in the app, six languages, light and dark themes, the owner's **Dashboard, Analytics and Monitoring** with alerts, and most of the course's optional tasks (see [Optional tasks](#optional-tasks)).
-> Documentation: [ethics and privacy](docs/ethics-and-privacy.md), [technical decisions](docs/technical-decisions.md), [use cases](docs/example-use-cases.md), [known limitations](docs/known-limitations.md), [tests](docs/tests.md), [LLM critique](docs/llm-critique.md), [deployment](docs/deployment.md), [the rebuild next to Sprint 3](docs/sprint3-comparison.md).
+> Documentation: [ethics and privacy](docs/ethics-and-privacy.md), [technical decisions](docs/technical-decisions.md), [use cases](docs/example-use-cases.md), [known limitations](docs/known-limitations.md), [tests](docs/tests.md), [LLM critique](docs/llm-critique.md), [agentic coding](docs/agentic-coding.md), [deployment](docs/deployment.md), [the rebuild next to Sprint 3](docs/sprint3-comparison.md).
 > The Sprint 3 version (Python, Streamlit) is in `../market-research-assistant`.
 
 ## Why I built it
@@ -143,7 +143,8 @@ minimum.
    changed, with the reason. Edit the title, then save or discard.
 5. **The report:** numbered sources [1] [2] with their quotes on hover and an "own
    website" or "official filing" badge; analysis and estimates are labelled.
-6. **Ask:** follow-up questions answered only from the report's facts, with numbered
+6. **Ask:** follow-up questions answered only from the report's facts and its own
+   analysis (said to be analysis, cited by the facts it rests on), with numbered
    sources; a question the report cannot answer gets "not covered". Nothing new is
    searched. Questions are kept with the report. The tone (neutral, friendly, formal)
    and length (short, balanced, detailed) of the answers are set in Settings.
@@ -405,7 +406,7 @@ partly or not relevant. Checked against a person's ratings of 8 figures
 
 **Results** (gpt-4.1-mini, one run per case;
 [eval/results/final-2026-12-01.md](eval/results/final-2026-12-01.md) and
-[eval/results/final-2026-12-03b.md](eval/results/final-2026-12-03b.md)). On 3 December
+[eval/results/final-2026-12-03c.md](eval/results/final-2026-12-03c.md)). On 3 December
 the market workflow was changed to find more companies: up to 14 candidates (stopping
 at 8 confirmed), a search without the country for international vendors, results for
 the country checked first, a company's site taken from the result that named it (never
@@ -415,23 +416,34 @@ off for the rounds of 3 December (credits kept for the live app), so pages were 
 through Tavily and the free reader. Two more gpt-4.1-mini rounds were run that evening
 with the same research code ([1](eval/results/2026-12-03T20-36-09.md),
 [2](eval/results/final-2026-12-03b.md)): both got 40% of prices right and 64% of market
-figures relevant, so the second is now the final round (the earlier final round,
-[final-2026-12-03](eval/results/final-2026-12-03.md), is kept; it had 20% and 44%).
+figures relevant ([final-2026-12-03b](eval/results/final-2026-12-03b.md); the earlier
+final round, [final-2026-12-03](eval/results/final-2026-12-03.md), had 20% and 44%).
+Then the weak results were traced to their causes and fixed: a quote whose broken
+escape stood for two characters ("8€/Monat") was dropped; a company's own blog post
+about another product (a review of Sally on tl;dv's site, a list of Pocket alternatives
+on Jamie's) gave that product's prices, so such pages are skipped and a price is kept
+only when no other company in the run is named closer to it; a country pricing page in
+a foreign currency now leads to the main pricing page; Ask may use the report's own
+analysis (said to be analysis, cited by its facts); and the scorer now counts an Ask
+question as answerable only when every word it needs is in one fact. Two rounds after
+the fixes ([1](eval/results/2026-12-03T22-17-10.md), [2](eval/results/2026-12-03T22-31-08.md))
+got 60% and 40% of prices right and 92% and 96% of Ask answers; the first is the
+final round ([final-2026-12-03c](eval/results/final-2026-12-03c.md)).
 
 | Measure | Round 1 | 1 December | 3 December |
 |---|---|---|---|
 | Runs that failed | 1 of 5 | 0 of 5 | 0 of 5 |
 | Wrong companies included | 0 | 0 | 0 |
 | Companies found (recall) | 27% | 40% | **53%** |
-| Prices right | 0% | 0% | **40%** (40% in the round before it too) |
+| Prices right | 0% | 0% | **60%** (40% in the round after it) |
 | Revenue figures right | 100% | 100% | 100% |
 | Relationship labels right | 100% | 88% | 100% |
 | Customer names guessed | 0 | 0 | 0 |
 | Quotes found again in the text read | 100% | 100% | 100% |
 | Numbers in their quote | 98% | 99% | 99% |
-| Market figures shown that do not fit, unmarked | 2 of 9 | 0 (left out, or labelled "broader market" / "global") | 0 (64% relevant, 27% labelled "broader market" / "global", 1 figure the judges disagree on) |
-| Ask answered right | 75% | 83% | **84%** |
-| Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s | $0.054 / 141 s |
+| Market figures shown that do not fit, unmarked | 2 of 9 | 0 (left out, or labelled "broader market" / "global") | 0 (55% relevant, 45% labelled "broader market" / "global") |
+| Ask answered right | 75% | 83% | **92%** (96% in the round after it) |
+| Model cost / time per run | $0.036 / 99 s | $0.053 / 127 s | $0.052 / 117 s |
 
 **Agent models compared** (the same five cases and judges, two full rounds each on
 3 December, after the changes above;
@@ -449,9 +461,9 @@ stopped and not saved. Two values are round 1 / round 2; one value is round 2.
 |---|---|---|---|---|
 | Companies found | 53% / 53% | 60% / 53% | 60% / 53% | 53% / 53% |
 | Companies found before 3 December | 40% | 27% | 33% | 27% |
-| Ask answered right | **84% / 80%** | 67% / 67% | 72% / 79% | 65% / 65% |
+| Ask answered right | **84% / 80%** (92% / 96% after Ask could use the analysis) | 67% / 67% | 72% / 79% | 65% / 65% |
 | Relationship labels right | 100% | 100% | 88% | 100% |
-| Prices right (few prices) | 20% (40% in the two rounds that evening) | 50% | 50% | 0% |
+| Prices right (few prices) | 20% (40% in the two rounds that evening, 60% and 40% after the price fixes) | 50% | 50% | 0% |
 | Quotes found again / numbers in their quote | 100% / 98% | 100% / 96% | 100% / 96% | 100% / 99% |
 | Revenue right, wrong companies, guessed names, failed runs | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 | 100%, 0, 0, 0 |
 | Model cost / time per run | $0.052 / 131 s | $0.106 / **61 s** | **$0.021** / 115 s | $0.149 / 201 s |
@@ -517,6 +529,30 @@ evaluate another agent model, set it for one run:
 and the text read stay in `data/eval/` (not committed); scores go to
 `eval/results/`. A user test script is in [eval/user-test.md](eval/user-test.md).
 
+### Regression check
+
+A change must not break a task that passed before. `npm run eval:compare` compares
+the newest round with the accepted one (the newest `eval/results/final-*.json`), case
+by case. It reads only the saved files, so it costs nothing and runs in CI on every
+push, after the tests.
+
+- **Hard checks**, the evidence rules: the run finishes, no wrong company, no guessed
+  customer name, every quote found again, revenue right, relationship labels right,
+  one-off revenue kept apart. One that passed before and fails now, or a case that was
+  not run, **fails the check** (and the CI run).
+- **Soft checks**: each company found, each relationship found, each Ask question,
+  prices right. They vary with live web results, so a soft regression is listed to
+  look at but does not fail.
+
+Before a new round becomes the accepted one, it must pass this check; the soft
+regressions are read and explained. Saved comparisons:
+[1 → 3 December](eval/results/compare-final-2026-12-03b-vs-final-2026-12-01.md): pass,
+6 checks fixed (Jamie, CM.com and Zendesk found, Dutch prices right, Cerence labels right,
+an Ask question), 2 soft regressions (Tucan.ai not found, one Ask question);
+[the last round against the accepted one](eval/results/compare-2026-12-03T22-17-10-vs-final-2026-12-03b.md):
+pass, 3 Ask questions fixed, 1 soft regression. Compare any two rounds with
+`npm run eval:compare -- <baseline> <new>` (add `--out` to save the result).
+
 ### User tests
 
 *Not done yet.* 3–5 sessions on the live app with people who fit the target user,
@@ -542,7 +578,7 @@ The course lists optional tasks by difficulty. What this version does for each:
 | **Medium 6.** Turn tools on and off | Done (switches, no plugin system) | Settings, Admin: Firecrawl, Tavily, the free backups and SEC EDGAR on or off for every account; a tool that is off is skipped and the next backup is used |
 | **Medium 7.** Multi-model support | Done for OpenAI and Google | All through OpenRouter; the account's guardrail allows only these providers ([known limitations](docs/known-limitations.md)) |
 | **Medium 8.** A security guard, and developer settings kept apart | Done | Input checks against instructions, fetched pages handled as data, code checks on every fact, daily and per-run limits; model choice and developer settings in Settings, the developer ones in the owner-only Admin tab |
-| **Hard 1.** Agentic RAG | Not done | Ask answers only from the saved report's facts, which is grounded retrieval from one report, but there is no search index |
+| **Hard 1.** Agentic RAG | Not done | Ask answers only from the saved report's facts and its labelled analysis, which is grounded retrieval from one report, but there is no search index |
 | **Hard 2.** LLM observability | Done | LangSmith tracing of every run (`npm run check:tracing`), see [How a run works](#how-a-run-works). In the app, the **Usage** tab shows the tool calls: by provider (ok, failed, not found, from cache), on a timeline, and one by one with what each returned (the query and its number of results, the page and how many characters were read, the error of a failed call) |
 | **Hard 3.** Evaluation with Ragas or DeepEval | Partly | An own evaluation instead: five checked cases scored in code and by a three-judge panel checked against a person (see [Evaluation](#evaluation)); DeepEval is not used yet |
 | **Hard 4.** An agent that learns from feedback | Done | A thumbs-down reason given twice in your last 10 answer ratings adds a fixed tip to your Ask instructions, shown with *Forget*; the owner can turn it off and compare helpful shares with and without lessons |
@@ -569,8 +605,9 @@ Also built, beyond the course's list:
 - [Technical decisions](docs/technical-decisions.md): the main choices, why, and what they cost
 - [Example use cases](docs/example-use-cases.md): three common questions, each from a real run
 - [Known limitations](docs/known-limitations.md): what does not work well yet, and what would fix it
-- [Tests](docs/tests.md): what the 629 tests cover, and the checks with real services
+- [Tests](docs/tests.md): what the 652 tests cover, and the checks with real services
 - [LLM critique](docs/llm-critique.md): an OpenAI model reviewed usability, security and prompts; every finding with its verdict and what was fixed
+- [Agentic coding](docs/agentic-coding.md): how the coding agent was guided (AGENTS.md, planning, exploration, skills, code review) and how its code was verified
 - [Deployment](docs/deployment.md): Cloud Run, Turso, settings, and how to deploy a new version
 
 ## Build plan

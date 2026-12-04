@@ -75,20 +75,21 @@ export function matchQuote(quote: string, text: string): string | null {
 
 /**
  * The model sometimes writes a special character (ä, €) as a broken escape: a
- * control character followed by two hex digits ("t\u0000e4gigen", "8\u001328/Monat").
+ * control character followed by two hex digits ("t\u0000e4gigen", "8\u001328/Monat"); one such
+ * escape can also swallow the character after it ("8\u001324Monat" for "8€/Monat").
  */
 const BROKEN_ESCAPE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f][0-9a-fA-F]{2}/;
 
 /**
- * Puts the page's own character in place of each broken escape, when the rest
- * of the quote is on the page around it; null when it is not. The character is
- * taken from the page, never guessed.
+ * Puts the page's own characters (one or two) in place of each broken escape, when
+ * the rest of the quote is on the page around it; null when it is not. The characters
+ * are taken from the page, never guessed.
  */
 export function restoreBrokenEscapes(quote: string, text: string): string | null {
   const parts = quote.split(new RegExp(BROKEN_ESCAPE.source, "g"));
   const squash = (s: string) => normaliseForQuote(s).replace(/\s+/g, "");
   const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = parts.map((p) => escapeRe(squash(p))).join("(.)");
+  const pattern = parts.map((p) => escapeRe(squash(p))).join("(.{1,2}?)");
   const hit = new RegExp(pattern).exec(normaliseForQuote(text).replace(/\s+/g, ""));
   if (!hit) return null;
   return parts.reduce((out, part, i) => out + (i > 0 ? hit[i] : "") + part, "");

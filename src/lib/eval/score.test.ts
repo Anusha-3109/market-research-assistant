@@ -183,3 +183,15 @@ describe("case files", () => {
     expect(parsed.success).toBe(false);
   });
 });
+
+describe("Ask score: what a question needs must be in one fact", () => {
+  it("counts a company's cost as a gap when only other companies have prices", () => {
+    const report = sampleMarketReport(); // Protokolla has a price; the words "protokolla" and "costs" are in one fact
+    const q = (question: string, needs: string[]) => ({ question, expect: "answered" as const, mustMention: [], needs });
+    const notCovered = { id: "q", question: "", answer: "Not covered.", citations: [], notInReport: true, createdAt: "" };
+    // "interest" is in the trend fact, "49.99" only in Protokolla's price: not one fact.
+    const score = scoreAnswers([q("Price of interest?", ["interest", "49.99"])], [notCovered], report);
+    expect(score.gaps).toEqual(["Price of interest?"]);
+    expect(score).toMatchObject({ asked: 0, right: 0, problems: [] });
+  });
+});
