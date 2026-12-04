@@ -1,0 +1,180 @@
+{
+ "contenttype": "project",
+ "id": "956369",
+ "acronym": "SOUNDS",
+ "title": "Service-Oriented Ubiquitous Network-Driven Sound",
+ "objective": "The SOUNDS European Training Network (ETN) revolves around a new and promising paradigm coined as Service- Oriented, Ubiquitous, Network-Driven Sound. Inspired by the ubiquity of mobile and wearable devices capable of capturing, processing, and reproducing sound, the SOUNDS ETN aims to bring audio technology to a new level by exploiting network-enabled cooperation between devices. We envision the next generation of audio devices to be capable of providing enhanced hearing assistance, creating immersive audio experience, enabling advanced voice control and much more, by seamlessly exchanging si",
+ "teaser": "The SOUNDS European Training Network (ETN) revolves around a new and promising paradigm coined as Service- Oriented, Ubiquitous, Network-Driven Sound. Inspired by the ubiquity of mobile and wearable d",
+ "startDate": "2021-01-01",
+ "endDate": "2025-06-30",
+ "status": "CLOSED",
+ "totalCost": "4136039.28",
+ "ecMaxContribution": "4136039.28",
+ "relations": {
+  "associations": [
+   {
+    "contenttype": "organization",
+    "id": "999993468",
+    "legalName": "IMPERIAL COLLEGE OF SCIENCE TECHNOLOGY AND MEDICINE",
+    "vatNumber": "GB649926678",
+    "address": {
+     "country": "UK",
+     "city": "London",
+     "url": "http://www.imperial.ac.uk"
+    },
+    "attributes": {
+     "type": "participant",
+     "ecContribution": "606345.12",
+     "sme": "false"
+    }
+   },
+   {
+    "contenttype": "organization",
+    "id": "889964331",
+    "legalName": "NUANCE COMMUNICATIONS UK LIMITED",
+    "vatNumber": "GB764961685",
+    "address": {
+     "country": "UK",
+     "city": "London"
+    },
+    "attributes": {
+     "type": "participant",
+     "ecContribution": "260223.11",
+     "sme": "false"
+    }
+   },
+   {
+    "contenttype": "organization",
+    "id": "999984059",
+    "legalName": "FRAUNHOFER GESELLSCHAFT ZUR FORDERUNG DER ANGEWANDTEN FORSCHUNG EV",
+    "shortName": "Fraunhofer",
+    "vatNumber": "DE129515865",
+    "address": {
+     "country": "DE",
+     "city": "Munchen",
+     "url": "https://www.fraunhofer.de"
+    },
+    "attributes": {
+     "type": "participant",
+     "ecContribution": "252788.4",
+     "sme": "false"
+    }
+   },
+   {
+    "contenttype": "organization",
+    "id": "999659594",
+    "legalName": "OTICON A/S",
+    "shortName": "OTICON",
+    "vatNumber": "DK42334219",
+    "address": {
+     "country": "DK",
+     "city": "Smorum"
+    },
+    "attributes": {
+     "type": "participant",
+     "ecContribution": "297522",
+     "sme": "false"
+    }
+   },
+   {
+    "contenttype": "organization",
+    "id": "953284864",
+    "legalName": "SPINVOX LIMITED",
+    "vatNumber": "GB840170265",
+    "address": {
+     "country": "UK",
+     "city": "LONDON",
+     "url": "https://www.nuance.com"
+    },
+    "attributes": {
+     "type": "participant",
+     "ecContribution": "42949.45",
+     "sme": "false"
+    }
+   },
+   {
+    "contenttype": "organization",
+    "id": "896705928",
+    "legalName": "CERENCE GMBH",
+    "shortName": "Cerence",
+    "vatNumber": "DE813494848",
+    "address": {
+     "country": "DE",
+     "city": "Aachen"
+    },
+    "attributes": {
+     "type": "participant",
+     "ecContribution": "252788.4",
+     "sme": "false"
+    }
+   },
+   {
+    "contenttype": "organization",
+    "id": "969846450",
+    "legalName": "BANG & OLUFSEN AS",
+    "vatNumber": "DK41257911",
+    "address": {
+     "country": "DK",
+     "city": "Struer",
+     "url": "https://www.bang-olufsen.com"
+    },
+    "attributes": {
+     "type": "participant",
+     "ecContribution": "297522",
+     "sme": "false"
+    }
+   },
+   {
+    "contenttype": "organization",
+    "id": "999877262",
+    "legalName": "CARL VON OSSIETZKY UNIVERSITAET OLDENBURG",
+    "shortName": "Uni Oldenburg",
+    "vatNumber": "DE811184499",
+    "address": {
+     "country": "DE",
+     "city": "Oldenburg",
+     "url": "http://www.uni-oldenburg.de/home/"
+    },
+    "attributes": {
+     "type": "participant",
+     "ecContribution": "505576.8",
+     "sme": "false"
+    }
+   },
+   {
+    "contenttype": "organization",
+    "id": "999991334",
+    "legalName": "KATHOLIEKE UNIVERSITEIT LEUVEN",
+    "shortName": "KU Leuven",
+    "vatNumber": "BE0419052173",
+    "address": {
+     "country": "BE",
+     "city": "Leuven",
+     "url": "http://www.kuleuven.be"
+    },
+    "attributes": {
+     "type": "coordinator",
+     "ecContribution": "1025280",
+     "sme": "false"
+    }
+   },
+   {
+    "contenttype": "organization",
+    "id": "999904034",
+    "legalName": "AALBORG UNIVERSITET",
+    "shortName": "AAU",
+    "vatNumber": "DK29102384",
+    "address": {
+     "country": "DK",
+     "city": "AALBORG",
+     "url": "http://www.aau.dk"
+    },
+    "attributes": {
+     "type": "participant",
+     "ecContribution": "595044",
+     "sme": "false"
+    }
+   }
+  ]
+ }
+}

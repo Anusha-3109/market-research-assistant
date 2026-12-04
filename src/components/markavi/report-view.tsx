@@ -1,6 +1,8 @@
 "use client";
 
-import { useT } from "@/components/i18n-provider";
+import { useI18n, useT } from "@/components/i18n-provider";
+import { localeOf } from "@/lib/i18n/languages";
+import { euEntryText, euNoneText } from "@/lib/report/eu-text";
 import { Badge } from "@/components/ui/badge";
 import type { MessageKey } from "@/lib/i18n/translate";
 import type { Analysis, DeepDiveReport, Fact, MarketReport, Report, Source } from "@/lib/report/schema";
@@ -94,10 +96,48 @@ export function SourcesList({ report }: { report: Report }) {
                 {s.type === "sec_filing" || s.type === "earnings_release" ? t("report.officialFiling") : t("report.ownWebsite")}
               </Badge>
             )}
+            {s.type === "eu_project" && (
+              <Badge variant="secondary" className="ml-2 text-[10px]">
+                {t("report.euDatabase")}
+              </Badge>
+            )}
           </span>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** EU-funded research projects of the report's companies (CORDIS). Not shown for reports made before it existed. */
+function EuFundingSection({ report }: { report: Report }) {
+  const { t, language } = useI18n();
+  const section = report.body.euFunding;
+  if (!section) return null;
+  const none = euNoneText(section, t);
+  if (!section.entries.length && !none) return null;
+  return (
+    <Section title={t("report.euFunding")}>
+      <p className="mb-2 text-xs text-muted-foreground">{t("report.euIntro")}</p>
+      {none ? (
+        <p className="text-sm text-muted-foreground">{none}</p>
+      ) : (
+        <ul className="space-y-3 text-sm">
+          {section.entries.map((e) => {
+            const text = euEntryText(e, t, localeOf(language));
+            return (
+              <li key={e.fact.id}>
+                <p className="font-medium">{text.project}</p>
+                <p>
+                  {text.line}
+                  <Cite fact={e.fact} report={report} />
+                </p>
+                {text.partners && <p className="text-xs text-muted-foreground">{text.partners}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
   );
 }
 
@@ -162,6 +202,7 @@ function MarketBody({ report }: { report: MarketReport }) {
           ))}
         </ul>
       </Section>
+      <EuFundingSection report={report} />
       <Section title={t("report.trends")} empty={b.trends.length === 0}>
         <ul className="space-y-1.5 text-sm">
           {b.trends.map((t) => (
@@ -245,6 +286,7 @@ function DeepDiveBody({ report }: { report: DeepDiveReport }) {
           ))}
         </ul>
       </Section>
+      <EuFundingSection report={report} />
       <Section title={t("report.smallCompany")} empty={b.openings.smallCompany.length === 0}>
         <AnalysisList items={b.openings.smallCompany} report={report} />
       </Section>

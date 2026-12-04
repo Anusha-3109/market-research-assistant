@@ -15,6 +15,7 @@ import type { ReportStore } from "@/lib/report/store";
 import type { Fetched } from "@/lib/sources/tools";
 import type { CompanyRef, FilingHit, FilingRef, ReportedFigure } from "@/lib/sources/sec";
 import type { PageContent, SearchResult } from "@/lib/sources/types";
+import type { CordisProject } from "@/lib/sources/cordis";
 import type { PageLink } from "@/lib/sources/free";
 
 /** What the workflows need from the source layer (SourceTools provides it). */
@@ -32,6 +33,10 @@ export interface Sources {
   secSearchFilings?(phrase: string, forms: string[], since: string): Promise<Fetched<FilingHit[]>>;
   /** One section of a filing, read from its whole text (null when it has no such section). */
   secSection?(url: string, heading: string): Promise<Fetched<PageContent | null>>;
+  /** EU-funded projects an organisation took part in (CORDIS; free). */
+  cordisProjectsOf?(legalName: string, limit?: number): Promise<Fetched<CordisProject[]>>;
+  /** One EU project with its organisations and what each received. */
+  cordisProject?(id: string): Promise<Fetched<CordisProject>>;
 }
 
 /**
@@ -77,6 +82,15 @@ export class BudgetedSources implements Sources {
   secSection = asTool("sec_section", (url: string, heading: string) => {
     if (!this.inner.secSection) throw new Error("filing sections are not available");
     return this.inner.secSection(url, heading);
+  });
+  // CORDIS is free and fast, so it does not use the run's paid search limit; the EU step has its own small limits (eu-funding.ts).
+  cordisProjectsOf = asTool("cordis_projects_of", (legalName: string, limit?: number) => {
+    if (!this.inner.cordisProjectsOf) throw new Error("EU project search is not available");
+    return this.inner.cordisProjectsOf(legalName, limit);
+  });
+  cordisProject = asTool("cordis_project", (id: string) => {
+    if (!this.inner.cordisProject) throw new Error("EU projects are not available");
+    return this.inner.cordisProject(id);
   });
 }
 

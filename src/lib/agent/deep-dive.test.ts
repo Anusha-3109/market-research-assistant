@@ -223,6 +223,27 @@ describe("deep-dive workflow", () => {
     expect(revenueSource).toMatchObject({ type: "sec_filing", official: true, sec: { form: "10-Q", accessionNumber: q2.accessionNumber } });
   });
 
+  it("adds the EU-funded projects of the company from CORDIS, with a CORDIS source, and says when there are none", async () => {
+    const { readFileSync } = await import("node:fs");
+    const path = await import("node:path");
+    const { toProject } = await import("@/lib/sources/cordis");
+    const sounds = toProject(JSON.parse(readFileSync(path.join(__dirname, "../sources/fixtures/cordis-project-sounds.json"), "utf8")));
+
+    const { runner } = makeRunner(script(), { ...data, cordis: [sounds] });
+    const first = await runner.start("deep_dive", input);
+    const done = await runner.resume(first.runId, { action: "approve" });
+    const eu = (done.report as DeepDiveReport).body.euFunding!;
+    expect(eu.entries[0]).toMatchObject({ organisation: "CERENCE GMBH", euContribution: 252788.4, project: { acronym: "SOUNDS" } });
+    const source = done.report!.sources.find((s) => s.id === eu.entries[0].fact.sourceIds[0]);
+    expect(source).toMatchObject({ type: "eu_project", url: "https://cordis.europa.eu/project/id/956369" });
+
+    const { runner: without } = makeRunner();
+    const first2 = await without.start("deep_dive", input);
+    const done2 = await without.resume(first2.runId, { action: "approve" });
+    expect((done2.report as DeepDiveReport).body.euFunding).toMatchObject({ entries: [] });
+    expect((done2.pending as { dropped?: string[] }).dropped?.join(" ")).toMatch(/No EU-funded projects were found for/);
+  });
+
   it("sorts companies into competitors and partners, and never names an unnamed customer", async () => {
     const { runner } = makeRunner();
     const first = await runner.start("deep_dive", input);

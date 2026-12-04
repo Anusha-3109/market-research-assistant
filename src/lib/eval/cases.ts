@@ -84,6 +84,31 @@ export const questionSchema = z.object({
   needs: z.array(z.string()).default([]),
 });
 
+/**
+ * EU funding found in CORDIS for companies a report may list. Scored only for
+ * companies the run looked up, since which companies a market run finds varies.
+ */
+export const euFundingKeySchema = z.object({
+  /** Projects that must be shown for the company (when the run looked the company up). */
+  mustFind: z.array(
+    z.object({
+      company: z.string().min(1),
+      /** The organisation's legal name in CORDIS. */
+      organisation: z.string().min(1),
+      project: z.string().min(1),
+      /** What the organisation received, in euros (whole euros are enough). */
+      euContribution: z.number().nullable(),
+      source: url,
+      note: z.string().optional(),
+    }),
+  ),
+  /** Organisations that must never be shown for the company (another company with a similar name). */
+  mustNotMatch: z
+    .array(z.object({ company: z.string().min(1), organisation: z.string().min(1), reason: z.string().min(1), source: url }))
+    .default([]),
+});
+export type EuFundingKey = z.infer<typeof euFundingKeySchema>;
+
 const caseBase = {
   id: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string().min(1),
@@ -93,6 +118,7 @@ const caseBase = {
   /** Who checked the key and when (YYYY-MM-DD), once checked. */
   checked: z.object({ by: z.string().min(1), on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).nullable().default(null),
   questions: z.array(questionSchema).default([]),
+  euFunding: euFundingKeySchema.optional(),
 };
 
 export const evalCaseSchema = z.discriminatedUnion("mode", [

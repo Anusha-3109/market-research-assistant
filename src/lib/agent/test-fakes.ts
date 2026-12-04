@@ -3,6 +3,7 @@ import type { Sources } from "@/lib/agent/common";
 import type { ModelCaller } from "@/lib/agent/model";
 import { extractSection, type CompanyRef, type FilingHit, type FilingRef, type ReportedFigure } from "@/lib/sources/sec";
 import type { Fetched } from "@/lib/sources/tools";
+import type { CordisProject } from "@/lib/sources/cordis";
 import type { PageContent, SearchResult } from "@/lib/sources/types";
 import type { UsageRecorder } from "@/lib/usage/recorder";
 
@@ -59,6 +60,8 @@ export interface FakeData {
   revenue?: ReportedFigure[];
   /** SEC full-text search results by phrase (the phrase as searched, quotes included). */
   filingSearch?: Record<string, FilingHit[]>;
+  /** EU projects (CORDIS), found by the start of an organisation's legal name. Without it, no EU project is found. */
+  cordis?: CordisProject[];
 }
 
 export class FakeSources implements Sources {
@@ -118,6 +121,18 @@ export class FakeSources implements Sources {
 
   async secRevenue() {
     return fetched(this.data.revenue ?? [], "sec_edgar");
+  }
+
+  async cordisProjectsOf(name: string) {
+    await this.record("CORDIS_organisation_search", "search", "cordis");
+    const hits = (this.data.cordis ?? []).filter((p) => p.organisations.some((o) => o.legalName.toLowerCase().startsWith(name.toLowerCase())));
+    return fetched(hits.map((p) => ({ ...p, organisations: [] })), "cordis");
+  }
+
+  async cordisProject(id: string) {
+    const project = (this.data.cordis ?? []).find((p) => p.id === id);
+    if (!project) throw new Error(`no CORDIS project ${id}`);
+    return fetched(project, "cordis");
   }
 
   async secSearchFilings(phrase: string) {

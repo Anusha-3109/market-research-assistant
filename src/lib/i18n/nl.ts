@@ -182,6 +182,18 @@ export const nl: Record<MessageKey, string> = {
   "report.smallCompany": "Waar een klein bedrijf zou passen",
   "report.largeOnly": "Alleen voor grote bedrijven",
   "report.risks": "Risico’s",
+  "report.euFunding": "EU-financiering",
+  "report.euIntro": "Door de EU gefinancierde onderzoeksprojecten van de bedrijven in dit rapport, uit CORDIS, de projectendatabase van de EU. Alleen zekere koppelingen worden getoond.",
+  "report.euNone": "Voor {companies} zijn geen door de EU gefinancierde projecten gevonden.",
+  "report.euAs": "als {organisation}",
+  "report.euRole.coordinator": "coördinator",
+  "report.euRole.participant": "deelnemer",
+  "report.euRole.other": "geassocieerde partner",
+  "report.euMoney": "{amount} van {total} EU-financiering van het project",
+  "report.euNoMoney": "zonder eigen EU-financiering",
+  "report.euPartners": "Partners: {names}",
+  "report.euDatabase": "EU-database",
+  "report.numberLocale": "nl-NL",
   "report.titleIn": "{subject} in {place}",
 
   // ---------------------------------------------------------------- downloads (PDF, dia’s, Markdown)

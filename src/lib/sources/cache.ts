@@ -6,6 +6,8 @@ export const TTL = {
   search: 24 * HOUR,
   page: 24 * HOUR,
   sec: 7 * 24 * HOUR,
+  /** EU projects change rarely (a new project, an end date). */
+  cordis: 7 * 24 * HOUR,
   /** A page that answered "not found": not asked for again for a day. */
   missing: 24 * HOUR,
 } as const;

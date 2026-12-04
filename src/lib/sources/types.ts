@@ -7,7 +7,8 @@ export type ProviderName =
   | "plain_reader"
   | "sec_edgar"
   | "wikipedia"
-  | "wayback";
+  | "wayback"
+  | "cordis";
 
 export const PROVIDER_LABEL: Record<ProviderName, string> = {
   firecrawl: "Firecrawl",
@@ -18,6 +19,7 @@ export const PROVIDER_LABEL: Record<ProviderName, string> = {
   sec_edgar: "SEC EDGAR",
   wikipedia: "Wikipedia",
   wayback: "Internet Archive",
+  cordis: "CORDIS (EU research projects)",
 };
 
 export interface SearchResult {

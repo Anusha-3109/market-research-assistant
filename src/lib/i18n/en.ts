@@ -182,6 +182,18 @@ export const en = {
   "report.smallCompany": "Where a small company could fit",
   "report.largeOnly": "Only for large companies",
   "report.risks": "Risks",
+  "report.euFunding": "EU funding",
+  "report.euIntro": "EU-funded research projects of the companies in this report, from CORDIS, the EU's project database. Only certain matches are shown.",
+  "report.euNone": "No EU-funded projects were found for {companies}.",
+  "report.euAs": "as {organisation}",
+  "report.euRole.coordinator": "coordinator",
+  "report.euRole.participant": "participant",
+  "report.euRole.other": "associated partner",
+  "report.euMoney": "{amount} of the project's {total} EU funding",
+  "report.euNoMoney": "no EU funding of its own",
+  "report.euPartners": "Partners: {names}",
+  "report.euDatabase": "EU database",
+  "report.numberLocale": "en-GB",
   "report.titleIn": "{subject} in {place}",
 
   // ---------------------------------------------------------------- downloads (PDF, slides, Markdown)

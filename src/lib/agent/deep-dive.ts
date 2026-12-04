@@ -1,5 +1,7 @@
 import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { z } from "zod";
+import { euStepAllowed, findEuFunding } from "@/lib/agent/eu-funding";
+import { LimitReachedError } from "@/lib/agent/budget";
 import { checkAndRepair, guarded, repairBeforeRemoval, reportTitle, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
 import { amountInQuote, emptyEvidence, Evidence, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
@@ -62,6 +64,7 @@ export const DeepDiveState = Annotation.Root({
   events: Annotation<Body["events"]>({ reducer: (_, b) => b, default: () => [] }),
   openings: Annotation<Body["openings"]>({ reducer: (_, b) => b, default: () => ({ smallCompany: [], largeCompanyOnly: [] }) }),
   risks: Annotation<Body["risks"]>({ reducer: (_, b) => b, default: () => [] }),
+  euFunding: Annotation<Body["euFunding"] | null>({ reducer: (_, b) => b, default: () => null }),
   toAdd: Annotation<string[]>({ reducer: (_, b) => b, default: () => [] }),
   evidence: Annotation<EvidenceSnapshot>({ reducer: (_, b) => b, default: emptyEvidence }),
   limitHit: Annotation<string | null>({ reducer: (_, b) => b, default: () => null }),
@@ -552,6 +555,24 @@ ${hit.snippet}`,
     };
   });
 
+  /** EU-funded research projects of the report's companies, from CORDIS (code only, no model; see eu-funding.ts). */
+  const euFunding = async (state: S): Promise<Partial<S>> => {
+    if (state.cancelled || !euStepAllowed(state.limitHit)) return {};
+    try {
+      const evidence = new Evidence(state.evidence, now);
+      const { section, notes } = await findEuFunding([
+        ...(state.company ? [{ name: state.company.name }] : []),
+        ...state.relationships.map((r) => ({ name: r.company })),
+      ], deps.sources, evidence);
+      for (const n of notes) evidence.note(n);
+      return { euFunding: section, evidence: evidence.snapshot() };
+    } catch (error) {
+      // A time or cost limit reached during the lookup: the report goes on without the section.
+      if (error instanceof LimitReachedError) return {};
+      throw error;
+    }
+  };
+
   const finalize = async (state: S): Promise<Partial<S>> => {
     if (state.cancelled) return {};
     const company = state.company;
@@ -579,6 +600,7 @@ ${hit.snippet}`,
         events: state.events,
         openings: state.openings,
         risks: state.risks,
+        ...(state.euFunding ? { euFunding: state.euFunding } : {}),
       },
     };
     // First fix what can be fixed (with one model call at most), then remove what still breaks a rule.
@@ -613,6 +635,7 @@ ${hit.snippet}`,
     .addNode("find_relationships", relationships)
     .addNode("review", review)
     .addNode("add_companies", addCompanies)
+    .addNode("eu_funding", euFunding)
     .addNode("write_openings", openings)
     .addNode("finalize", finalize)
     .addNode("save", saveNode<S>(deps, counts))
@@ -620,11 +643,12 @@ ${hit.snippet}`,
     .addEdge("resolve_company", "read_revenue")
     .addEdge("read_revenue", "find_relationships")
     .addEdge("find_relationships", "review")
-    .addConditionalEdges("review", (s: S) => (s.cancelled ? END : s.toAdd.length > 0 && !s.limitHit ? "add_companies" : "write_openings"), [
+    .addConditionalEdges("review", (s: S) => (s.cancelled ? END : s.toAdd.length > 0 && !s.limitHit ? "add_companies" : "eu_funding"), [
       END,
       "add_companies",
-      "write_openings",
+      "eu_funding",
     ])
+    .addEdge("eu_funding", "write_openings")
     .addEdge("add_companies", "review")
     .addEdge("write_openings", "finalize")
     .addEdge("finalize", "save")

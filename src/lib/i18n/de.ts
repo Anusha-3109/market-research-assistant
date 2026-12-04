@@ -182,6 +182,18 @@ export const de: Record<MessageKey, string> = {
   "report.smallCompany": "Wo ein kleines Unternehmen Platz findet",
   "report.largeOnly": "Nur für große Unternehmen",
   "report.risks": "Risiken",
+  "report.euFunding": "EU-Förderung",
+  "report.euIntro": "EU-geförderte Forschungsprojekte der Unternehmen in diesem Bericht, aus CORDIS, der Projektdatenbank der EU. Gezeigt werden nur sichere Zuordnungen.",
+  "report.euNone": "Für {companies} wurden keine EU-geförderten Projekte gefunden.",
+  "report.euAs": "als {organisation}",
+  "report.euRole.coordinator": "Koordinator",
+  "report.euRole.participant": "Teilnehmer",
+  "report.euRole.other": "assoziierter Partner",
+  "report.euMoney": "{amount} von {total} EU-Förderung des Projekts",
+  "report.euNoMoney": "ohne eigene EU-Förderung",
+  "report.euPartners": "Partner: {names}",
+  "report.euDatabase": "EU-Datenbank",
+  "report.numberLocale": "de-DE",
   "report.titleIn": "{subject} in {place}",
 
   // ---------------------------------------------------------------- Downloads (PDF, Folien, Markdown)

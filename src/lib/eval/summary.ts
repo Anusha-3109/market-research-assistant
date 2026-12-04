@@ -63,6 +63,8 @@ export interface Totals {
   quotes: string;
   numbers: string;
   ask: string;
+  /** EU funding projects found / expected, and organisations wrongly matched. */
+  euFunding?: string;
   avgCostUsd: number;
   avgSeconds: number;
 }
@@ -93,6 +95,9 @@ export function totals(runs: CaseRun[]): Totals {
     quotes: pct(sum((r) => r.scores.integrity?.quotes.found ?? 0), sum((r) => r.scores.integrity?.quotes.checked ?? 0)),
     numbers: pct(sum((r) => r.scores.integrity?.numbersBacked ?? 0), sum((r) => r.scores.integrity?.facts ?? 0)),
     ask: pct(sum((r) => r.scores.ask?.right ?? 0), sum((r) => r.scores.ask?.asked ?? 0)),
+    euFunding: checked.some((r) => r.scores.euFunding)
+      ? `${sum((r) => r.scores.euFunding?.found ?? 0)}/${sum((r) => r.scores.euFunding?.expected ?? 0)} projects found, ${sum((r) => r.scores.euFunding?.wrongMatch.length ?? 0)} wrong matches`
+      : "–",
     avgCostUsd: runs.length ? runs.reduce((s, r) => s + r.usage.costUsd, 0) / runs.length : 0,
     avgSeconds: runs.length ? Math.round(runs.reduce((s, r) => s + r.seconds, 0) / runs.length) : 0,
   };
@@ -116,6 +121,7 @@ export function resultsMarkdown(stamp: string, model: string, runs: CaseRun[]): 
     `- Quotes found again in the text read: ${t.quotes}; facts whose numbers are in their quote: ${t.numbers}`,
     `- Market figures: ${t.figures}`,
     `- Ask: ${t.ask} right`,
+    `- EU funding (CORDIS): ${t.euFunding ?? "–"}`,
     `- Failed runs: ${t.failedRuns}; average model cost $${t.avgCostUsd.toFixed(3)}; average time ${t.avgSeconds} s`,
     "",
     "## Details",
@@ -145,6 +151,11 @@ export function resultsMarkdown(stamp: string, model: string, runs: CaseRun[]): 
             `- Revenue wrong: ${r.scores.deepDive.revenue.wrong.join("; ") || "none"}; periods not in the key: ${r.scores.deepDive.revenue.periodsNotInKey.join(", ") || "none"}`,
             `- Relationships missing: ${r.scores.deepDive.relationships.missing.join(", ") || "none"}; wrong label: ${r.scores.deepDive.relationships.wrongLabel.join("; ") || "none"}`,
             `- Guessed names: ${r.scores.deepDive.guessedNames.join(", ") || "none"}`,
+          ]
+        : []),
+      ...(r.scores.euFunding
+        ? [
+            `- EU funding: ${r.scores.euFunding.found}/${r.scores.euFunding.expected} found; missed: ${r.scores.euFunding.missed.join(", ") || "none"}; wrong amount: ${r.scores.euFunding.wrongAmount.join("; ") || "none"}; wrong match: ${r.scores.euFunding.wrongMatch.join("; ") || "none"}; not in the key (to look at): ${r.scores.euFunding.notInKey.join("; ") || "none"}`,
           ]
         : []),
       ...(r.scores.integrity?.quotes.notFound.length ? [`- Quotes not found again: ${r.scores.integrity.quotes.notFound.join("; ")}`] : []),

@@ -30,6 +30,8 @@ export const sourceTypeSchema = z.enum([
   "company_site",
   "sec_filing",
   "earnings_release",
+  /** A project in CORDIS, the EU's database of funded research. */
+  "eu_project",
 ]);
 
 export const sourceSchema = z.object({
@@ -124,6 +126,38 @@ export const marketFigureSchema = z.object({
   fact: factSchema,
 });
 
+// ------------------------------------------- EU funding (both modes)
+
+/** One company's part in one EU-funded project, from CORDIS. Every number is in its fact's quote. */
+export const euProjectEntrySchema = z.object({
+  /** The company as the report names it. */
+  company: z.string().min(1),
+  /** The organisation as CORDIS lists it (it may be a subsidiary, e.g. CERENCE GMBH for Cerence Inc.). */
+  organisation: z.string().min(1),
+  country: z.string().nullable(),
+  role: z.enum(["coordinator", "participant", "other"]),
+  project: z.object({
+    acronym: z.string().min(1),
+    title: z.string(),
+    startDate: isoDate.nullable(),
+    endDate: isoDate.nullable(),
+    status: z.string().nullable(),
+    /** The EU's contribution to the whole project, in euros. */
+    euContribution: z.number().nullable(),
+  }),
+  /** What this organisation received, in euros. */
+  euContribution: z.number().nullable(),
+  /** The other organisations in the project, as CORDIS lists them (at most 8). */
+  partners: z.array(z.string()),
+  fact: factSchema,
+});
+
+export const euFundingSchema = z.object({
+  entries: z.array(euProjectEntrySchema),
+  /** The companies looked up, so "none found" can say for whom. */
+  searched: z.array(z.string()),
+});
+
 export const marketBodySchema = z.object({
   overview: z.array(z.union([factSchema, analysisSchema])),
   competitors: z.array(competitorSchema),
@@ -136,6 +170,8 @@ export const marketBodySchema = z.object({
     opportunities: z.array(analysisSchema),
     threats: z.array(analysisSchema),
   }),
+  /** Missing in reports made before EU funding was added. */
+  euFunding: euFundingSchema.optional(),
 });
 
 // --------------------------------------------- mode 2: incumbent deep-dive
@@ -192,6 +228,8 @@ export const deepDiveBodySchema = z.object({
     largeCompanyOnly: z.array(analysisSchema),
   }),
   risks: z.array(analysisSchema),
+  /** Missing in reports made before EU funding was added. */
+  euFunding: euFundingSchema.optional(),
 });
 
 // ------------------------------------------------------------ the report
@@ -224,3 +262,5 @@ export type MarketReport = z.infer<typeof marketReportSchema>;
 export type DeepDiveReport = z.infer<typeof deepDiveReportSchema>;
 export type Report = z.infer<typeof reportSchema>;
 export type ReportMode = Report["mode"];
+export type EuFunding = z.infer<typeof euFundingSchema>;
+export type EuProjectEntry = z.infer<typeof euProjectEntrySchema>;

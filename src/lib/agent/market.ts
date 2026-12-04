@@ -1,8 +1,10 @@
 import { FIGURE_QUESTIONS, figurePlaceSchema, figureProductSchema, relevanceOf, scopeNote } from "@/lib/agent/relevance";
 import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { z } from "zod";
+import { euStepAllowed, findEuFunding } from "@/lib/agent/eu-funding";
+import { LimitReachedError } from "@/lib/agent/budget";
 import { checkAndRepair, guarded, repairBeforeRemoval, reportTitle, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
-import { countryTld, onCountryDomain, countryCurrency } from "@/lib/agent/countries";
+import { countryTld, onCountryDomain, countryCurrency, cordisCountryCode } from "@/lib/agent/countries";
 import { amountInQuote, emptyEvidence, Evidence, hostOf, matchQuote, normaliseForQuote, sameSite, siteOf, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
 import type { MarketReport, Report } from "@/lib/report/schema";
@@ -63,6 +65,7 @@ export const MarketState = Annotation.Root({
   prices: Annotation<Price[]>({ reducer: (_, b) => b, default: () => [] }),
   marketFigures: Annotation<Body["marketFigures"]>({ reducer: (_, b) => b, default: () => [] }),
   trends: Annotation<Body["trends"]>({ reducer: (_, b) => b, default: () => [] }),
+  euFunding: Annotation<Body["euFunding"] | null>({ reducer: (_, b) => b, default: () => null }),
   overview: Annotation<Body["overview"]>({ reducer: (_, b) => b, default: () => [] }),
   swot: Annotation<Body["swot"]>({
     reducer: (_, b) => b,
@@ -1170,6 +1173,23 @@ ${r.snippet}`,
     };
   });
 
+
+  /** EU-funded research projects of the report's companies, from CORDIS (code only, no model; see eu-funding.ts). */
+  const euFunding = async (state: S): Promise<Partial<S>> => {
+    if (state.cancelled || !euStepAllowed(state.limitHit)) return {};
+    try {
+      const evidence = new Evidence(state.evidence, now);
+      const country = cordisCountryCode(state.input.country);
+      const { section, notes } = await findEuFunding(state.competitors.filter((c) => c.included).map((c) => ({ name: c.name, website: c.website, country })), deps.sources, evidence);
+      for (const n of notes) evidence.note(n);
+      return { euFunding: section, evidence: evidence.snapshot() };
+    } catch (error) {
+      // A time or cost limit reached during the lookup: the report goes on without the section.
+      if (error instanceof LimitReachedError) return {};
+      throw error;
+    }
+  };
+
   const finalize = async (state: S): Promise<Partial<S>> => {
     if (state.cancelled) return {};
     const draft: MarketReport = {
@@ -1189,6 +1209,7 @@ ${r.snippet}`,
         marketFigures: state.marketFigures,
         trends: state.trends,
         swot: state.swot,
+        ...(state.euFunding ? { euFunding: state.euFunding } : {}),
       },
     };
     // First fix what can be fixed (with one model call at most), then remove what still breaks a rule.
@@ -1223,6 +1244,7 @@ ${r.snippet}`,
     .addNode("review", review)
     .addNode("read_prices", readPrices)
     .addNode("market_research", marketResearch)
+    .addNode("eu_funding", euFunding)
     .addNode("write", write)
     .addNode("finalize", finalize)
     .addNode("save", saveNode<S>(deps, counts))
@@ -1236,7 +1258,8 @@ ${r.snippet}`,
       "read_prices",
     ])
     .addEdge("read_prices", "market_research")
-    .addEdge("market_research", "write")
+    .addEdge("market_research", "eu_funding")
+    .addEdge("eu_funding", "write")
     .addEdge("write", "finalize")
     .addEdge("finalize", "save")
     .addEdge("save", END);

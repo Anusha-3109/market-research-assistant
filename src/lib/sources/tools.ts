@@ -4,6 +4,7 @@ import { cacheKey, FetchCache, TTL } from "@/lib/sources/cache";
 import type { FirecrawlClient } from "@/lib/sources/firecrawl";
 import { duckDuckGoSearch, googleNewsSearch, plainRead, siteLinks, waybackRead, wikipediaLookup, type CompanyBasics, type PageLink } from "@/lib/sources/free";
 import type { CompanyRef, FilingHit, FilingRef, ReportedFigure, SecClient } from "@/lib/sources/sec";
+import type { CordisClient, CordisProject } from "@/lib/sources/cordis";
 import type { TavilyClient } from "@/lib/sources/tavily";
 import {
   PROVIDER_LABEL,
@@ -96,6 +97,8 @@ export interface SourceToolsDeps {
   /** Second service with free monthly credits, tried when Firecrawl fails. */
   tavily?: TavilyClient | null;
   sec: SecClient | null;
+  /** EU research projects (free, no key). Without it, the CORDIS tools say so when called. */
+  cordis?: CordisClient | null;
   /** For tests: replaces network access of the free backups. */
   fetchImpl?: FetchImpl;
   /** Tools the owner turned off for this run: skipped like a tool without a key. */
@@ -289,6 +292,38 @@ export class SourceTools {
 
   secRevenue(cik: string): Promise<Fetched<ReportedFigure[]>> {
     return this.sec("SEC reported revenue", ["revenue", cik], (s) => s.reportedRevenue(cik), { target: `CIK ${cik}`, count: items });
+  }
+
+  // ------------------------------------------------------------ CORDIS (EU research projects)
+
+  private cordis<T>(job: string, key: unknown, run: (c: CordisClient) => Promise<T>, detail: CallDetail<T>): Promise<Fetched<T>> {
+    return this.withFallback(job, "search", cacheKey("cordis", key), TTL.cordis, [
+      {
+        provider: "cordis",
+        run: async () => {
+          if (!this.deps.cordis) throw new ProviderError("cordis", "not_configured", "The CORDIS client is not set up.");
+          return { value: await run(this.deps.cordis), credits: 0 };
+        },
+      },
+    ], detail);
+  }
+
+  /** EU-funded projects an organisation took part in, by its legal name. */
+  cordisProjectsOf(legalName: string, limit = 10): Promise<Fetched<CordisProject[]>> {
+    return this.cordis("CORDIS organisation search", ["org-v2" /* v2: also the short name */, legalName.toLowerCase(), limit], (c) => c.projectsOfOrganisation(legalName, limit), { target: legalName, count: results });
+  }
+
+  /** EU-funded projects whose text has every term: candidates, to be confirmed from their own text. */
+  cordisProjectsAbout(terms: string[], limit = 10): Promise<Fetched<CordisProject[]>> {
+    return this.cordis("CORDIS topic search", ["topic", terms.map((t) => t.toLowerCase()), limit], (c) => c.projectsAbout(terms, limit), { target: terms.join(" · "), count: results });
+  }
+
+  /** One EU project with its organisations and what each received. */
+  cordisProject(id: string): Promise<Fetched<CordisProject>> {
+    return this.cordis("CORDIS project", ["project", id], (c) => c.project(id), {
+      target: `project ${id}`,
+      count: (p) => ({ count: p.organisations.length, unit: "items" }),
+    });
   }
 
   // ------------------------------------------------------------- shared

@@ -547,6 +547,20 @@ run to run (Sally's EUR price was found in one run and not in the next). The dee
 finds few of SoundHound's partners and customers. The strength is the evidence: no
 wrong company, no guessed name, and every fact found again in its source.
 
+**EU funding (CORDIS).** Both report types end with the EU-funded research projects of
+their companies, from [CORDIS](https://cordis.europa.eu), the EU's free project
+database: the project, the EU money the company received and its partners, each with
+the project's CORDIS page as its source. It is written by code, with no model: a
+company is matched to a project's organisation only by the same distinctive name, the
+same website, or (for a short name such as "BMW") the same name in the report's
+country; anything less is left out and listed at the approval to save, so a company is
+never given another's funding. CORDIS is free, so it does not use the run's paid search
+limit. The case "In-car voice assistant, Germany" has a checked key of six projects
+(Cerence, Mercedes-Benz, BMW): the final run found every project for the companies it
+listed (1 of 1), with no wrong match ([eval/results/eu-funding-2026-12-04.md](eval/results/eu-funding-2026-12-04.md)); which companies a market run lists varies, so the
+key counts only those looked up. A unit test and a live check cover BMW: found by its
+short name for a report about Germany, left out for a report about France.
+
 **Ask checked with DeepEval.** Ask's answers are also scored by
 [DeepEval](https://github.com/confident-ai/deepeval) 4.3.7, an open-source evaluation
 library, with Gemini 3.8 Flash as the judge (another model family than the agent's). The
@@ -695,8 +709,8 @@ Also built, beyond the course's list:
 10. Deployment: Cloud Run, Turso, Secret Manager, tests on every push, monitoring and alerts — **done**
 11. Documentation: ethics and privacy, technical decisions, use cases, known limitations, tests — **done** (user test results to follow)
 12. Final review against the Sprint 3 baseline — **done** ([docs/sprint3-comparison.md](docs/sprint3-comparison.md): what is better, what changed, what was dropped and why; every doc checked against the code)
-13. EU funding as a source (after the capstone): EU-funded projects from CORDIS
-    (its free JSON search) as official sources, with the same evidence rules; an
-    "EU funding" section in reports (which companies and institutes are funded, and
-    with whom); an evaluation case "in-car voice AI, Germany" with a checked answer
-    key; later, funding trends and open calls that fit the user
+13. EU funding as a source: EU-funded research projects from CORDIS (its free JSON
+    search) with the same evidence rules; an "EU funding" section in both report
+    types, on the page and in the downloads, in every language; an evaluation case
+    "In-car voice assistant, Germany" with a checked answer key — **done**. Later:
+    projects found by topic, funding trends, and open calls that fit the user

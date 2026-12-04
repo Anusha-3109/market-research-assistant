@@ -2,7 +2,7 @@ import { amountInQuote, numbersIn, quoteFound, siteOf } from "@/lib/agent/eviden
 import type { AskAnswer } from "@/lib/agent/ask";
 import { checkReport, collectItems } from "@/lib/report/check";
 import type { DeepDiveReport, Fact, MarketReport, Report } from "@/lib/report/schema";
-import type { DeepDiveKey, MarketKey, Question } from "@/lib/eval/cases";
+import type { DeepDiveKey, EuFundingKey, MarketKey, Question } from "@/lib/eval/cases";
 
 /**
  * Scores a report against its answer key. Everything here is plain code: no
@@ -287,4 +287,45 @@ export function scoreAnswers(questions: Question[], answers: AskAnswer[], report
   });
   const asked = questions.length - gaps.length;
   return { asked, right: asked - problems.length, problems, gaps };
+}
+
+// ------------------------------------------------------------ EU funding
+
+export interface EuFundingScore {
+  /** Key projects for companies the run looked up. */
+  expected: number;
+  found: number;
+  /** Found, but with another amount than CORDIS gives. */
+  wrongAmount: string[];
+  missed: string[];
+  /** Organisations shown that the key says are another company. */
+  wrongMatch: string[];
+  /** Shown, not in the key: neither right nor wrong, to look at. */
+  notInKey: string[];
+}
+
+const sameOrg = (a: string, b: string) => normaliseName(a) === normaliseName(b);
+
+export function scoreEuFunding(report: Report, key: EuFundingKey): EuFundingScore | null {
+  const section = report.body.euFunding;
+  if (!section) return null;
+  const looked = (company: string) => section.searched.some((s) => sameCompany({ name: s }, { name: company }));
+  const score: EuFundingScore = { expected: 0, found: 0, wrongAmount: [], missed: [], wrongMatch: [], notInKey: [] };
+  for (const k of key.mustFind) {
+    if (!looked(k.company)) continue;
+    score.expected++;
+    const hit = section.entries.find((e) => sameOrg(e.organisation, k.organisation) && e.project.acronym.toLowerCase() === k.project.toLowerCase());
+    if (!hit) score.missed.push(`${k.company}: ${k.project}`);
+    else if (k.euContribution !== null && (hit.euContribution === null || Math.abs(hit.euContribution - k.euContribution) > 1)) {
+      score.wrongAmount.push(`${k.project}: key ${k.euContribution}, report ${hit.euContribution}`);
+    } else score.found++;
+  }
+  for (const e of section.entries) {
+    if (key.mustNotMatch.some((m) => sameOrg(m.organisation, e.organisation) && sameCompany({ name: e.company }, { name: m.company }))) {
+      score.wrongMatch.push(`${e.company} → ${e.organisation} (${e.project.acronym})`);
+    } else if (!key.mustFind.some((k) => sameOrg(k.organisation, e.organisation) && k.project.toLowerCase() === e.project.acronym.toLowerCase())) {
+      score.notInKey.push(`${e.company} → ${e.organisation} (${e.project.acronym})`);
+    }
+  }
+  return score;
 }

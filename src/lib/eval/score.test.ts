@@ -205,3 +205,35 @@ describe("a price with the right amount in another currency", () => {
     expect(prices.otherCurrency).toEqual([expect.stringMatching(/key 49.99 EUR; report 49.99 USD/)]);
   });
 });
+
+describe("EU funding score", () => {
+  const fact = { kind: "fact" as const, id: "F90", claim: "x", sourceIds: ["S1"], quote: "x", asOf: null };
+  const entry = (company: string, organisation: string, project: string, euContribution: number | null) => ({
+    company, organisation, country: "DE", role: "participant" as const, euContribution, partners: [], fact,
+    project: { acronym: project, title: "", startDate: null, endDate: null, status: null, euContribution: null },
+  });
+  const key = {
+    mustFind: [
+      { company: "Cerence", organisation: "CERENCE GMBH", project: "SOUNDS", euContribution: 252788, source: SRC },
+      { company: "Tucan.ai", organisation: "TUCAN AI GMBH", project: "X", euContribution: null, source: SRC },
+    ],
+    mustNotMatch: [{ company: "Nuance", organisation: "NUANCE COMMUNICATIONS UK LIMITED", reason: "another legal company", source: SRC }],
+  };
+
+  it("counts only companies the run looked up, and checks the amount", async () => {
+    const { scoreEuFunding } = await import("@/lib/eval/score");
+    const report = sampleMarketReport();
+    report.body.euFunding = { entries: [entry("Cerence Inc.", "CERENCE GMBH", "SOUNDS", 252788.4)], searched: ["Cerence Inc."] };
+    expect(scoreEuFunding(report, key)).toMatchObject({ expected: 1, found: 1, missed: [], wrongMatch: [], notInKey: [] });
+    report.body.euFunding.entries[0].euContribution = 99;
+    expect(scoreEuFunding(report, key)!.wrongAmount).toEqual(["SOUNDS: key 252788, report 99"]);
+  });
+
+  it("finds a wrong match and a missed project, and nothing for a report without the section", async () => {
+    const { scoreEuFunding } = await import("@/lib/eval/score");
+    const report = sampleMarketReport();
+    report.body.euFunding = { entries: [entry("Nuance", "NUANCE COMMUNICATIONS UK LIMITED", "SOUNDS", 260223)], searched: ["Nuance", "Cerence"] };
+    expect(scoreEuFunding(report, key)).toMatchObject({ expected: 1, found: 0, missed: ["Cerence: SOUNDS"], wrongMatch: ["Nuance → NUANCE COMMUNICATIONS UK LIMITED (SOUNDS)"] });
+    expect(scoreEuFunding(sampleMarketReport(), key)).toBeNull();
+  });
+});

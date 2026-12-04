@@ -3,6 +3,7 @@ import { getDatabase } from "@/lib/db";
 import { FetchCache } from "@/lib/sources/cache";
 import { FirecrawlClient } from "@/lib/sources/firecrawl";
 import { SecClient } from "@/lib/sources/sec";
+import { CordisClient } from "@/lib/sources/cordis";
 import { TavilyClient } from "@/lib/sources/tavily";
 import type { ToolName } from "@/lib/sources/switches";
 import { SourceTools } from "@/lib/sources/tools";
@@ -22,6 +23,7 @@ export async function createSourceTools(runId: string, config: AppConfig = getCo
     firecrawl: config.FIRECRAWL_API_KEY ? new FirecrawlClient({ apiKey: config.FIRECRAWL_API_KEY }) : null,
     tavily: config.TAVILY_API_KEY ? new TavilyClient({ apiKey: config.TAVILY_API_KEY }) : null,
     sec: config.SEC_EDGAR_USER_AGENT ? new SecClient({ userAgent: config.SEC_EDGAR_USER_AGENT }) : null,
+    cordis: new CordisClient(),
     disabled,
   });
 }

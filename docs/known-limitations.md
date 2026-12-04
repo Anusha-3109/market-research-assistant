@@ -16,6 +16,9 @@ the evaluation ([eval/results/](../eval/results)) and the live deployment.
 | **Some Ask questions in the answer key are scored too loosely** | A question counts as answerable when one fact holds every word it needs; "server" also matches an unrelated "MCP server" quote, so an honest "not covered" is counted wrong | More specific words in the answer key |
 | **Market figures are rarely an exact fit** | Published estimates are usually for a broader market or global; they are labelled "broader market" or "global" rather than left unmarked | Sources specific to the country and product, where they exist |
 | **Deep-dive only for US-listed companies** | Revenue comes from SEC data | Other filing systems (e.g. European registers) |
+| **EU funding is found by company name only** | CORDIS's topic search matches words anywhere in a project ("transcription" also finds gene transcription), so it is not used; small startups are rarely in CORDIS | Topic search with each project confirmed from its own text, as for web pages |
+| **Some EU projects of a company are left out on purpose** | A match needs the same distinctive name, the same website, or a short name in the report's country. A group company with another website (MERCEDES-BENZ GROUP AG, daimler.com, next to MERCEDES-BENZ AG) is "unclear" and left out; so is a short name in a report about another country | A list of a company's known legal entities; meanwhile they are listed at the approval to save |
+| **EU projects shown can be off-topic** | Every matched project of a company is shown, also ones outside the market (Microsoft's nanowire research next to voice AI) | Showing only projects whose description fits the market, confirmed by a quote |
 
 ## Evaluation
 

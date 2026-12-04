@@ -1,5 +1,6 @@
 import type { Analysis, Fact, Report } from "@/lib/report/schema";
 import { translator, type MessageKey, type Translate } from "@/lib/i18n/translate";
+import { euEntryText, euNoneText } from "@/lib/report/eu-text";
 
 /**
  * A saved report as plain sections and lines, the same content the report page
@@ -73,7 +74,7 @@ export function safeUrl(url: string | null | undefined): string | null {
 /** One line of text: no line breaks or control characters from fetched pages. */
 const clean = (s: string) => s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
 
-export function reportOutline(report: Report, t: Translate = translator("en")): Outline {
+export function reportOutline(report: Report, t: Translate = translator("en"), locale = t("report.numberLocale")): Outline {
   const plural = (n: number, one: MessageKey, many: MessageKey) => t(n === 1 ? one : many, { n });
   const period = (p: string) => (p === "other" ? "" : t(`export.period.${p}` as MessageKey));
   const number = new Map(report.sources.map((s, i) => [s.id, i + 1]));
@@ -99,6 +100,22 @@ export function reportOutline(report: Report, t: Translate = translator("en")): 
 
   const blocks: Block[] = [];
   const add = (title: string, lines: Line[], revenue = false) => blocks.push({ title, lines, ...(revenue ? { revenue } : {}) });
+  // EU funding (CORDIS): one line per project, with its source; a sentence when nothing was found. Absent in older reports.
+  const addEuFunding = () => {
+    const section = report.body.euFunding;
+    if (!section) return;
+    const none = euNoneText(section, t);
+    if (!section.entries.length && !none) return;
+    add(
+      t("report.euFunding"),
+      none
+        ? [{ text: clean(none), refs: [], tags: [] }]
+        : section.entries.map((e) => {
+            const x = euEntryText(e, t, locale);
+            return { text: clean([x.project, x.line, x.partners].filter(Boolean).join(" — ")), refs: refs(e.fact), tags: [t("report.euDatabase")] };
+          }),
+    );
+  };
   let summary: string[];
   let revenue: RevenueBar[] = [];
   let subject: string;
@@ -132,6 +149,7 @@ export function reportOutline(report: Report, t: Translate = translator("en")): 
       ),
     );
     add(t("report.marketSize"), b.marketFigures.map((m) => fact(m.fact, `${m.label}: ${m.amount ?? "?"} ${m.unit}${m.year ? ` (${m.year})` : ""}`, [t("report.estimateByOthers")])));
+    addEuFunding();
     add(t("report.trends"), b.trends.map((x) => fact(x)));
     add(t("report.swot.strengths"), b.swot.strengths.map(analysis));
     add(t("report.swot.weaknesses"), b.swot.weaknesses.map(analysis));
@@ -161,6 +179,7 @@ export function reportOutline(report: Report, t: Translate = translator("en")): 
     // The name only when a source gives it; otherwise the description, marked as not named.
     add(t("export.customerWins"), b.customerWins.map((w) => fact(w.fact, `${w.customerName ?? t("export.notNamed", { description: w.customerDescription })}: ${w.product}`)));
     add(t("report.events"), b.events.map((e) => fact(e.fact, `${e.date}: ${e.fact.claim}`)));
+    addEuFunding();
     add(t("report.smallCompany"), b.openings.smallCompany.map(analysis));
     add(t("report.largeOnly"), b.openings.largeCompanyOnly.map(analysis));
     add(t("report.risks"), b.risks.map(analysis));
@@ -179,7 +198,7 @@ export function reportOutline(report: Report, t: Translate = translator("en")): 
       title: clean(s.title),
       site: clean(s.site),
       url: safeUrl(s.url),
-      label: s.official ? (s.type === "sec_filing" || s.type === "earnings_release" ? t("report.officialFiling") : t("report.ownWebsite")) : null,
+      label: s.official ? (s.type === "sec_filing" || s.type === "earnings_release" ? t("report.officialFiling") : t("report.ownWebsite")) : s.type === "eu_project" ? t("report.euDatabase") : null,
     })),
   };
 }

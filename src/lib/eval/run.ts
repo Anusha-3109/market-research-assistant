@@ -5,13 +5,14 @@ import type { Client } from "@libsql/client";
 import { askReport, type AskAnswer } from "@/lib/agent/ask";
 import { DEFAULT_LIMITS, RunBudget } from "@/lib/agent/budget";
 import { BudgetedSources, type Sources } from "@/lib/agent/common";
+import { projectText } from "@/lib/agent/eu-funding";
 import { OpenRouterCaller } from "@/lib/agent/model";
 import { ResearchRunner, type Decision, type RunView } from "@/lib/agent/runner";
 import { getConfig } from "@/lib/config";
 import { getDatabase } from "@/lib/db";
 import { evalCaseSchema, type EvalCase } from "@/lib/eval/cases";
 import { JUDGE_MODELS, judgeFigures, type FigureJudgement } from "@/lib/eval/judge";
-import { scoreAnswers, scoreDeepDive, scoreIntegrity, scoreMarket, type AskScore, type DeepDiveScore, type Integrity, type MarketScore } from "@/lib/eval/score";
+import { scoreAnswers, scoreDeepDive, scoreEuFunding, scoreIntegrity, scoreMarket, type EuFundingScore, type AskScore, type DeepDiveScore, type Integrity, type MarketScore } from "@/lib/eval/score";
 import type { Report } from "@/lib/report/schema";
 import { createSourceTools } from "@/lib/sources";
 import type { FilingRef } from "@/lib/sources/sec";
@@ -95,6 +96,17 @@ export class RecordingSources implements Sources {
   secRevenue(cik: string) {
     return this.inner.secRevenue(cik);
   }
+  async cordisProjectsOf(legalName: string, limit?: number) {
+    if (!this.inner.cordisProjectsOf) throw new Error("EU project search is not available");
+    return this.inner.cordisProjectsOf(legalName, limit);
+  }
+  /** Kept as the same text the workflow quotes from, so EU funding quotes are checked again too. */
+  async cordisProject(id: string) {
+    if (!this.inner.cordisProject) throw new Error("EU projects are not available");
+    const result = await this.inner.cordisProject(id);
+    this.keep(result.value.url, projectText(result.value));
+    return result;
+  }
   secSearchFilings(phrase: string, forms: string[], since: string) {
     if (!this.inner.secSearchFilings) throw new Error("filing search is not available");
     return this.inner.secSearchFilings(phrase, forms, since);
@@ -126,6 +138,8 @@ export interface CaseRun {
     ask: AskScore | null;
     /** Market figures judged for relevance by a second model (market reports only). */
     figures?: FigureJudgement | null;
+    /** EU funding against the case's key (only cases with one). */
+    euFunding?: EuFundingScore | null;
   };
 }
 
@@ -155,12 +169,13 @@ async function countCalls(db: Client, runId: string) {
 
 /** Scores a finished report (also used again later, after a key is corrected). */
 export function scoreRun(c: EvalCase, report: Report | null, answers: AskAnswer[], texts: Map<string, string>): CaseRun["scores"] {
-  if (!report) return { integrity: null, market: null, deepDive: null, ask: null };
+  if (!report) return { integrity: null, market: null, deepDive: null, ask: null, euFunding: null };
   return {
     integrity: scoreIntegrity(report, texts),
     market: c.mode === "market" && report.mode === "market" ? scoreMarket(report, c.key) : null,
     deepDive: c.mode === "deep_dive" && report.mode === "deep_dive" ? scoreDeepDive(report, c.key) : null,
     ask: c.questions.length ? scoreAnswers(c.questions, answers, report) : null,
+    euFunding: c.euFunding ? scoreEuFunding(report, c.euFunding) : null,
   };
 }
 

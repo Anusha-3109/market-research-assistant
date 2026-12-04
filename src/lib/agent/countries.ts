@@ -135,3 +135,13 @@ export function countryNameIn(country: string, locale: string): string {
     return country;
   }
 }
+
+/** The country's two-letter code as CORDIS writes it (DE, NL; UK for the United Kingdom, EL for Greece), or null. */
+export function cordisCountryCode(country: string): string | null {
+  const name = country.trim().toLowerCase();
+  if (name === "greece") return "EL";
+  const tld = countryTld(country);
+  if (!tld) return null;
+  if (tld === "co.uk") return "UK";
+  return tld.split(".").at(-1)!.toUpperCase();
+}
