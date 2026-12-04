@@ -32,6 +32,10 @@ the evaluation ([eval/results/](../eval/results)) and the live deployment.
   the account's OpenRouter guardrail, so the choice is OpenAI and Google only.
 - **Gemini 3.8 Flash is slow for market runs:** two of its three hit the five-minute limit
   (no prices read), at about $0.15 per run on average; it is listed with these numbers.
+- **DeepEval's contextual relevancy undercounts analysis answers.** It scores the facts an
+  answer cites against the question, so an answer built on the report's analysis ("where
+  could a small company compete") scores low even when it is right. Its judge is one model
+  (Gemini 3.8 Flash), not checked against a person, and a run costs about $0.50.
 - **User tests** are prepared ([eval/user-test.md](../eval/user-test.md)) but not done yet.
 
 ## The deployed app

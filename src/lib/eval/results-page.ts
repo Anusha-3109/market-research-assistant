@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { isAgentModel } from "@/lib/agent/models";
+import { deepEvalRoundSchema, summariseDeepEval, type DeepEvalRound, type DeepEvalSummary } from "@/lib/eval/deepeval";
 import type { CaseRun } from "@/lib/eval/run";
 import { totals, type Totals } from "@/lib/eval/summary";
 
@@ -69,6 +70,9 @@ export interface EvaluationPage {
   judges: JudgeStat[];
   titles: Record<string, string>;
   ratings: { round: string; rows: RatingRow[]; agree: number } | null;
+  /** The newest DeepEval scoring of Ask (eval/results/deepeval/), or null when there is none. */
+  /** file: its name without .json, e.g. 2026-12-04b. */
+  deepEval: { round: DeepEvalRound; summary: DeepEvalSummary; file: string } | null;
 }
 
 function readJson(file: string): unknown {
@@ -151,6 +155,21 @@ export function judgeStats(rounds: Round[], ratings: z.infer<typeof ratingsSchem
   return [...stats.values()];
 }
 
+/** The newest DeepEval results file (named by date); a broken or missing one gives null. */
+export function loadDeepEval(dir: string): { round: DeepEvalRound; summary: DeepEvalSummary; file: string } | null {
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
+  } catch {
+    return null;
+  }
+  for (const n of names.reverse()) {
+    const parsed = deepEvalRoundSchema.safeParse(readJson(path.join(dir, n)));
+    if (parsed.success) return { round: parsed.data, summary: summariseDeepEval(parsed.data.items, parsed.data.threshold), file: n.replace(/\.json$/, "") };
+  }
+  return null;
+}
+
 export function loadEvaluationPage(dir = EVAL_DIR): EvaluationPage | null {
   const files = roundFiles(path.join(dir, "results"));
   const rounds = files.map((f) => ({ file: f, round: readRound(f) })).filter((r): r is { file: string; round: Round } => r.round !== null);
@@ -185,7 +204,7 @@ export function loadEvaluationPage(dir = EVAL_DIR): EvaluationPage | null {
     parsedRatings.success ? parsedRatings.data : null,
   );
 
-  return { final, first, models, judges, titles, ratings };
+  return { final, first, models, judges, titles, ratings, deepEval: loadDeepEval(path.join(dir, "results", "deepeval")) };
 }
 
 export interface ChangeRow {

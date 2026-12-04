@@ -43,3 +43,7 @@ next-env.d.ts
 
 # local database
 /data/
+
+# DeepEval's Python environment
+/eval/deepeval/.venv/
+__pycache__/

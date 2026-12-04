@@ -41,6 +41,8 @@ export interface AskAnswer {
   createdAt: string;
   /** What Ask had learned from this account's ratings when it answered (learning.ts); missing on older answers. */
   learned?: Lesson[];
+  /** The report's analysis sentences the answer drew on ([A2]); missing on older answers. Its sources are the facts in citations. */
+  analysis?: string[];
 }
 
 export const MAX_QUESTION = 500;
@@ -72,6 +74,16 @@ export function checkQuestion(raw: unknown): string {
   if (question.length < 2) throw new QuestionError("Type a question first.");
   if (question.length > MAX_QUESTION) throw new QuestionError(`Keep the question under ${MAX_QUESTION} characters.`);
   return question;
+}
+
+/** "[F18, F27]" → "[F18][F27]": one marker per ID. */
+export function splitIdLists(text: string): string {
+  return text.replace(/\[((?:[FDA]\d+\s*[,;]\s*)+[FDA]\d+)\]/g, (_, list: string) =>
+    list
+      .split(/\s*[,;]\s*/)
+      .map((id) => `[${id}]`)
+      .join(""),
+  );
 }
 
 export async function askReport(
@@ -123,6 +135,10 @@ export async function askReport(
     `<report_facts>\n${factLines}\n</report_facts>\n\n<user_question>\n${cleanUntrusted(question, ASK_TAGS)}\n</user_question>`,
   );
 
+  // The model sometimes lists IDs in one bracket, "[F18, F27]": read them as "[F18][F27]",
+  // so each is checked and shown as its source number instead of a raw ID.
+  const replyText = splitIdLists(reply.answer);
+
   const known = new Map<string, { claim: string; quote: string; sourceId: string | null }>([
     ...facts.map((f) => [f.id, { claim: f.claim, quote: f.quote, sourceId: f.sourceIds[0] ?? null }] as const),
     ...derived.map((d) => [d.id, { claim: `${d.claim} ${d.amount} ${d.unit}`, quote: d.formula, sourceId: null }] as const),
@@ -130,7 +146,7 @@ export async function askReport(
   // An analysis item is cited by the facts it rests on (only those the report has).
   const analysisFacts = new Map(analyses.map((a) => [a.id, a.basedOn.filter((id) => known.has(id))] as const));
   const analysisText = new Map(analyses.map((a) => [a.id, a.text] as const));
-  const cited = [...new Set([...reply.factIds, ...[...reply.answer.matchAll(/\[(F\d+|D\d+|A\d+)\]/g)].map((m) => m[1])])].filter(
+  const cited = [...new Set([...reply.factIds, ...[...replyText.matchAll(/\[(F\d+|D\d+|A\d+)\]/g)].map((m) => m[1])])].filter(
     (id) => known.has(id) || (analysisFacts.get(id)?.length ?? 0) > 0,
   );
   /** The facts behind the cited IDs: a fact itself, or the facts an analysis item rests on. */
@@ -142,12 +158,12 @@ export async function askReport(
     ...cited.filter((id) => analysisText.has(id)).map((id) => analysisText.get(id)!),
   ].join(" ");
   const sourceHosts = new Set(report.sources.map((s) => new URL(s.url).hostname.replace(/^www\./, "")));
-  const urls = reply.answer.match(/https?:\/\/[^\s)\]]+/g) ?? [];
+  const urls = replyText.match(/https?:\/\/[^\s)\]]+/g) ?? [];
   const unsafe =
-    INSTRUCTION_LIKE.test(reply.answer) ||
-    /[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(reply.answer) ||
+    INSTRUCTION_LIKE.test(replyText) ||
+    /[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(replyText) ||
     urls.some((u) => !sourceHosts.has(new URL(u).hostname.replace(/^www\./, "")));
-  const unsupported = numbersIn(reply.answer.replace(/\[(F|D|A)\d+\]/g, "")).filter((n) => !(Number.isInteger(n) && n <= 10) && !amountInQuote(n, support));
+  const unsupported = numbersIn(replyText.replace(/\[(F|D|A)\d+\]/g, "")).filter((n) => !(Number.isInteger(n) && n <= 10) && !amountInQuote(n, support));
   if (unsafe || unsupported.length > 0 || (!reply.notInReport && cited.length === 0)) {
     return { ...base, answer: FAIL_CLOSED, citations: [], notInReport: true };
   }
@@ -166,7 +182,7 @@ export async function askReport(
     }
     return `[${n}]`;
   };
-  const answer = reply.answer
+  const answer = replyText
     .replace(/\[(F\d+|D\d+|A\d+)\]/g, (whole, id: string) =>
       // [A2] → the sources of the facts the analysis rests on.
       id.startsWith("A") ? [...new Set((analysisFacts.get(id) ?? []).map(marker).filter(Boolean))].join("") : marker(id),
@@ -188,7 +204,8 @@ export async function askReport(
     if (citations.length === 0) return { ...base, answer: FAIL_CLOSED, citations: [], notInReport: true };
     shown = `${answer} Sources: ${citations.map((c) => `[${c.n}]`).join(" ")}`;
   }
-  return { ...base, answer: shown, citations, notInReport: reply.notInReport };
+  const analysis = cited.filter((id) => analysisText.has(id)).map((id) => analysisText.get(id)!);
+  return { ...base, answer: shown, citations, notInReport: reply.notInReport, ...(analysis.length ? { analysis } : {}) };
 }
 
 // ---------------------------------------------------------------- storage

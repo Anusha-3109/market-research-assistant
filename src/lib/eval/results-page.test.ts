@@ -90,6 +90,35 @@ describe("Evaluation page data", () => {
     });
     expect(loadEvaluationPage(dir)?.first?.name).toBe("full");
   });
+
+  const deepEvalFile = (date: string, faithfulness: number) => ({
+    date,
+    round: "final-a",
+    agentModel: "m",
+    judge: "j",
+    deepevalVersion: "4.3.7",
+    threshold: 0.7,
+    costUsd: 0.05,
+    items: [{ caseId: "x", question: "q", expect: "answered", notInReport: false, faithfulness: { score: faithfulness, reason: null }, answerRelevancy: null, contextualRelevancy: null }],
+  });
+
+  it("shows the newest DeepEval results, and none while there is no valid file", () => {
+    const base = { "results/final-a.json": { name: "final-a", model: "m", runs: [run("x")] } };
+    expect(loadEvaluationPage(evalDir(base))?.deepEval).toBeNull();
+    const page = loadEvaluationPage(
+      evalDir({
+        ...base,
+        "results/deepeval/2026-12-03.json": deepEvalFile("2026-12-03", 0.5),
+        "results/deepeval/2026-12-04.json": deepEvalFile("2026-12-04", 0.9),
+        "results/deepeval/2026-12-05.json": "{ broken",
+      }),
+    )!;
+    expect(page.deepEval?.round.date).toBe("2026-12-04");
+    expect(page.deepEval?.file).toBe("2026-12-04");
+    expect(page.deepEval?.summary.metrics.faithfulness).toEqual({ average: 0.9, passed: 1, scored: 1 });
+    // The DeepEval folder is not read as an evaluation round.
+    expect(page.final.name).toBe("final-a");
+  });
 });
 
 describe("models and judges", () => {

@@ -330,6 +330,55 @@ function RoundsAndModels({ first, models, final, tr, day }: { first: Round | nul
   );
 }
 
+const DEEPEVAL_ROWS = [
+  ["faithfulness", "eval.deepeval.faithfulness"],
+  ["answerRelevancy", "eval.deepeval.answerRelevancy"],
+  ["contextualRelevancy", "eval.deepeval.contextualRelevancy"],
+] as const;
+
+function DeepEvalTable({ deepEval, tr }: { deepEval: NonNullable<EvaluationPage["deepEval"]>; tr: Translate }) {
+  const { round, summary } = deepEval;
+  return (
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="py-1.5 font-normal">{tr("eval.measure")}</th>
+              <th className="whitespace-nowrap py-1.5 pr-2 font-normal">{tr("eval.deepeval.average")}</th>
+              <th className="whitespace-nowrap py-1.5 font-normal">{tr("eval.deepeval.passed", { pass: round.threshold })}</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {DEEPEVAL_ROWS.map(([metric, label]) => {
+              const m = summary.metrics[metric];
+              return (
+                <tr key={metric} className="border-t">
+                  <td className="py-1.5 pr-2">{tr(label)}</td>
+                  <td className="py-1.5 pr-2">{m.average === null ? "–" : m.average.toFixed(2)}</td>
+                  <td className="py-1.5">{tr("eval.deepeval.ofN", { n: m.passed, total: m.scored })}</td>
+                </tr>
+              );
+            })}
+            <tr className="border-t">
+              <td className="py-1.5 pr-2">{tr("eval.deepeval.notCovered")}</td>
+              <td className="py-1.5 pr-2">–</td>
+              <td className="py-1.5">{tr("eval.deepeval.ofN", { n: summary.notCovered.saidSo, total: summary.notCovered.asked })}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        {tr("eval.deepeval.foot", {
+          cost: round.costUsd === null ? tr("eval.deepeval.costUnknown") : `$${round.costUsd.toFixed(3)}`,
+          version: round.deepevalVersion,
+          date: deepEval.file,
+        })}
+      </p>
+    </>
+  );
+}
+
 const CHANGE_COLOUR = { better: "text-emerald-700 dark:text-emerald-400", worse: "text-destructive", same: "text-muted-foreground", unknown: "text-muted-foreground" };
 
 export function EvaluationView({ data, tr, language }: { data: EvaluationPage | null; tr: Translate; language: Language }) {
@@ -412,6 +461,12 @@ export function EvaluationView({ data, tr, language }: { data: EvaluationPage | 
       {(first || data.models.length > 1) && (
         <Section title={tr("eval.roundsModels")} intro={tr("eval.modelsComparedIntro", { n: tot.runs })}>
           <RoundsAndModels first={first} models={data.models} final={final} tr={tr} day={day} />
+        </Section>
+      )}
+
+      {data.deepEval && (
+        <Section title={tr("eval.deepeval.title")} intro={tr(data.deepEval.round.reask ? "eval.deepeval.introReask" : "eval.deepeval.intro", { round: data.deepEval.round.round, judge: short(data.deepEval.round.judge) })}>
+          <DeepEvalTable deepEval={data.deepEval} tr={tr} />
         </Section>
       )}
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askReport } from "@/lib/agent/ask";
+import { askReport, splitIdLists } from "@/lib/agent/ask";
 import { ScriptedModel } from "@/lib/agent/test-fakes";
 import { sampleMarketReport } from "@/lib/report/fixtures";
 
@@ -71,6 +71,12 @@ describe("Ask and the report's analysis", () => {
     expect(shown.answer).toMatch(/new entrant (\[\d+\])+\.$/);
     expect(shown.citations.map((c) => c.factId).sort()).toEqual(["F5", "F6"]);
     expect(shown.notInReport).toBe(false);
+    expect(shown.analysis).toEqual(["Rising interest may support a new entrant."]);
+  });
+
+  it("keeps no analysis when the answer cites only facts", async () => {
+    const model = new ScriptedModel({ ask_report: () => ({ answer: "Interest rose in 2026 [F6].", factIds: ["F6"], notInReport: false }) });
+    expect((await askReport(sampleMarketReport(), "What is the trend?", model)).analysis).toBeUndefined();
   });
 
   it("does not show an answer that adds a figure to the analysis", async () => {
@@ -79,6 +85,21 @@ describe("Ask and the report's analysis", () => {
     });
     const shown = await askReport(sampleMarketReport(), "Where could a newcomer compete?", model);
     expect(shown.answer).toMatch(COULD_NOT);
+    expect(shown.analysis).toBeUndefined();
+  });
+});
+
+describe("IDs listed in one bracket", () => {
+  it("splits [F1, F2] into one marker per ID", () => {
+    expect(splitIdLists("Two carmakers [F6, F5]; one more [F6; A3].")).toBe("Two carmakers [F6][F5]; one more [F6][A3].");
+    expect(splitIdLists("Plain [F6] and a year [2026].")).toBe("Plain [F6] and a year [2026].");
+  });
+
+  it("cites each listed fact and never shows a raw ID", async () => {
+    const model = new ScriptedModel({ ask_report: () => ({ answer: "Interest rose in 2026 [F6, F5].", factIds: [], notInReport: false }) });
+    const shown = await askReport(sampleMarketReport(), "What is the trend?", model);
+    expect(shown.answer).not.toMatch(/F\d/);
+    expect(shown.citations.map((c) => c.factId).sort()).toEqual(["F5", "F6"]);
   });
 });
 

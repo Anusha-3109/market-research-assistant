@@ -21,6 +21,7 @@
     "eval:latest": "tsx --env-file-if-exists=.env.local scripts/eval-latest.ts",
     "eval:rescore": "tsx --env-file-if-exists=.env.local scripts/eval-rescore.ts",
     "eval:compare": "tsx scripts/eval-compare.ts",
+    "eval:deepeval": "tsx --env-file-if-exists=.env.local scripts/deepeval-run.ts",
     "eval:live":"tsx --env-file-if-exists=.env.local scripts/eval-live.ts",
     "check:email": "tsx --env-file-if-exists=.env.local scripts/check-email.ts",
     "reset-password": "tsx --env-file-if-exists=.env.local scripts/reset-password.ts"
