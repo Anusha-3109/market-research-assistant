@@ -106,10 +106,12 @@ spend the API credit; the daily run and cost limits apply as well.
   on Node 24, not run as root.
 - **Monitoring and alerts:** the server writes one JSON line per event, which Cloud
   Logging reads. `/api/status` answers "ok" or 503 without signing in and spends nothing.
-  Google Cloud Monitoring calls it every 5 minutes and emails the owner when the app is
-  down for 5 minutes, there are over 10 error lines in 15 minutes, Firecrawl or Tavily
-  has under 100 credits left, the day's model cost passes $3, or a run takes over 8
-  minutes. The owner sees the same in Settings, Admin, Monitoring.
+  Google Cloud Monitoring calls it every 5 minutes and alerts the owner by email and in
+  the Slack channel `#markavi-alerts` when the app is down for 5 minutes, there are over
+  10 error lines in 15 minutes, Firecrawl or Tavily has under 100 credits left, the day's
+  model cost passes $3, or a run takes over 8 minutes. The owner sees the same in
+  Settings, Admin, Monitoring. Slack is connected through Cloud Monitoring's own Slack
+  app, so no Slack key is stored in the app or in this repository.
 
 How it is set up and how to deploy a new version: [docs/deployment.md](docs/deployment.md).
 
@@ -233,7 +235,8 @@ minimum.
    Usage, Evaluation) have a coloured top edge, and the selected tab or button is coral
    in light and amber in dark. The How it works diagrams redraw in the theme's colours.
 
-Works at phone width.
+Works at phone width: the top bar and the Evaluation page's per-case table were checked
+at 360 and 375 px (no sideways scrolling, every language's column names fit).
 
 ## Accounts and security
 
@@ -614,7 +617,7 @@ Also built, beyond the course's list:
 - **Analytics for the owner:** returning accounts, where runs drop out, what is
   researched, cost per saved report and quality by model (see [Using the app](#using-the-app), Settings).
 - **Monitoring and alerts:** a health check, the app's own event record, and Google Cloud
-  alerts by email (see [Deployment](#deployment)).
+  alerts by email and Slack (see [Deployment](#deployment)).
 - **Downloads:** a saved report as Markdown, PDF or editable slides, made in code from
   the saved report.
 - **Evaluation page:** the saved evaluation rounds in the app, read-only.
