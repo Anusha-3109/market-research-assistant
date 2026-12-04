@@ -76,6 +76,14 @@ runs lint, typecheck and the tests on every push to `main` and `nextjs-rebuild`.
   $3 in a day, a run over 8 minutes or stuck).
   Set up on 3 December 2026: the policies are in `deploy/alerts/` (the channel and uptime
   check IDs are filled in when they are created, through the Monitoring API).
+  On 4 December 2026 a Slack channel was added to all three policies, next to the email:
+  Cloud Monitoring's own Slack integration (Google Cloud Monitoring app in the owner's
+  workspace, channel `#markavi-alerts`), so no Slack key is stored in the app or in this
+  repository. It is connected in the Console (Monitoring, Alerting, Edit notification
+  channels, Slack, Add New) in a normal browser, as the Slack sign-in uses a pop-up; the
+  channel is then added to each policy's `notificationChannels` through the Monitoring API.
+  To test it, write one log line with `jsonPayload.event` set to `run.slow` and a message
+  that says it is a test: the warnings policy fires within about five minutes.
   An uptime check every 5 minutes also keeps the instance from scaling to zero for long,
   so it adds a little instance time (see Cost).
 
