@@ -67,8 +67,8 @@ function CaseRow({ run, title, tr }: { run: CaseRun; title: string; tr: Translat
   const facts = m ? frac(m.prices.correct, m.prices.expected) : d ? frac(d.revenue.correct, d.revenue.expected) : "–";
   return (
     <details className="group border-t py-2.5 first:border-t-0">
-      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_1rem] items-center gap-2 text-sm [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0">
+      <summary className="grid cursor-pointer list-none grid-cols-[repeat(3,minmax(0,1fr))_1rem] sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_1rem] items-center gap-2 text-sm [&::-webkit-details-marker]:hidden">
+        <span className="col-span-4 min-w-0 sm:col-span-1">
           {title}
           {run.limitHit && <span className="ml-2 whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-900 dark:bg-amber-900 dark:text-amber-100">{tr("eval.timeLimit")}</span>}
           {run.status === "failed" && <span className="ml-2 whitespace-nowrap rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] text-destructive">{tr("eval.failed")}</span>}
@@ -340,8 +340,9 @@ export function EvaluationView({ data, tr, language }: { data: EvaluationPage | 
       </Section>
 
       <Section title={tr("eval.perCase")} intro={tr("eval.perCaseIntro")}>
-        <div className="grid grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_1rem] gap-2 pb-1 text-xs text-muted-foreground">
-          <span>{tr("eval.col.case")}</span>
+        {/* Narrow screens: the case name on its own line, the three numbers in equal columns below it, so every language's column names fit. */}
+        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_1rem] sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_1rem] gap-2 pb-1 text-xs text-muted-foreground">
+          <span className="hidden sm:block">{tr("eval.col.case")}</span>
           <span>{tr("eval.col.companies")}</span>
           <span>{tr("eval.col.prices")}</span>
           <span>{tr("eval.col.ask")}</span>

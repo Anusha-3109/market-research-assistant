@@ -21,8 +21,8 @@ export function TopBar() {
   const pathname = usePathname() ?? "/";
   return (
     <header className="border-b bg-card/80 backdrop-blur">
-      <nav aria-label={t("nav.main")} className="mx-auto flex w-full max-w-6xl items-center gap-1 px-4 py-2.5 text-sm">
-        <Link href="/" className="mr-2 flex items-center gap-2 font-semibold sm:mr-4">
+      <nav aria-label={t("nav.main")} className="mx-auto flex w-full max-w-6xl items-center gap-0.5 px-3 py-2.5 text-sm sm:gap-1 sm:px-4">
+        <Link href="/" className="mr-1 flex items-center gap-2 font-semibold sm:mr-4">
           <Compass className="size-5" aria-hidden="true" />
           <span className="hidden sm:inline">Markavi</span>
         </Link>
@@ -33,7 +33,7 @@ export function TopBar() {
               key={href}
               href={href}
               aria-current={current ? "page" : undefined}
-              className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 sm:px-2.5 ${current ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`flex items-center gap-1.5 rounded-md px-1.5 py-1.5 sm:px-2.5 ${current ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               {Icon && <Icon className="size-4" aria-hidden="true" />}
               <span className={Icon ? "hidden md:inline" : undefined}>{t(label)}</span>
@@ -44,13 +44,13 @@ export function TopBar() {
         <Link href="/" className="hidden rounded-md border bg-card px-3 py-1.5 hover:bg-muted lg:block">
           {t("nav.newResearch")}
         </Link>
-        <LanguageSwitch className="ml-1" />
-        <ThemeSwitch className="ml-1" />
+        <LanguageSwitch className="sm:ml-1" />
+        <ThemeSwitch className="sm:ml-1" />
         <Link
           href="/account"
           aria-label={t("nav.account")}
           aria-current={pathname.startsWith("/account") ? "page" : undefined}
-          className={`ml-1 rounded-md border p-1.5 hover:bg-muted ${pathname.startsWith("/account") ? "bg-muted text-foreground" : "bg-card text-muted-foreground"}`}
+          className={`shrink-0 rounded-md border p-1.5 hover:bg-muted sm:ml-1 ${pathname.startsWith("/account") ? "bg-muted text-foreground" : "bg-card text-muted-foreground"}`}
         >
           <UserRound className="size-4" aria-hidden="true" />
         </Link>
