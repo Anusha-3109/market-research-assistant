@@ -69,10 +69,13 @@ describe("EU funding", () => {
     expect(none.notes).toEqual(["EU funding was not looked up: CORDIS is not available."]);
   });
 
-  it("says 'without EU funding of its own' for a partner that received none", async () => {
-    const unpaid = { ...sounds, organisations: sounds.organisations.map((o) => (o.legalName === "CERENCE GMBH" ? { ...o, euContribution: 0 } : o)) };
-    const { section } = await findEuFunding([{ name: "Cerence" }], fakeCordis([unpaid]) as Sources, evidence());
-    expect(section.entries[0].fact.claim).toBe("CERENCE GMBH took part in the EU project SOUNDS without EU funding of its own");
+  it("leaves out a project where the company received no EU money, and says so", async () => {
+    for (const money of [0, null]) {
+      const unpaid = { ...sounds, organisations: sounds.organisations.map((o) => (o.legalName === "CERENCE GMBH" ? { ...o, euContribution: money } : o)) };
+      const { section, notes } = await findEuFunding([{ name: "Cerence" }], fakeCordis([unpaid]) as Sources, evidence());
+      expect(section.entries).toEqual([]);
+      expect(notes[0]).toBe("EU project SOUNDS was left out for Cerence: CERENCE GMBH received no EU money in it.");
+    }
   });
 
   it("runs after the free-source limits, not after the time or cost limit or Stop", async () => {

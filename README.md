@@ -550,7 +550,8 @@ wrong company, no guessed name, and every fact found again in its source.
 **EU funding (CORDIS).** Both report types end with the EU-funded research projects of
 their companies, from [CORDIS](https://cordis.europa.eu), the EU's free project
 database: the project, the EU money the company received and its partners, each with
-the project's CORDIS page as its source. It is written by code, with no model: a
+the project's CORDIS page as its source. Only projects in which the company received EU
+money are shown; the others are listed at the approval to save. It is written by code, with no model: a
 company is matched to a project's organisation only by the same distinctive name, the
 same website, or (for a short name such as "BMW") the same name in the report's
 country; anything less is left out and listed at the approval to save, so a company is

@@ -102,16 +102,17 @@ export async function findEuFunding(companies: CompanyToMatch[], sources: Source
       seen.add(key);
 
       const org = match.organisation;
+      // Only projects where the company received EU money are shown: taking part without it says little to a founder
+      // (often an unrelated project of a large group). They are listed at the approval to save instead.
+      if (!org.euContribution || org.euContribution <= 0) {
+        notes.push(`EU project ${project.acronym} was left out for ${company.name}: ${org.legalName} received no EU money in it.`);
+        continue;
+      }
       const sourceId = evidence.addSource(
         { url: project.url, title: `CORDIS: ${project.acronym} — ${project.title}`.slice(0, 200), text: projectText(project) },
         { type: "eu_project", official: false, publishedAt: project.startDate },
       );
-      const amount = euro(org.euContribution);
-      // An organisation can take part without EU money (an associated partner, or 0 EUR): then the claim names no amount.
-      const claim =
-        amount && (org.euContribution ?? 0) > 0
-          ? `${org.legalName} received an EU contribution of ${amount} EUR in the project ${project.acronym}`
-          : `${org.legalName} took part in the EU project ${project.acronym} without EU funding of its own`;
+      const claim = `${org.legalName} received an EU contribution of ${euro(org.euContribution)} EUR in the project ${project.acronym}`;
       const fact = evidence.claimFact(claim, sourceId, organisationLine(org));
       if (!fact) continue;
       entries.push({
