@@ -108,6 +108,7 @@ export const it: Record<MessageKey, string> = {
   "ask.titleAny": "Chieda sui Suoi rapporti",
   "ask.pickReport": "Quale rapporto?",
   "ask.noReports": "Nessun rapporto salvato. Quando salva un rapporto, può fare domande qui.",
+  "ask.reportsFailed": "Non è stato possibile caricare i Suoi rapporti. Chiuda la chat e la riapra per riprovare.",
 
   // ---------------------------------------------------------------- verifica e salvataggio
   "review.marketTitle": "Verifica: concorrenti per {product} in {country}",

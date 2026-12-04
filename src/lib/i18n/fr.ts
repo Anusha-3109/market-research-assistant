@@ -108,6 +108,7 @@ export const fr: Record<MessageKey, string> = {
   "ask.titleAny": "Questions sur vos rapports",
   "ask.pickReport": "Quel rapport ?",
   "ask.noReports": "Aucun rapport enregistré pour l'instant. Dès que vous enregistrez un rapport, vous pouvez poser vos questions ici.",
+  "ask.reportsFailed": "Vos rapports n'ont pas pu être chargés. Fermez le chat et rouvrez-le pour réessayer.",
 
   // ---------------------------------------------------------------- vérification et enregistrement
   "review.marketTitle": "Vérification : concurrents pour {product} – {country}",

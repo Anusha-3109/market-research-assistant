@@ -108,6 +108,7 @@ export const de: Record<MessageKey, string> = {
   "ask.titleAny": "Fragen zu Ihren Berichten",
   "ask.pickReport": "Welcher Bericht?",
   "ask.noReports": "Noch keine gespeicherten Berichte. Sobald Sie einen Bericht speichern, können Sie hier Fragen dazu stellen.",
+  "ask.reportsFailed": "Ihre Berichte konnten nicht geladen werden. Schließen Sie den Chat und öffnen Sie ihn erneut.",
 
   // ---------------------------------------------------------------- Prüfen und Speichern
   "review.marketTitle": "Prüfen: Wettbewerber für {product} in {country}",

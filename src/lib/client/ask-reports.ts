@@ -8,3 +8,12 @@ import type { RunSummary } from "@/lib/agent/runner";
 export function askableReports(runs: readonly RunSummary[]): RunSummary[] {
   return runs.filter((r) => r.saved).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
+
+/**
+ * Which report the chat asks about after the list loads: the one already
+ * chosen while it is still offered, else the newest, else none.
+ */
+export function pickReport(offered: readonly RunSummary[], chosen: string | null): string | null {
+  if (chosen && offered.some((r) => r.runId === chosen)) return chosen;
+  return offered[0]?.runId ?? null;
+}

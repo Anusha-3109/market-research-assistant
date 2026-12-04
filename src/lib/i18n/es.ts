@@ -108,6 +108,7 @@ export const es: Record<MessageKey, string> = {
   "ask.titleAny": "Preguntar sobre sus informes",
   "ask.pickReport": "¿Qué informe?",
   "ask.noReports": "Todavía no hay informes guardados. Cuando guarde un informe, podrá preguntar sobre él aquí.",
+  "ask.reportsFailed": "No se han podido cargar sus informes. Cierre el chat y vuelva a abrirlo para reintentarlo.",
 
   // ---------------------------------------------------------------- revisar y guardar
   "review.marketTitle": "Revisión: competidores de {product} en {country}",

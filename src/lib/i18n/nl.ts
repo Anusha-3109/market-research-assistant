@@ -108,6 +108,7 @@ export const nl: Record<MessageKey, string> = {
   "ask.titleAny": "Vragen over uw rapporten",
   "ask.pickReport": "Welk rapport?",
   "ask.noReports": "Nog geen opgeslagen rapporten. Zodra u een rapport opslaat, kunt u er hier vragen over stellen.",
+  "ask.reportsFailed": "Uw rapporten konden niet worden geladen. Sluit de chat en open hem opnieuw om het nog eens te proberen.",
 
   // ---------------------------------------------------------------- controleren en opslaan
   "review.marketTitle": "Controle: concurrenten voor {product} in {country}",

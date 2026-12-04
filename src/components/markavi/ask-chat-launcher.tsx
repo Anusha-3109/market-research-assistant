@@ -8,23 +8,31 @@ import { AskRobotIcon } from "@/components/markavi/ask-robot-icon";
 import { Button } from "@/components/ui/button";
 import type { RunSummary } from "@/lib/agent/runner";
 import { api } from "@/lib/client/api";
-import { askableReports } from "@/lib/client/ask-reports";
+import { askableReports, pickReport } from "@/lib/client/ask-reports";
 import { localeOf } from "@/lib/i18n/languages";
+import { cn } from "@/lib/utils";
 
 /**
- * Ask about a report from anywhere on the page: a round button at the bottom
- * right opens the same Ask chat in a panel on the right (full width on phones).
- * On a report's page it asks about that report; elsewhere (the home page) it
- * first offers your saved reports, newest first. Esc or the close button shuts
- * it and gives the focus back to the button.
+ * Ask about a report from anywhere on the page: a round robot button at the
+ * bottom right opens the Ask chat as a small card in that corner (on phones a
+ * card with a margin all round, never the full screen). On a report's page it
+ * asks about that report; elsewhere (the home page) it first offers your saved
+ * reports, newest first. Minimising keeps the chat as it was, typed question
+ * included; Esc inside the card or the minimise button collapses it and gives
+ * the focus back to the robot. A spacer keeps the page's last lines clear of
+ * the button.
  */
 export function AskChatLauncher({ runId }: { runId?: string }) {
   const { t, language } = useI18n();
   const [open, setOpen] = useState(false);
+  const [started, setStarted] = useState(false);
   const [reports, setReports] = useState<RunSummary[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  // Focus the question box once per opening, not each time the chosen report changes.
+  const focusPending = useRef(false);
   const current = runId ?? chosen;
 
   useEffect(() => {
@@ -34,29 +42,44 @@ export function AskChatLauncher({ runId }: { runId?: string }) {
       .listRuns()
       .then((runs) => {
         if (!alive) return;
-        const list = askableReports(runs);
-        setReports(list);
-        setChosen((c) => (c && list.some((r) => r.runId === c) ? c : (list[0]?.runId ?? null)));
+        const offered = askableReports(runs);
+        setReports(offered);
+        setChosen((c) => pickReport(offered, c));
       })
-      .catch(() => alive && setReports([]));
+      .catch(() => alive && setLoadFailed(true));
     return () => {
       alive = false;
     };
   }, [open, runId]);
 
   useEffect(() => {
+    if (!open || !focusPending.current) return;
+    const input = panel.current?.querySelector<HTMLInputElement>("form input");
+    if (!input) return;
+    input.focus();
+    focusPending.current = false;
+  }, [open, current]);
+
+  useEffect(() => {
     if (!open) return;
-    panel.current?.querySelector<HTMLInputElement>("form input")?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (!panel.current?.contains(document.activeElement)) return;
       setOpen(false);
       requestAnimationFrame(() => launcher.current?.focus());
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, current]);
+  }, [open]);
 
-  function close() {
+  function openChat() {
+    focusPending.current = true;
+    setLoadFailed(false);
+    setStarted(true);
+    setOpen(true);
+  }
+
+  function minimise() {
     setOpen(false);
     requestAnimationFrame(() => launcher.current?.focus());
   }
@@ -65,11 +88,12 @@ export function AskChatLauncher({ runId }: { runId?: string }) {
 
   return (
     <>
+      <div aria-hidden="true" className="h-20" />
       {!open && (
         <button
           ref={launcher}
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={openChat}
           aria-label={title}
           title={title}
           aria-expanded={false}
@@ -78,12 +102,15 @@ export function AskChatLauncher({ runId }: { runId?: string }) {
           <AskRobotIcon size={60} />
         </button>
       )}
-      {open && (
+      {started && (
         <div
           ref={panel}
           role="dialog"
           aria-label={title}
-          className="fixed right-4 bottom-4 z-50 flex h-[min(28rem,calc(100dvh-6rem))] w-[calc(100vw-2rem)] max-w-[24rem] flex-col overflow-hidden rounded-2xl border bg-background shadow-2xl sm:right-6 sm:bottom-6"
+          className={cn(
+            "fixed right-4 bottom-4 z-50 h-[min(28rem,calc(100dvh-6rem))] w-[calc(100vw-2rem)] max-w-[24rem] flex-col overflow-hidden rounded-2xl border bg-background shadow-2xl sm:right-6 sm:bottom-6",
+            open ? "flex" : "hidden",
+          )}
         >
           <div className="flex items-start gap-2 border-b px-4 py-3">
             <AskRobotIcon size={32} />
@@ -91,7 +118,7 @@ export function AskChatLauncher({ runId }: { runId?: string }) {
               <h2 className="text-sm font-semibold">{title}</h2>
               <p className="text-xs text-muted-foreground">{t("ask.subtitle")}</p>
             </div>
-            <Button type="button" variant="outline" size="icon-sm" onClick={close} aria-label={t("ask.close")}>
+            <Button type="button" variant="outline" size="icon-sm" onClick={minimise} aria-label={t("ask.close")}>
               <Minus className="size-4" />
             </Button>
           </div>
@@ -111,8 +138,13 @@ export function AskChatLauncher({ runId }: { runId?: string }) {
               </select>
             </label>
           )}
-          {!runId && reports === null && <p className="px-3 py-4 text-sm text-muted-foreground">{t("runs.loading")}</p>}
-          {!runId && reports?.length === 0 && <p className="px-3 py-4 text-sm text-muted-foreground">{t("ask.noReports")}</p>}
+          {!runId && loadFailed && (
+            <p role="alert" className="px-3 py-4 text-sm text-destructive">
+              {t("ask.reportsFailed")}
+            </p>
+          )}
+          {!runId && !loadFailed && reports === null && <p className="px-3 py-4 text-sm text-muted-foreground">{t("runs.loading")}</p>}
+          {!runId && !loadFailed && reports?.length === 0 && <p className="px-3 py-4 text-sm text-muted-foreground">{t("ask.noReports")}</p>}
           {current && <AskPanel key={current} runId={current} className="min-h-0 flex-1 rounded-none border-0 shadow-none" />}
         </div>
       )}

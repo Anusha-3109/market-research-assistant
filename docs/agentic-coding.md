@@ -56,10 +56,12 @@ Nothing was built before a plan was agreed:
 
 ## Reusable skills
 
-Skills are packaged instructions the agent loads for one kind of task. Skills for
-planning (brainstorming, writing plans), test-driven development, LangChain and LangGraph
-patterns, frontend design and code review were available to the agent; the project's own
-repeated procedures are kept as npm scripts that any agent or person can run:
+Skills are packaged instructions the agent loads for one kind of task. Two were used in
+the Claude Code sessions: **brainstorming** (superpowers), to plan the move from two to
+six languages, with a preview and plan approved before any code; and **run**, to start the
+app and check a change in the real app rather than only in tests. Skills for writing
+plans, test-driven development, LangChain and LangGraph, frontend design and code review
+were available but not loaded. The project's own repeated procedures are kept as npm scripts that any agent or person can run:
 `eval:live`, `eval:rescore`, `eval:compare`, `critique`, `demo:injection`,
 `check:tracing`, `check:firecrawl`.
 

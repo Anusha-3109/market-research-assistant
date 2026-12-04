@@ -108,6 +108,7 @@ export const en = {
   "ask.titleAny": "Ask about your reports",
   "ask.pickReport": "Which report?",
   "ask.noReports": "No saved reports yet. Once you save a report, you can ask about it here.",
+  "ask.reportsFailed": "Your reports could not be loaded. Close the chat and open it again to retry.",
 
   // ---------------------------------------------------------------- review and save
   "review.marketTitle": "Review: competitors for {product} in {country}",
