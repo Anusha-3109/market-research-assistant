@@ -21,6 +21,7 @@ import { DELETE as forget } from "../account/lessons/route";
 import { GET as compare } from "../compare/route";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
 import { GET as getChanges } from "./[id]/changes/route";
+import { GET as getLogo } from "./[id]/competitors/[competitorId]/logo/route";
 import { GET as exportReport } from "./[id]/export/route";
 import { GET as getRatings, PUT as putRating } from "./[id]/rating/route";
 import { POST as resume } from "./[id]/resume/route";
@@ -599,6 +600,33 @@ describe("GET /api/compare", () => {
     expect((await compare(url("run-de", "run-theirs"))).status).toBe(404);
     const unsaved = await startMarket();
     expect((await compare(url("run-de", unsaved))).status).toBe(404);
+  });
+});
+
+describe("GET /api/runs/[id]/competitors/[competitorId]/logo", () => {
+  const logoCtx = (id: string, competitorId: string) => ({ params: Promise.resolve({ id, competitorId }) });
+  async function saved(id: string, report: MarketReport | ReturnType<typeof cerenceDeepDive>) {
+    await db.execute({
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES (?, ?, ?, 'done', '2026-12-01T10:00:00Z', '2026-12-01T10:00:00Z', (SELECT id FROM users WHERE email = 'owner@example.com'))`,
+      args: [id, report.mode, JSON.stringify(report.input)],
+    });
+    await new ReportStore(db).saveReport({ ...report, runId: id });
+  }
+
+  it("answers 404 for a competitor without a website, one the report lacks, or a deep-dive", async () => {
+    await saved("run-m", sampleMarketReport());
+    await saved("run-d", cerenceDeepDive());
+    expect((await getLogo(get(), logoCtx("run-m", "C2"))).status).toBe(404); // left out, no website
+    expect((await getLogo(get(), logoCtx("run-m", "C9"))).status).toBe(404);
+    expect((await getLogo(get(), logoCtx("run-d", "C1"))).status).toBe(404);
+  });
+
+  it("refuses without a session (401) and for another account's run (404)", async () => {
+    await saved("run-m", sampleMarketReport());
+    expect((await getLogo(get(""), logoCtx("run-m", "C1"))).status).toBe(401);
+    const other = await new Accounts(db, { inviteCode: "join-markavi-2026" }).signUp("other@example.com", "a different passphrase", "join-markavi-2026");
+    const theirs = (await accounts.createSession(other.id)).token;
+    expect((await getLogo(get(theirs), logoCtx("run-m", "C1"))).status).toBe(404);
   });
 });
 

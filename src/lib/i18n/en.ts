@@ -165,6 +165,7 @@ export const en = {
   "report.competitors": "Competitors",
   "report.prices": "Prices (from each company's own website)",
   "report.priceNotFound": "not found on its website",
+  "report.cardNoPrices": "No prices found on its website",
   "report.marketSize": "Market size",
   "report.estimateByOthers": "estimate by others",
   "report.trends": "Trends",

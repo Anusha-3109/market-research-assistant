@@ -165,6 +165,7 @@ export const nl: Record<MessageKey, string> = {
   "report.competitors": "Concurrenten",
   "report.prices": "Prijzen (van de eigen website van elk bedrijf)",
   "report.priceNotFound": "niet gevonden op de website",
+  "report.cardNoPrices": "Geen prijzen gevonden op de eigen website",
   "report.marketSize": "Marktomvang",
   "report.estimateByOthers": "schatting door anderen",
   "report.trends": "Trends",

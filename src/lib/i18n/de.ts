@@ -165,6 +165,7 @@ export const de: Record<MessageKey, string> = {
   "report.competitors": "Wettbewerber",
   "report.prices": "Preise (von der eigenen Website jedes Unternehmens)",
   "report.priceNotFound": "auf seiner Website nicht gefunden",
+  "report.cardNoPrices": "Keine Preise auf der eigenen Website gefunden",
   "report.marketSize": "Marktgröße",
   "report.estimateByOthers": "Schätzung Dritter",
   "report.trends": "Trends",

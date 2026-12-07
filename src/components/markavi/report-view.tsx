@@ -4,6 +4,7 @@ import { useI18n, useT } from "@/components/i18n-provider";
 import { localeOf } from "@/lib/i18n/languages";
 import { euEntryText, euNoneText } from "@/lib/report/eu-text";
 import { Badge } from "@/components/ui/badge";
+import { CompetitorCards } from "@/components/markavi/competitor-cards";
 import { LinkPreview } from "@/components/markavi/link-preview";
 import { OldBadge } from "@/components/markavi/source-age";
 import type { MessageKey } from "@/lib/i18n/translate";
@@ -173,23 +174,18 @@ function MarketBody({ report }: { report: MarketReport }) {
         <AnalysisList items={b.overview.filter((x): x is Analysis => x.kind === "analysis")} report={report} />
       </Section>
       <Section title={t("report.competitors")} empty={b.competitors.length === 0}>
-        <ul className="space-y-1.5 text-sm">
-          {b.competitors.map((c) => (
-            <li key={c.id}>
-              {c.included ? (
-                <>
-                  <span className="font-medium">{c.name}</span>
-                  {c.sellsInCountry && <Cite fact={c.sellsInCountry} report={report} />}
-                  {c.website && <span className="ml-2 text-xs text-muted-foreground">{new URL(c.website).hostname.replace(/^www\./, "")}</span>}
-                </>
-              ) : (
-                <span className="text-muted-foreground">
+        <CompetitorCards report={report} />
+        {b.competitors.some((c) => !c.included) && (
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {b.competitors
+              .filter((c) => !c.included)
+              .map((c) => (
+                <li key={c.id} className="text-muted-foreground">
                   <s>{c.name}</s> — {c.droppedReason}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+                </li>
+              ))}
+          </ul>
+        )}
       </Section>
       <Section title={t("report.prices")} empty={b.prices.length === 0}>
         <ul className="space-y-1.5 text-sm">

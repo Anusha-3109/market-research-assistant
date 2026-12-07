@@ -4,7 +4,7 @@ import { openDatabase } from "@/lib/db";
 import { setLogWriterForTests } from "@/lib/log";
 import { BlockedUrlError } from "@/lib/net/safe-fetch";
 import type { Source } from "@/lib/report/schema";
-import { clearPreviewCacheForTests, pictureResponse, previewPicture, type PreviewDeps } from "@/lib/sources/link-preview";
+import { clearPreviewCacheForTests, competitorLogo, pictureResponse, previewPicture, type PreviewDeps } from "@/lib/sources/link-preview";
 import { UsageRecorder } from "@/lib/usage/recorder";
 
 let db: Client;
@@ -74,5 +74,44 @@ describe("previewPicture", () => {
     await previewPicture(db, "run-1", source, deps);
     await previewPicture(db, "run-1", source, deps);
     expect(deps.fetchPage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("competitorLogo", () => {
+  const site = "https://meetgeek.ai/";
+  const html = `<head><link rel="apple-touch-icon" href="/apple.png" sizes="180x180"><link rel="icon" href="/icon-192.png" sizes="192x192"></head>`;
+
+  it("downloads the app icon first, allowing ICO but never SVG, and records the reads", async () => {
+    const deps: PreviewDeps = { fetchPage: vi.fn(async () => ({ ...page(html), url: site, finalUrl: site })), fetchPicture: vi.fn(async () => picture) };
+    expect(await competitorLogo(db, "run-1", site, deps)).toEqual({ type: "image/png", bytes: picture.bytes });
+    expect(deps.fetchPicture).toHaveBeenCalledWith("https://meetgeek.ai/apple.png", expect.objectContaining({ allowedTypes: expect.arrayContaining(["image/x-icon"]) }));
+    expect(deps.fetchPicture).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ allowedTypes: expect.not.arrayContaining(["image/svg+xml"]) }));
+    expect((await new UsageRecorder(db).listRun("run-1")).map((r) => r.step)).toEqual(["competitor_logo", "competitor_logo"]);
+  });
+
+  it("tries the next address when one fails", async () => {
+    const fetchPicture = vi
+      .fn<PreviewDeps["fetchPicture"]>()
+      .mockRejectedValueOnce(new Error("404"))
+      .mockResolvedValueOnce(picture);
+    const deps: PreviewDeps = { fetchPage: vi.fn(async () => ({ ...page(html), url: site, finalUrl: site })), fetchPicture };
+    expect(await competitorLogo(db, "run-1", site, deps)).not.toBeNull();
+    expect(fetchPicture.mock.calls.map((c) => c[0])).toEqual(["https://meetgeek.ai/apple.png", "https://meetgeek.ai/icon-192.png"]);
+  });
+
+  it("gives no logo when the site cannot be read, and remembers that", async () => {
+    const deps: PreviewDeps = {
+      fetchPage: vi.fn(async () => {
+        throw new BlockedUrlError("private address");
+      }),
+      fetchPicture: vi.fn(),
+    };
+    expect(await competitorLogo(db, "run-1", site, deps)).toBeNull();
+    expect(await competitorLogo(db, "run-1", site, deps)).toBeNull();
+    expect(deps.fetchPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers an ICO logo, which pictureResponse accepts", () => {
+    expect(pictureResponse({ type: "image/x-icon", bytes: new Uint8Array([0]) }).status).toBe(200);
   });
 });
