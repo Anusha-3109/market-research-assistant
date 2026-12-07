@@ -6,6 +6,7 @@ import type { Comparison } from "@/lib/report/compare";
 import type { Report } from "@/lib/report/schema";
 import type { ShareLink } from "@/lib/share/shares";
 import type { Note } from "@/lib/notes/notes";
+import type { SearchItem } from "@/lib/search/match";
 import type { RunSummary, RunView } from "@/lib/agent/runner";
 import type { ToolName } from "@/lib/sources/switches";
 import type { Lesson } from "@/lib/learning";
@@ -101,6 +102,7 @@ export const api = {
   shares: (id: string) => call<{ links: ShareLink[] }>(`/api/runs/${encodeURIComponent(id)}/shares`).then((r) => r.links),
   createShare: (id: string, days: number) => call<{ token: string; link: ShareLink }>(`/api/runs/${encodeURIComponent(id)}/shares`, { method: "POST", body: { days } }),
   revokeShare: (id: string, linkId: string) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/shares`, { method: "DELETE", body: { id: linkId } }),
+  searchIndex: () => call<{ items: SearchItem[] }>("/api/search").then((r) => r.items),
   notes: (id: string) => call<{ notes: Note[] }>(`/api/runs/${encodeURIComponent(id)}/notes`).then((r) => r.notes),
   saveNote: (id: string, factId: string, text: string) => call<{ note: Note }>(`/api/runs/${encodeURIComponent(id)}/notes`, { method: "PUT", body: { factId, text } }).then((r) => r.note),
   deleteNote: (id: string, factId: string) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/notes`, { method: "DELETE", body: { factId } }),

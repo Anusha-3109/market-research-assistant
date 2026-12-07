@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { ChartTableToggle } from "@/components/markavi/chart-table-toggle";
 import { CompetitorCards } from "@/components/markavi/competitor-cards";
 import { FactNote } from "@/components/markavi/fact-note";
+import { nameKey } from "@/lib/report/changes";
 import { LinkPreview } from "@/components/markavi/link-preview";
 import { OldBadge } from "@/components/markavi/source-age";
 import { hasPriceChart, hasRevenueChart, hasTrendChart, MarketTrendChart, PriceLadder, RelationshipMap, RevenueBars } from "@/components/markavi/report-charts";
@@ -296,7 +297,7 @@ function DeepDiveBody({ report }: { report: DeepDiveReport }) {
         <Section key={type} title={t(`report.group.${type}` as MessageKey)} empty={list.length === 0}>
           <ul className="space-y-1.5 text-sm">
             {list.map((r) => (
-              <li key={r.fact.id}>
+              <li key={r.fact.id} data-find={nameKey(r.company)}>
                 <span className="font-medium">{r.company}</span>
                 {r.note ? <span className="text-muted-foreground"> — {r.note}</span> : null}
                 <Cite fact={r.fact} report={report} />
@@ -308,7 +309,7 @@ function DeepDiveBody({ report }: { report: DeepDiveReport }) {
       <Section title={t("review.customerWins")} empty={b.customerWins.length === 0}>
         <ul className="space-y-1.5 text-sm">
           {b.customerWins.map((w) => (
-            <li key={w.fact.id}>
+            <li key={w.fact.id} data-find={w.customerName ? nameKey(w.customerName) : undefined}>
               {w.customerName ?? <span className="italic">{w.customerDescription} {t("review.notNamed")}</span>}: {w.product}
               <Cite fact={w.fact} report={report} />
             </li>

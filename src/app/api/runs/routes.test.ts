@@ -24,6 +24,7 @@ import { GET as getChanges } from "./[id]/changes/route";
 import { DELETE as revokeShare, GET as listShares, POST as createShare } from "./[id]/shares/route";
 import { GET as openShare } from "../share/[token]/route";
 import { DELETE as deleteNote, GET as listNotes, PUT as saveNote } from "./[id]/notes/route";
+import { GET as searchNames } from "../search/route";
 import { factsOf } from "@/lib/report/age";
 import { GET as getLogo } from "./[id]/competitors/[competitorId]/logo/route";
 import { GET as exportReport } from "./[id]/export/route";
@@ -763,6 +764,26 @@ describe("notes on a report", () => {
     expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(["note.saved", "note.deleted"]));
     expect(JSON.stringify(events)).not.toContain(secret);
     expect(logLines.join(" ")).not.toContain(secret);
+  });
+});
+
+describe("search across your reports", () => {
+  it("gives the names in your own saved reports only, and needs a session", async () => {
+    await db.execute({
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES ('run-search', 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'done', '2026-12-01T10:00:00Z', '2026-12-01T10:00:00Z', (SELECT id FROM users WHERE email = 'owner@example.com'))`,
+      args: [],
+    });
+    await new ReportStore(db).saveReport({ ...sampleMarketReport(), runId: "run-search" });
+    const mine = await searchNames(get());
+    expect(mine.status).toBe(200);
+    expect(mine.headers.get("cache-control")).toBe("no-store");
+    const { items } = (await mine.json()) as { items: { kind: string; name: string; runId: string }[] };
+    expect(items.some((i) => i.kind === "competitor" && i.name === "Protokolla" && i.runId === "run-search")).toBe(true);
+
+    expect((await searchNames(get(""))).status).toBe(401);
+    const other = await new Accounts(db, { inviteCode: "join-markavi-2026" }).signUp("other@example.com", "a different passphrase", "join-markavi-2026");
+    const theirs = (await accounts.createSession(other.id)).token;
+    expect(((await (await searchNames(get(theirs))).json()) as { items: unknown[] }).items).toEqual([]);
   });
 });
 

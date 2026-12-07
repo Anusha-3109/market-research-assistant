@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AskChatLauncher } from "@/components/markavi/ask-chat-launcher";
 import { CompareMenu } from "@/components/markavi/compare-menu";
 import { ShareMenu } from "@/components/markavi/share-menu";
+import { useFindOnPage } from "@/components/markavi/search-dialog";
 import { NotesProvider } from "@/components/markavi/fact-note";
 import { DownloadMenu } from "@/components/markavi/download-menu";
 import { useI18n } from "@/components/i18n-provider";
@@ -42,6 +43,7 @@ export function RunView({ runId }: { runId: string }) {
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const router = useRouter();
+  useFindOnPage(Boolean(state?.saved && state.report));
 
   const load = useCallback(async () => {
     try {

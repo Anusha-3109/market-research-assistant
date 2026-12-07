@@ -4,6 +4,7 @@ import { BarChart3, CircleHelp, Compass, Settings, UserRound } from "lucide-reac
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LanguageSwitch } from "@/components/markavi/language-switch";
+import { SearchButton } from "@/components/markavi/search-dialog";
 import { ThemeSwitch } from "@/components/markavi/theme-switch";
 import { useT } from "@/components/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/translate";
@@ -15,7 +16,7 @@ const LINKS: { href: string; label: MessageKey; icon?: typeof BarChart3; active:
   { href: "/help", label: "nav.help", icon: CircleHelp, active: (p) => p.startsWith("/help") },
 ];
 
-/** The bar across the top of every page: the name, Research, Evaluation, Settings and Help, a new research run, the language, the theme and the account. */
+/** The bar across the top of every page: the name, Research, Evaluation, Settings and Help, a new research run, Search (Ctrl+K), the language, the theme and the account. */
 export function TopBar() {
   const t = useT();
   const pathname = usePathname() ?? "/";
@@ -44,6 +45,7 @@ export function TopBar() {
         <Link href="/" className="hidden rounded-md border bg-card px-3 py-1.5 hover:bg-muted lg:block">
           {t("nav.newResearch")}
         </Link>
+        <SearchButton />
         <LanguageSwitch className="sm:ml-1" />
         <ThemeSwitch className="sm:ml-1" />
         <Link

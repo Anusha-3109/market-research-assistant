@@ -52,6 +52,9 @@ No data is sold or shared for any other purpose, and nothing is used to train a 
   and shown only to you, on your own report page. It is never part of the report: Ask,
   the checks, downloads, share links and comparisons never read it, and it is clearly
   labelled as yours, not from a source. Its text is never logged.
+- **Search (Ctrl+K):** when you open it, the app loads the names in your own saved
+  reports (titles, competitors, companies), never another account's and never quotes
+  or page text. What you type is matched in your browser and is not sent or logged.
 - **Deleting your account** (Account page, with your password and the word DELETE)
   removes your runs, reports, sources, questions, ratings, usage records, share links,
   notes, sessions and reset links in one step. Not removed by it: LangSmith traces, the request log of Cloud Run,
