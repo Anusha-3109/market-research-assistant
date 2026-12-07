@@ -40,9 +40,17 @@ No data is sold or shared for any other purpose, and nothing is used to train a 
   (anything else counts as "Other"); products, companies, what someone typed and email
   addresses are never shown there. The numbers come from what the app already saves, with
   no extra tracking.
+- **Share links:** a saved report can be shared with a read-only link that works for 1, 7
+  or 30 days (at most 10 active per account). Only a hash of the link's token is kept, so
+  the link is shown once; you can turn it off at any time. Whoever has the link sees the
+  report and its sources, never your email, your questions, usage or other runs, and nothing
+  can be changed through it. The shared page loads no pictures from other sites (so those
+  sites learn nothing about the reader), is kept out of search engines and does not pass its
+  address on to the pages it links to. Opening it records only an event for the run, not
+  who opened it. Every failure (wrong, ended or turned-off link) looks the same.
 - **Deleting your account** (Account page, with your password and the word DELETE)
-  removes your runs, reports, sources, questions, ratings, usage records, sessions and
-  reset links in one step. Not removed by it: LangSmith traces, the request log of Cloud Run,
+  removes your runs, reports, sources, questions, ratings, usage records, share links,
+  sessions and reset links in one step. Not removed by it: LangSmith traces, the request log of Cloud Run,
   and fetched pages in the cache (below), which are not linked to an account.
 - **Fetched pages and searches** are cached so the same page is not paid for twice: they
   are used for 24 hours (SEC filings for 7 days). Expired entries are not yet cleaned

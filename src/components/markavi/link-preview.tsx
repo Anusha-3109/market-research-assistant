@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/components/i18n-provider";
+import { usePicturesAllowed } from "@/components/markavi/pictures-context";
 import { localeOf } from "@/lib/i18n/languages";
 import type { Source } from "@/lib/report/schema";
 
@@ -42,7 +43,8 @@ export function LinkPreview({ source, runId, quote, className, children, ...rest
   const [open, setOpen] = useState(false); // the card is in the page
   const [shown, setShown] = useState(false); // and faded in
   const [place, setPlace] = useState<Place | null>(null);
-  const [picture, setPicture] = useState<"loading" | "ok" | "none">("loading");
+  const pictures = usePicturesAllowed();
+  const [picture, setPicture] = useState<"loading" | "ok" | "none">(pictures ? "loading" : "none");
 
   const clear = () => window.clearTimeout(timer.current);
   const show = useCallback(() => {

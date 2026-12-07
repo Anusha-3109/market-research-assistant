@@ -18,7 +18,10 @@ export type EventName =
   | "credits.low"
   | "spend.high"
   | "run.slow"
-  | "run.stuck";
+  | "run.stuck"
+  | "share.created"
+  | "share.revoked"
+  | "share.opened";
 
 export interface NewEvent {
   level: LogLevel;

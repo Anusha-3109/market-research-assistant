@@ -8,10 +8,12 @@ import { NextResponse, type NextRequest } from "next/server";
 const SESSION_COOKIE = "markavi_session";
 /** Pages that work without signing in. */
 const OPEN_PAGES = new Set(["/sign-in", "/forgot-password", "/reset-password"]);
+/** A shared report (/share/<token>): its token is checked by its own API route, never a session. */
+const isSharePage = (pathname: string) => /^\/share\/[A-Za-z0-9_-]+$/.test(pathname);
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (OPEN_PAGES.has(pathname) || request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
+  if (OPEN_PAGES.has(pathname) || isSharePage(pathname) || request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
   const url = request.nextUrl.clone();
   url.pathname = "/sign-in";
   url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + search)}`;

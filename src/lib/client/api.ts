@@ -4,6 +4,7 @@ import type { Progress } from "@/lib/agent/progress";
 import type { Change } from "@/lib/report/changes";
 import type { Comparison } from "@/lib/report/compare";
 import type { Report } from "@/lib/report/schema";
+import type { ShareLink } from "@/lib/share/shares";
 import type { RunSummary, RunView } from "@/lib/agent/runner";
 import type { ToolName } from "@/lib/sources/switches";
 import type { Lesson } from "@/lib/learning";
@@ -96,6 +97,10 @@ export const api = {
   resume: (id: string, decision: unknown) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/resume`, { method: "POST", body: decision }),
   stop: (id: string) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/stop`, { method: "POST", body: {} }),
   compare: (a: string, b: string) => call<{ a: Report; b: Report; comparison: Comparison }>(`/api/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
+  shares: (id: string) => call<{ links: ShareLink[] }>(`/api/runs/${encodeURIComponent(id)}/shares`).then((r) => r.links),
+  createShare: (id: string, days: number) => call<{ token: string; link: ShareLink }>(`/api/runs/${encodeURIComponent(id)}/shares`, { method: "POST", body: { days } }),
+  revokeShare: (id: string, linkId: string) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/shares`, { method: "DELETE", body: { id: linkId } }),
+  openShare: (token: string) => call<{ report: Report; expiresAt: string }>(`/api/share/${encodeURIComponent(token)}`),
   changes: (id: string) => call<ChangesReply>(`/api/runs/${encodeURIComponent(id)}/changes`),
   usage: (id: string) => call<UsageBreakdown>(`/api/runs/${encodeURIComponent(id)}/usage`),
   answers: (id: string) => call<{ answers: AskAnswer[] }>(`/api/runs/${encodeURIComponent(id)}/ask`).then((r) => r.answers),

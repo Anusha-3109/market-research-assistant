@@ -21,6 +21,8 @@ import { DELETE as forget } from "../account/lessons/route";
 import { GET as compare } from "../compare/route";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
 import { GET as getChanges } from "./[id]/changes/route";
+import { DELETE as revokeShare, GET as listShares, POST as createShare } from "./[id]/shares/route";
+import { GET as openShare } from "../share/[token]/route";
 import { GET as getLogo } from "./[id]/competitors/[competitorId]/logo/route";
 import { GET as exportReport } from "./[id]/export/route";
 import { GET as getRatings, PUT as putRating } from "./[id]/rating/route";
@@ -627,6 +629,80 @@ describe("GET /api/runs/[id]/competitors/[competitorId]/logo", () => {
     const other = await new Accounts(db, { inviteCode: "join-markavi-2026" }).signUp("other@example.com", "a different passphrase", "join-markavi-2026");
     const theirs = (await accounts.createSession(other.id)).token;
     expect((await getLogo(get(theirs), logoCtx("run-m", "C1"))).status).toBe(404);
+  });
+});
+
+describe("share links", () => {
+  async function savedRun(id = "run-share") {
+    await db.execute({
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES (?, 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'done', '2026-12-01T10:00:00Z', '2026-12-01T10:00:00Z', (SELECT id FROM users WHERE email = 'owner@example.com'))`,
+      args: [id],
+    });
+    await new ReportStore(db).saveReport({ ...sampleMarketReport(), runId: id });
+    return id;
+  }
+  const del = (body: unknown, t = token) => new Request("http://local/api", { method: "DELETE", body: JSON.stringify(body), headers: cookie(t) });
+  const tokenCtx = (t: string) => ({ params: Promise.resolve({ token: t }) });
+  const open = (t: string) => openShare(new Request(`http://local/api/share/${t}`), tokenCtx(t));
+
+  it("makes a link anyone can open without signing in, read-only, and lists it for the owner", async () => {
+    const id = await savedRun();
+    const made = await createShare(post({ days: 7 }), ctx(id));
+    expect(made.status).toBe(201);
+    const { token: shareToken, link } = (await made.json()) as { token: string; link: { id: string; expiresAt: string } };
+    const opened = await open(shareToken);
+    expect(opened.status).toBe(200);
+    expect(opened.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(opened.headers.get("x-robots-tag")).toContain("noindex");
+    expect(opened.headers.get("cache-control")).toBe("no-store");
+    const body = (await opened.json()) as { report: { title: string; sources: unknown[] }; expiresAt: string };
+    expect(body.report.title).toBe(sampleMarketReport().title);
+    expect(body.expiresAt).toBe(link.expiresAt);
+    expect(Object.keys(body).sort()).toEqual(["expiresAt", "report"]);
+    const listed = (await (await listShares(get(), ctx(id))).json()) as { links: { id: string }[] };
+    expect(listed.links.map((l) => l.id)).toEqual([link.id]);
+  });
+
+  it("answers the same 404 once the link is turned off, and for a made-up token", async () => {
+    const id = await savedRun();
+    const { token: shareToken, link } = (await (await createShare(post({ days: 1 }), ctx(id))).json()) as { token: string; link: { id: string } };
+    expect((await revokeShare(del({ id: link.id }), ctx(id))).status).toBe(200);
+    const off = await open(shareToken);
+    const madeUp = await open("x".repeat(43));
+    expect(off.status).toBe(404);
+    expect(madeUp.status).toBe(404);
+    expect(await off.json()).toEqual(await madeUp.json());
+    expect((await revokeShare(del({ id: link.id }), ctx(id))).status).toBe(404);
+  });
+
+  it("refuses an unsaved run and a duration that is not offered (400)", async () => {
+    const unsaved = await startMarket();
+    expect((await createShare(post({ days: 7 }), ctx(unsaved))).status).toBe(400);
+    const id = await savedRun();
+    expect((await createShare(post({ days: 3650 }), ctx(id))).status).toBe(400);
+  });
+
+  it("lets only the owner list, make or turn off links (401 without a session, 404 for another account)", async () => {
+    const id = await savedRun();
+    const { link } = (await (await createShare(post({ days: 7 }), ctx(id))).json()) as { link: { id: string } };
+    expect((await listShares(get(""), ctx(id))).status).toBe(401);
+    expect((await createShare(post({ days: 7 }, ""), ctx(id))).status).toBe(401);
+    const other = await new Accounts(db, { inviteCode: "join-markavi-2026" }).signUp("other@example.com", "a different passphrase", "join-markavi-2026");
+    const theirs = (await accounts.createSession(other.id)).token;
+    expect((await listShares(get(theirs), ctx(id))).status).toBe(404);
+    expect((await createShare(post({ days: 7 }, theirs), ctx(id))).status).toBe(404);
+    expect((await revokeShare(del({ id: link.id }, theirs), ctx(id))).status).toBe(404);
+  });
+
+  it("never logs or records the token", async () => {
+    const id = await savedRun();
+    const { token: shareToken } = (await (await createShare(post({ days: 7 }), ctx(id))).json()) as { token: string };
+    await open(shareToken);
+    await flushEvents();
+    const events = await listEvents(db);
+    expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(["share.created", "share.opened"]));
+    expect(JSON.stringify(events)).not.toContain(shareToken);
+    expect(logLines.join(" ")).not.toContain(shareToken);
   });
 });
 

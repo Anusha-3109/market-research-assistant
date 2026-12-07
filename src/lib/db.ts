@@ -138,6 +138,17 @@ const SCHEMA = [
   )`,
   `CREATE INDEX IF NOT EXISTS app_events_time ON app_events (created_at)`,
   `CREATE INDEX IF NOT EXISTS app_events_event ON app_events (event, created_at)`,
+  // Read-only share links of a saved report: only a hash of the token; until expires_at, unless turned off.
+  `CREATE TABLE IF NOT EXISTS shares (
+    id TEXT PRIMARY KEY,
+    token_hash TEXT NOT NULL UNIQUE,
+    run_id TEXT NOT NULL REFERENCES runs (id),
+    user_id TEXT NOT NULL REFERENCES users (id),
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS shares_run ON shares (run_id, expires_at)`,
   `CREATE TABLE IF NOT EXISTS sign_in_attempts (
     key TEXT PRIMARY KEY,
     failures INTEGER NOT NULL,
