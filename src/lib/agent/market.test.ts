@@ -444,11 +444,19 @@ describe("market workflow", () => {
       }),
     });
     const first = await r.start("market", input);
-    const call = fakes.get(first.runId)!.model.calls.find((c) => c.step === "find_more_candidates")!;
-    // It sees what the first list found (in the data, not the instructions) and the same results.
-    expect(call.user).toContain('ALREADY LISTED: ["Protokolla","ChatHelper","Protokolla"]');
-    expect(call.user).toContain("Otterly, the global leader");
-    expect(call.system).not.toContain("Protokolla");
+    const calls = fakes.get(first.runId)!.model.calls.filter((c) => c.step === "find_more_candidates");
+    // One call per source: the comparison article on its own, then the search results on their own.
+    expect(calls).toHaveLength(2);
+    const [article, results] = calls;
+    expect(article.user).toContain("Otterly, the global leader");
+    expect(article.user).not.toContain('source="search results"');
+    expect(results.user).toContain('source="search results"');
+    expect(results.user).not.toContain("Otterly, the global leader");
+    for (const call of calls) {
+      // Each sees what the first list found (in the data, not the instructions).
+      expect(call.user).toContain('ALREADY LISTED: ["Protokolla","ChatHelper","Protokolla"]');
+      expect(call.system).not.toContain("Protokolla");
+    }
     const review = first.pending as MarketReviewRequest;
     expect(review.competitors.map((c) => c.name).sort()).toEqual(["ChatHelper", "Notiz", "Protokolla"]);
     expect(review.competitors.find((c) => c.name === "Notiz")).toMatchObject({ included: true });
@@ -484,6 +492,19 @@ describe("market workflow", () => {
     });
     const first = await r.start("market", input);
     expect(first.status).toBe("failed");
+  });
+
+  it("keeps what the other sources found when one source's call fails", async () => {
+    const { runner: r } = runner({
+      script: script({
+        find_more_candidates: (user) => {
+          if (user.includes("Otterly, the global leader")) throw new Error("Request timed out.");
+          return { companies: [{ name: "Notiz", website: "https://notiz.test/", maker: null, resultRefs: ["R1"] }] };
+        },
+      }),
+    });
+    const review = (await r.start("market", input)).pending as MarketReviewRequest;
+    expect(review.competitors.map((c) => c.name).sort()).toEqual(["ChatHelper", "Notiz", "Protokolla"]);
   });
 
   it("goes on with the first list when the second call fails", async () => {

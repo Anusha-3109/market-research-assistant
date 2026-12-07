@@ -731,31 +731,34 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       ),
       found,
     );
-    // The first list fills up with the big international names; local companies the
-    // same results and articles name are left out. A second, shorter list asks only
-    // for those (one model call; no searches or page reads). Both lists are ranked together.
-    let more: typeof answer.companies = [];
-    try {
-      const listed = answer.companies.map((c) => c.name);
-      more = (
-        await deps.model.structured(
+    // The first list fills up with the big international names; companies the same
+    // results and articles name only once are left out (Tucan.ai in one snippet, Heidi
+    // in one article). A second list asks for those, one source at a time: each article
+    // on its own, then the search results on their own, as a short text is read more
+    // closely than all of them together. Model calls only; no searches or page reads.
+    const alreadyListed = `ALREADY LISTED: ${JSON.stringify(answer.companies.map((c) => c.name))}`;
+    const moreFrom = async (text: string): Promise<typeof answer.companies> => {
+      try {
+        const reply = await deps.model.structured(
           "find_more_candidates",
           moreCandidatesSchema,
           system(
-            `These search results and articles were read for companies that sell "${product}" to customers in ${country}. ` +
-              "The companies under ALREADY LISTED were found. List up to 10 other companies a result or article names that appear to sell it there, " +
-              `companies based in ${country} or focused on it first. Never repeat a company already listed. Only companies a result or article names.${alsoCalled(state.otherNames)} ` +
+            `This text was read for companies that sell "${product}" to customers in ${country}. ` +
+              "The companies under ALREADY LISTED were found. List up to 10 other companies this text names that appear to sell it there, " +
+              `companies based in ${country} or focused on it first, also those it names only once. Never repeat a company already listed. Only companies the text names.${alsoCalled(state.otherNames)} ` +
               CANDIDATE_RULES,
           ),
-          `ALREADY LISTED: ${JSON.stringify(listed)}\n\n${found}`,
-        )
-      ).companies;
-    } catch (error) {
-      if ((error as Error).name === "LimitReachedError") throw error;
-      // The first list is enough to go on.
-    }
+          `${alreadyListed}\n\n${text}`,
+        );
+        return reply.companies;
+      } catch (error) {
+        if ((error as Error).name === "LimitReachedError") throw error;
+        return []; // the other sources and the first list are enough to go on
+      }
+    };
+    let more = (await Promise.all([...articles, formatResults(results)].map(moreFrom))).flat();
     // The second list often names a listed company again under another name
-    // ("Eterno by Tandem Health"); such a repeat would take one of the checks.
+    // ("Eterno by Tandem Health"), and two sources the same one; such a repeat would take one of the checks.
     const listed = answer.companies.map((c) => c.name);
     more = more.filter((c) => {
       if (repeatsListed(c.name, listed)) return false;
