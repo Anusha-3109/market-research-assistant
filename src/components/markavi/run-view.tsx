@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AskChatLauncher } from "@/components/markavi/ask-chat-launcher";
+import { CompareMenu } from "@/components/markavi/compare-menu";
 import { DownloadMenu } from "@/components/markavi/download-menu";
 import { useI18n } from "@/components/i18n-provider";
 import { localeOf } from "@/lib/i18n/languages";
@@ -147,6 +148,7 @@ export function RunView({ runId }: { runId: string }) {
               {starting ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <RotateCw className="size-3.5" aria-hidden="true" />}
               {t("run.again")}
             </Button>
+            <CompareMenu runId={runId} mode={state.report.mode} />
             <DownloadMenu runId={runId} />
           </div>
         )}

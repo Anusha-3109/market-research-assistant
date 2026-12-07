@@ -2,6 +2,8 @@ import type { AskAnswer } from "@/lib/agent/ask";
 import type { Rating } from "@/lib/feedback";
 import type { Progress } from "@/lib/agent/progress";
 import type { Change } from "@/lib/report/changes";
+import type { Comparison } from "@/lib/report/compare";
+import type { Report } from "@/lib/report/schema";
 import type { RunSummary, RunView } from "@/lib/agent/runner";
 import type { ToolName } from "@/lib/sources/switches";
 import type { Lesson } from "@/lib/learning";
@@ -93,6 +95,7 @@ export const api = {
   run: (id: string) => call<RunState>(`/api/runs/${encodeURIComponent(id)}`),
   resume: (id: string, decision: unknown) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/resume`, { method: "POST", body: decision }),
   stop: (id: string) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/stop`, { method: "POST", body: {} }),
+  compare: (a: string, b: string) => call<{ a: Report; b: Report; comparison: Comparison }>(`/api/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
   changes: (id: string) => call<ChangesReply>(`/api/runs/${encodeURIComponent(id)}/changes`),
   usage: (id: string) => call<UsageBreakdown>(`/api/runs/${encodeURIComponent(id)}/usage`),
   answers: (id: string) => call<{ answers: AskAnswer[] }>(`/api/runs/${encodeURIComponent(id)}/ask`).then((r) => r.answers),

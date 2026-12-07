@@ -18,6 +18,7 @@ import { setLogWriterForTests } from "@/lib/log";
 import { saveDisabledTools } from "@/lib/sources/switches";
 import { askGeneration, askModelId, setAppForTests, type AppSettings } from "@/lib/server/app";
 import { DELETE as forget } from "../account/lessons/route";
+import { GET as compare } from "../compare/route";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
 import { GET as getChanges } from "./[id]/changes/route";
 import { GET as exportReport } from "./[id]/export/route";
@@ -557,6 +558,47 @@ describe("GET /api/runs/[id]/changes", () => {
     const other = await new Accounts(db, { inviteCode: "join-markavi-2026" }).signUp("other@example.com", "a different passphrase", "join-markavi-2026");
     const theirs = (await accounts.createSession(other.id)).token;
     expect((await getChanges(get(theirs), ctx("run-mine"))).status).toBe(404);
+  });
+});
+
+describe("GET /api/compare", () => {
+  async function savedReport(id: string, report: MarketReport | ReturnType<typeof cerenceDeepDive>, userSql = "(SELECT id FROM users WHERE email = 'owner@example.com')") {
+    await db.execute({
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES (?, ?, ?, 'done', '2026-12-01T10:00:00Z', '2026-12-01T10:00:00Z', ${userSql})`,
+      args: [id, report.mode, JSON.stringify(report.input)],
+    });
+    await new ReportStore(db).saveReport({ ...report, runId: id });
+  }
+  const url = (a: string, b: string, t = token) => new Request(`http://local/api/compare?a=${a}&b=${b}`, { headers: cookie(t) });
+
+  it("compares two of your saved market reports", async () => {
+    await savedReport("run-de", sampleMarketReport());
+    await savedReport("run-fr", { ...sampleMarketReport(), input: { product: "AI meeting assistant", country: "France" } });
+    const response = await compare(url("run-de", "run-fr"));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { a: { runId: string }; b: { runId: string }; comparison: { mode: string; competitors: { shared: unknown[] } } };
+    expect([body.a.runId, body.b.runId]).toEqual(["run-de", "run-fr"]);
+    expect(body.comparison.mode).toBe("market");
+    expect(body.comparison.competitors.shared).toHaveLength(1);
+  });
+
+  it("refuses a market report with a deep-dive, a repeated ID and a missing one (400)", async () => {
+    await savedReport("run-de", sampleMarketReport());
+    await savedReport("run-crnc", cerenceDeepDive());
+    expect((await compare(url("run-de", "run-crnc"))).status).toBe(400);
+    expect((await compare(url("run-de", "run-de"))).status).toBe(400);
+    expect((await compare(new Request("http://local/api/compare?a=run-de", { headers: cookie() }))).status).toBe(400);
+  });
+
+  it("refuses without a session (401), another account's report or an unsaved run (404)", async () => {
+    await savedReport("run-de", sampleMarketReport());
+    await savedReport("run-fr", sampleMarketReport());
+    expect((await compare(url("run-de", "run-fr", ""))).status).toBe(401);
+    const other = await new Accounts(db, { inviteCode: "join-markavi-2026" }).signUp("other@example.com", "a different passphrase", "join-markavi-2026");
+    await savedReport("run-theirs", sampleMarketReport(), `'${other.id}'`);
+    expect((await compare(url("run-de", "run-theirs"))).status).toBe(404);
+    const unsaved = await startMarket();
+    expect((await compare(url("run-de", unsaved))).status).toBe(404);
   });
 });
 
