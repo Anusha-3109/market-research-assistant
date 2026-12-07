@@ -20,7 +20,6 @@ const s = StyleSheet.create({
   body: { flex: 1 },
   refs: { fontSize: 7.5, color: "#1d4ed8" },
   tag: { fontSize: 8, color: "#6b6b6b", fontFamily: "Helvetica-Oblique" },
-  struck: { textDecoration: "line-through", color: "#6b6b6b" },
   empty: { color: "#6b6b6b" },
   source: { flexDirection: "row", marginBottom: 3, fontSize: 9 },
   n: { width: 22, color: "#6b6b6b" },
@@ -36,7 +35,7 @@ const PLAIN: Record<string, string> = { "−": "-", "→": "->", "←": "<-", "�
 export const pdfText = (s: string) => s.replace(/[−→←≈≤≥×  ]/g, (c) => PLAIN[c]);
 
 function plain(line: Line): Line {
-  return { ...line, text: pdfText(line.text), left: line.left && pdfText(line.left), tags: line.tags.map(pdfText) };
+  return { ...line, text: pdfText(line.text), tags: line.tags.map(pdfText) };
 }
 
 function LineRow({ line }: { line: Line }) {
@@ -44,13 +43,7 @@ function LineRow({ line }: { line: Line }) {
     <View style={s.row} wrap={false}>
       <Text style={s.bullet}>•</Text>
       <Text style={s.body}>
-        {line.left ? (
-          <>
-            <Text style={s.struck}>{line.left}</Text>: {line.text}
-          </>
-        ) : (
-          line.text
-        )}
+        {line.text}
         {line.refs.length > 0 && <Text style={s.refs}> {line.refs.map((n) => `[${n}]`).join("")}</Text>}
         {line.tags.map((t) => (
           <Text key={t} style={s.tag}> ({t})</Text>

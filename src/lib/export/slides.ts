@@ -21,13 +21,7 @@ const SOURCES_PER_SLIDE = 12;
 type Run = PptxGenJS.TextProps;
 
 function lineRuns(l: Line): Run[] {
-  const runs: Run[] = [];
-  if (l.left) {
-    runs.push({ text: l.left, options: { bullet: true, strike: "sngStrike", color: MUTED } });
-    runs.push({ text: `: ${l.text}`, options: { color: MUTED } });
-  } else {
-    runs.push({ text: l.text, options: { bullet: true } });
-  }
+  const runs: Run[] = [{ text: l.text, options: { bullet: true } }];
   if (l.refs.length) runs.push({ text: ` ${l.refs.map((n) => `[${n}]`).join("")}`, options: { color: LINK, fontSize: 11 } });
   for (const t of l.tags) runs.push({ text: ` (${t})`, options: { color: MUTED, italic: true, fontSize: 11 } });
   runs[runs.length - 1].options = { ...runs[runs.length - 1].options, breakLine: true };

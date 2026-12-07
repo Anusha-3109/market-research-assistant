@@ -17,8 +17,6 @@ export interface Line {
   refs: number[];
   /** Labels such as "analysis", "estimate by others", "one-off". */
   tags: string[];
-  /** A company left out of the report: its name, shown struck through; `text` is then the reason. */
-  left?: string;
 }
 
 export interface Block {
@@ -138,7 +136,6 @@ export function reportOutline(report: Report, t: Translate = translator("en"), l
         const site = safeUrl(c.website);
         return { text: clean(site ? `${c.name} (${new URL(site).hostname.replace(/^www\./, "")})` : c.name), refs: refs(c.sellsInCountry), tags: [] };
       }),
-      ...b.competitors.filter((c) => !c.included).map((c) => ({ text: clean(c.droppedReason ?? t("export.leftOut")), refs: [], tags: [t("export.leftOut")], left: clean(c.name) })),
     ]);
     add(
       t("report.prices"),

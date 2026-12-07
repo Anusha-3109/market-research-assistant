@@ -23,7 +23,7 @@ const mdUrl = (url: string) => `<${url.replace(/[<>\s]/g, encodeURIComponent)}>`
 function line(l: Line): string {
   const tags = l.tags.map((t) => ` *(${mdText(t)})*`).join("");
   const refs = l.refs.length ? ` ${l.refs.map((n) => `[${n}]`).join("")}` : "";
-  const text = l.left ? `~~${mdText(l.left)}~~: ${mdText(l.text)}` : mdText(l.text);
+  const text = mdText(l.text);
   return `- ${text}${refs}${tags}`;
 }
 

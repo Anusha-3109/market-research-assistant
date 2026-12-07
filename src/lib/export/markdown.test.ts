@@ -7,12 +7,16 @@ describe("report outline", () => {
   it("keeps each fact's source numbers and labels analysis and estimates", () => {
     const report = sampleMarketReport();
     const o = reportOutline(report);
-    const facts = o.blocks.flatMap((b) => b.lines).filter((l) => !l.tags.includes("analysis") && !l.left && !l.text.includes("not found"));
+    const facts = o.blocks.flatMap((b) => b.lines).filter((l) => !l.tags.includes("analysis") && !l.text.includes("not found"));
     expect(facts.length).toBeGreaterThan(0);
     for (const l of facts) expect(l.refs.length).toBeGreaterThan(0);
     for (const l of o.blocks.flatMap((b) => b.lines)) for (const n of l.refs) expect(n).toBeLessThanOrEqual(report.sources.length);
     expect(o.blocks.find((b) => b.title === "Market size")?.lines.every((l) => l.tags.includes("estimate by others"))).toBe(true);
-    expect(o.blocks.find((b) => b.title === "Competitors")?.lines.find((l) => l.left)).toMatchObject({ tags: ["left out"] });
+    // Only the included competitors: the left-out ones are not part of a download.
+    const left = report.body.competitors.filter((c) => !c.included);
+    expect(left.length).toBeGreaterThan(0);
+    const competitorText = o.blocks.find((b) => b.title === "Competitors")!.lines.map((l) => l.text).join(" ");
+    for (const c of left) expect(competitorText).not.toContain(c.name);
   });
 
   it("keeps an unnamed customer unnamed, and one-off revenue apart", () => {

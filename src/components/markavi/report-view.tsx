@@ -199,25 +199,9 @@ function MarketBody({ report }: { report: MarketReport }) {
       <Section title={t("report.overview")} empty={b.overview.length === 0}>
         <AnalysisList items={b.overview.filter((x): x is Analysis => x.kind === "analysis")} report={report} />
       </Section>
-      <Section title={t("report.competitors")} empty={b.competitors.length === 0}>
+      <Section title={t("report.competitors")} empty={!b.competitors.some((c) => c.included)}>
+        {/* Only the included competitors are shown; the left-out ones stay saved (the review pause shows them). */}
         <CompetitorCards report={report} />
-        {b.competitors.some((c) => !c.included) && (
-          // The companies looked at and left out stay one line until you open it.
-          <details className="mt-3 text-sm">
-            <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">
-              {t("report.leftOut", { n: b.competitors.filter((c) => !c.included).length })}
-            </summary>
-            <ul className="mt-2 space-y-1.5">
-              {b.competitors
-                .filter((c) => !c.included)
-                .map((c) => (
-                  <li key={c.id} className="text-muted-foreground">
-                    <s>{c.name}</s> — {c.droppedReason}
-                  </li>
-                ))}
-            </ul>
-          </details>
-        )}
       </Section>
       <Section title={t("report.prices")} empty={b.prices.length === 0}>
         <ChartOrTable chart={hasPriceChart(report) ? <PriceLadder report={report} /> : null}>
