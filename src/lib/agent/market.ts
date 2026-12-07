@@ -9,6 +9,7 @@ import { amountInQuote, emptyEvidence, Evidence, hostOf, matchQuote, normaliseFo
 import { formatResults, system } from "@/lib/agent/prompts";
 import type { MarketReport, Report } from "@/lib/report/schema";
 import { offersText } from "@/lib/sources/free";
+import { checkedTrendFigure } from "@/lib/report/trend-figure";
 import type { PageContent } from "@/lib/sources/types";
 import { wrapUntrusted } from "@/lib/sources/untrusted";
 
@@ -178,7 +179,25 @@ const marketSchema = z.object({
       }),
     )
     .max(5),
-  trends: z.array(z.object({ claim: z.string().min(1), resultRef: z.string(), quote: z.string() })).max(5),
+  trends: z
+    .array(
+      z.object({
+        claim: z.string().min(1),
+        resultRef: z.string(),
+        quote: z.string(),
+        /** The share or growth rate in percent the trend states, for the trends chart; null when it states none. */
+        figure: z
+          .object({
+            label: z.string(),
+            value: z.number(),
+            year: z.number().int().nullable(),
+            /** The same percentage for other years the quote states, for a line; empty when it states one year. */
+            otherYears: z.array(z.object({ year: z.number().int(), value: z.number() })).max(6),
+          })
+          .nullable(),
+      }),
+    )
+    .max(5),
 });
 
 const analysisList = z.array(z.object({ text: z.string().min(1), basedOn: z.array(z.string()) })).max(4);
@@ -1317,7 +1336,12 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       system(
         `From these results, take market size figures and recent trends for "${product}" in ${country}. ` +
           "Each needs a quote from the result's snippet. Market sizes are estimates published by others; copy the number and unit as written. " +
-          `For each figure also say what it is about. ${FIGURE_QUESTIONS}`,
+          `For each figure also say what it is about. ${FIGURE_QUESTIONS} ` +
+          "When a trend's quote states a market share or growth rate in percent, also give it as figure: a label of a few words " +
+          'saying what the percentage is (e.g. "North America share", "Yearly growth"), the number as written and the year the quote ' +
+          "states for it (else null), and in otherYears the same percentage for each other year the quote states " +
+          '(e.g. "from 31% in 2023 to 42.3% in 2025": value 42.3, year 2025, otherYears [{ year: 2023, value: 31 }]; else []). ' +
+          "One figure per trend; null when the quote states no percentage.",
       ),
       formatResults(results),
     );
@@ -1358,7 +1382,9 @@ ${r.snippet}`,
     for (const t of answer.trends) {
       const sourceId = sourceFor(t.resultRef);
       const fact = sourceId ? evidence.claimFact(t.claim, sourceId, t.quote) : null;
-      if (fact) trends.push(fact);
+      // The figure is kept only when its percentage is in the quote (trend-figure.ts).
+      const figure = fact ? checkedTrendFigure(t.figure, fact.quote) : undefined;
+      if (fact) trends.push(figure ? { ...fact, figure } : fact);
     }
     return { marketFigures, trends, evidence: evidence.snapshot() };
   });

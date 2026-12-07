@@ -129,7 +129,7 @@ function script(overrides: Partial<Script> = {}): Script {
           place: "the_country",
         },
       ],
-      trends: [{ claim: "Interest in AI meeting assistants rose in 2026", resultRef: "R2", quote: "interest rose in 2026" }],
+      trends: [{ claim: "Interest in AI meeting assistants rose in 2026", resultRef: "R2", quote: "interest rose in 2026", figure: null }],
     }),
     repair_analysis: (user) => ({
       links: [...user.matchAll(/^(A\d+):/gm)].map((m) => ({ id: m[1], basedOn: ["F1"] })),
@@ -295,6 +295,62 @@ describe("market workflow", () => {
     const draft = second.report as MarketReport;
     expect(draft.body.prices.find((p) => p.competitorId === "C1")).toMatchObject({ status: "not_found", amount: null });
     expect((second.pending as { dropped: string[] }).dropped.join(" ")).toMatch(/amount is not in its quote/);
+  });
+
+  it("keeps a trend's percentage as a figure only when its quote states it", async () => {
+    const searches = { ...data.searches };
+    searches["market trend"] = [
+      { url: "https://news.test/kits", title: "AI meeting tools 2026", snippet: "Consumer interest rose in 2026 as prices fell. Germany holds a 22.3% share of the European market.", published: "2026-10-01" },
+    ];
+    const base = script();
+    const { runner: r } = runner({
+      data: { ...data, searches },
+      script: script({
+        market_figures: (user, n) => ({
+          ...(base.market_figures(user, n) as object),
+          trends: [
+            { claim: "Germany holds 22.3% of the European market", resultRef: "R2", quote: "Germany holds a 22.3% share", figure: { label: "Germany share of Europe", value: 22.3, year: 2026, otherYears: [] } },
+            { claim: "Interest in AI meeting assistants rose in 2026", resultRef: "R2", quote: "interest rose in 2026", figure: { label: "Interest growth", value: 40, year: null, otherYears: [] } },
+          ],
+        }),
+      }),
+    });
+    const first = await r.start("market", input);
+    const second = await r.resume(first.runId, { action: "approve" });
+    const [share, interest] = (second.report as MarketReport).body.trends;
+    // The year is not in the quote, so it stays empty; 40% is not in its quote, so that trend keeps no figure.
+    expect(share.figure).toEqual({ label: "Germany share of Europe", value: 22.3, unit: "%", year: null });
+    expect(interest.claim).toMatch(/rose in 2026/);
+    expect(interest.figure).toBeUndefined();
+  });
+
+  it("keeps a trend's other years for a line only when the quote states each year and percentage", async () => {
+    const searches = { ...data.searches };
+    searches["market trend"] = [
+      { url: "https://news.test/kits", title: "AI meeting tools 2026", snippet: "Germany's share rose from 18.5% in 2024 to 22.3% in 2026.", published: "2026-10-01" },
+    ];
+    const base = script();
+    const { runner: r } = runner({
+      data: { ...data, searches },
+      script: script({
+        market_figures: (user, n) => ({
+          ...(base.market_figures(user, n) as object),
+          trends: [
+            {
+              claim: "Germany's share rose from 18.5% in 2024 to 22.3% in 2026",
+              resultRef: "R2",
+              quote: "Germany's share rose from 18.5% in 2024 to 22.3% in 2026",
+              // 2025 and 20% are not in the quote, so that point is dropped.
+              figure: { label: "Germany share", value: 22.3, year: 2026, otherYears: [{ year: 2024, value: 18.5 }, { year: 2025, value: 20 }] },
+            },
+          ],
+        }),
+      }),
+    });
+    const first = await r.start("market", input);
+    const second = await r.resume(first.runId, { action: "approve" });
+    const [share] = (second.report as MarketReport).body.trends;
+    expect(share.figure).toEqual({ label: "Germany share", value: 22.3, unit: "%", year: 2026, otherYears: [{ year: 2024, value: 18.5 }] });
   });
 
   it("never reports a discount as a price", async () => {

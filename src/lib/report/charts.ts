@@ -1,5 +1,6 @@
 import { nameKey } from "@/lib/report/changes";
-import type { DeepDiveReport, Fact, MarketReport } from "@/lib/report/schema";
+import type { DeepDiveReport, Fact, MarketReport, Trend } from "@/lib/report/schema";
+import { percentInQuote, yearPoints, type YearPoint } from "@/lib/report/trend-figure";
 
 /**
  * The numbers behind the report's charts, worked out in code (no model).
@@ -264,4 +265,74 @@ export function marketTrend(report: MarketReport, now: Date): MarketTrend | null
   const start = Date.UTC(thisYear, 0, 1);
   const today = thisYear + (now.getTime() - start) / (Date.UTC(thisYear + 1, 0, 1) - start);
   return { currency, scale, series: series.slice(0, TREND_SERIES_LIMIT), otherCurrency: money.length - drawn.length, notDrawn, today, moreSeries: Math.max(series.length - TREND_SERIES_LIMIT, 0) };
+}
+
+// ------------------------------------------------------------ trend percentages
+
+export interface TrendBar {
+  label: string;
+  value: number;
+  year: number | null;
+  fact: Fact;
+}
+
+/** One trend's percentage over the years its quote states. */
+export interface TrendLine {
+  label: string;
+  /** Oldest first, at least two. */
+  points: YearPoint[];
+  fact: Fact;
+}
+
+/** Lines drawn at most; further trends with years are drawn as bars of their latest value. */
+export const TREND_LINE_LIMIT = 6;
+
+export interface TrendCharts {
+  /** Trends whose quote states the percentage for two or more years. */
+  lines: TrendLine[];
+  /** Line chart scale (0 to 100) and its years, oldest first. */
+  lineMax: number;
+  lineTicks: number[];
+  years: number[];
+  /** Single percentages, largest first; empty unless there are at least two. */
+  bars: TrendBar[];
+  barMax: number;
+  barTicks: number[];
+  /** Trends not drawn: shown as text with the charts. */
+  withoutFigure: Trend[];
+}
+
+const percentScale = (top: number) => {
+  const { max, ticks } = niceScale(top);
+  return { max: Math.min(max, 100), ticks: ticks.filter((v) => v <= 100) };
+};
+
+/**
+ * The shares and growth rates the trends state: a line for a trend whose quote
+ * states the percentage for two or more years, a bar for a single percentage. A
+ * figure is drawn only when its percentages (and years, for a line) are in its
+ * trend's quote, checked again here, also for saved reports. A single bar says
+ * nothing a sentence does not, so one leftover bar stays text. Null when nothing is drawn.
+ */
+export function trendCharts(report: MarketReport): TrendCharts | null {
+  const lines: TrendLine[] = [];
+  const bars: TrendBar[] = [];
+  const withoutFigure: Trend[] = [];
+  for (const t of report.body.trends) {
+    const f = t.figure;
+    if (!f || !percentInQuote(f.value, t.quote)) {
+      withoutFigure.push(t);
+      continue;
+    }
+    const points = yearPoints(f, t.quote);
+    if (points.length >= 2 && lines.length < TREND_LINE_LIMIT) lines.push({ label: f.label, points, fact: t });
+    else bars.push({ label: f.label, value: f.value, year: f.year, fact: t });
+  }
+  if (bars.length === 1) withoutFigure.push(bars.pop()!.fact as Trend);
+  if (lines.length === 0 && bars.length === 0) return null;
+  bars.sort((a, b) => b.value - a.value);
+  const line = percentScale(Math.max(0, ...lines.flatMap((l) => l.points.map((p) => p.value))));
+  const bar = percentScale(Math.max(0, ...bars.map((b) => b.value)));
+  const years = [...new Set(lines.flatMap((l) => l.points.map((p) => p.year)))].sort((a, b) => a - b);
+  return { lines, lineMax: line.max, lineTicks: line.ticks, years, bars, barMax: bar.max, barTicks: bar.ticks, withoutFigure };
 }

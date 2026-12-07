@@ -5,7 +5,7 @@ import { useI18n } from "@/components/i18n-provider";
 import { LinkPreview } from "@/components/markavi/link-preview";
 import { localeOf } from "@/lib/i18n/languages";
 import type { MessageKey } from "@/lib/i18n/translate";
-import { marketTrend, niceScale, priceLadder, relationshipSides, revenueBars, type MapNode } from "@/lib/report/charts";
+import { marketTrend, niceScale, priceLadder, relationshipSides, revenueBars, trendCharts, type MapNode } from "@/lib/report/charts";
 import type { DeepDiveReport, Fact, MarketReport, Report } from "@/lib/report/schema";
 
 /**
@@ -379,6 +379,130 @@ export function MarketTrendChart({ report }: { report: MarketReport }) {
           ))}
         </div>
       )}
+    </figure>
+  );
+}
+
+/**
+ * The shares and growth rates the trends state, each with its source: a line for
+ * a trend whose source gives the percentage for several years, bars for single
+ * percentages (one 0 to 100 scale each).
+ */
+export function TrendFigures({ report }: { report: MarketReport }) {
+  const chart = trendCharts(report);
+  if (!chart) return null;
+  return (
+    <>
+      {chart.lines.length > 0 && <TrendLines report={report} chart={chart} />}
+      {chart.bars.length > 0 && <TrendBars report={report} chart={chart} />}
+    </>
+  );
+}
+
+type TrendChartsData = NonNullable<ReturnType<typeof trendCharts>>;
+
+function TrendLines({ report, chart }: { report: MarketReport; chart: TrendChartsData }) {
+  const { t, language } = useI18n();
+  const { lines, lineMax: max, lineTicks: ticks, years } = chart;
+  const format = (v: number) => `${v.toLocaleString(localeOf(language), { maximumFractionDigits: 1 })}%`;
+  const first = years[0];
+  const last = years[years.length - 1];
+  // The first year sits clear of the axis labels, so its value label does not touch them.
+  const x = (year: number) => 90 + ((year - first) / Math.max(last - first, 1)) * 550;
+  const y = (v: number) => 180 - (v / max) * 150;
+  const all = lines.flatMap((l, li) => l.points.map((p) => ({ ...p, li })));
+  // A value label moves beside its point when another line's point of the same year is close by.
+  const crowded = (p: (typeof all)[number]) => all.some((q) => q.li !== p.li && q.year === p.year && Math.abs(y(q.value) - y(p.value)) < 16 && q.li < p.li);
+  return (
+    <figure className="mb-4">
+      <svg viewBox="0 0 680 220" className="w-full" role="img" aria-label={t("chart.trendLinesLabel")}>
+        {ticks.map((v) => (
+          <g key={v}>
+            <line x1={50} x2={660} y1={y(v)} y2={y(v)} className="stroke-border" strokeDasharray={v === 0 ? undefined : "2 3"} strokeWidth={0.5} />
+            <text x={44} y={y(v)} textAnchor="end" dominantBaseline="central" className="fill-muted-foreground text-[11px]">
+              {v}%
+            </text>
+          </g>
+        ))}
+        {years.map((yr) => (
+          <text key={yr} x={x(yr)} y={200} textAnchor="middle" className="fill-muted-foreground text-[11px]">
+            {yr}
+          </text>
+        ))}
+        {lines.map((l, li) => {
+          const c = LINE_COLOURS[li % LINE_COLOURS.length];
+          return (
+            <g key={`${l.fact.id}-${li}`}>
+              <title>{l.fact.claim}</title>
+              <polyline points={l.points.map((p) => `${x(p.year)},${y(p.value)}`).join(" ")} fill="none" stroke={c} strokeWidth={2} />
+              {l.points.map((p) => {
+                const side = crowded({ ...p, li });
+                return (
+                  <g key={p.year}>
+                    <circle cx={x(p.year)} cy={y(p.value)} r={4.5} fill={c} />
+                    <text x={side ? x(p.year) + 9 : x(p.year)} y={side ? y(p.value) : y(p.value) - 10} textAnchor={side ? "start" : "middle"} dominantBaseline={side ? "central" : undefined} fill={c} className="text-[11px] font-medium">
+                      {format(p.value)}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        {lines.map((l, li) => (
+          <span key={`${l.fact.id}-${li}`} className="flex max-w-full items-center gap-1.5" title={l.fact.claim}>
+            <i className="inline-block size-2.5 shrink-0 rounded-sm" style={{ background: LINE_COLOURS[li % LINE_COLOURS.length] }} aria-hidden="true" />
+            <span className="truncate">{l.label}</span>
+            <ChartSources facts={[l.fact]} report={report} bare />
+          </span>
+        ))}
+        <span>{t("chart.trendLinesNote")}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function TrendBars({ report, chart }: { report: MarketReport; chart: TrendChartsData }) {
+  const { t, language } = useI18n();
+  const { bars, barMax: max, barTicks: ticks } = chart;
+  const format = (v: number) => `${v.toLocaleString(localeOf(language), { maximumFractionDigits: 1 })}%`;
+  const number = new Map(report.sources.map((s, i) => [s.id, i + 1]));
+  return (
+    <figure className="mb-4">
+      <div role="img" aria-label={t("chart.trendBarsLabel")} className="space-y-2">
+        {bars.map((b, i) => (
+          <div key={`${b.fact.id}-${i}`} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4.5rem] items-center gap-3 text-sm">
+            <span className="truncate" title={b.fact.claim}>
+              {b.label}
+              {b.year ? <span className="text-muted-foreground"> ({b.year})</span> : null}
+            </span>
+            <span className="relative h-3.5 rounded bg-muted">
+              <span className="absolute inset-y-0 left-0 rounded bg-[#7F77DD]" style={{ width: `${(b.value / max) * 100}%` }} />
+            </span>
+            <span className="text-right tabular-nums">
+              {format(b.value)}
+              <sup className="ml-0.5 text-[10px] text-muted-foreground">{b.fact.sourceIds.map((id) => number.get(id)).filter(Boolean).join(",")}</sup>
+            </span>
+          </div>
+        ))}
+        <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4.5rem] gap-3 text-[11px] text-muted-foreground">
+          <span />
+          <span className="relative h-4">
+            {ticks.map((v) => (
+              <span key={v} className="absolute -translate-x-1/2" style={{ left: `${(v / max) * 100}%` }}>
+                {v}%
+              </span>
+            ))}
+          </span>
+          <span />
+        </div>
+      </div>
+      <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span>{t("chart.trendBarsNote")}</span>
+        <ChartSources facts={bars.map((b) => b.fact)} report={report} />
+      </figcaption>
     </figure>
   );
 }

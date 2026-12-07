@@ -68,6 +68,26 @@ export const factSchema = z.object({
   asOf: isoDate.nullable(),
 });
 
+/**
+ * A share or growth rate a market trend states, as a number for the trends chart:
+ * what it is about in a few words ("North America share"), the percentage and the
+ * year when the quote states one. Code keeps it only when its number is in the trend's quote.
+ */
+export const trendFigureSchema = z.object({
+  label: z.string().min(1).max(80),
+  value: z.number().min(0).max(100),
+  unit: z.literal("%"),
+  year: z.number().int().nullable(),
+  /** The same percentage for other years, when the quote states them ("from 31% in 2023 to 42.3% in 2025"): drawn as a line. */
+  otherYears: z
+    .array(z.object({ year: z.number().int(), value: z.number().min(0).max(100) }))
+    .max(6)
+    .optional(),
+});
+
+/** A market trend:a fact, with its share or growth rate as a number when it states one (missing in older reports). */
+export const trendSchema = factSchema.extend({ figure: trendFigureSchema.optional() });
+
 export const derivedSchema = z.object({
   kind: z.literal("derived"),
   id: derivedIdSchema,
@@ -89,6 +109,8 @@ export const analysisSchema = z.object({
 
 export type Source = z.infer<typeof sourceSchema>;
 export type Fact = z.infer<typeof factSchema>;
+export type Trend = z.infer<typeof trendSchema>;
+export type TrendFigure = z.infer<typeof trendFigureSchema>;
 export type Derived = z.infer<typeof derivedSchema>;
 export type Analysis = z.infer<typeof analysisSchema>;
 
@@ -163,7 +185,7 @@ export const marketBodySchema = z.object({
   competitors: z.array(competitorSchema),
   prices: z.array(priceSchema),
   marketFigures: z.array(marketFigureSchema),
-  trends: z.array(factSchema),
+  trends: z.array(trendSchema),
   swot: z.object({
     strengths: z.array(analysisSchema),
     weaknesses: z.array(analysisSchema),

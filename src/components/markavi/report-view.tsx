@@ -10,9 +10,10 @@ import { FactNote } from "@/components/markavi/fact-note";
 import { nameKey } from "@/lib/report/changes";
 import { LinkPreview } from "@/components/markavi/link-preview";
 import { OldBadge } from "@/components/markavi/source-age";
-import { hasPriceChart, hasRevenueChart, hasTrendChart, MarketTrendChart, PriceLadder, RelationshipMap, RevenueBars } from "@/components/markavi/report-charts";
+import { hasPriceChart, hasRevenueChart, hasTrendChart, MarketTrendChart, PriceLadder, RelationshipMap, RevenueBars, TrendFigures } from "@/components/markavi/report-charts";
+import { trendCharts } from "@/lib/report/charts";
 import type { MessageKey } from "@/lib/i18n/translate";
-import type { Analysis, DeepDiveReport, Fact, MarketReport, Report, Source } from "@/lib/report/schema";
+import type { Analysis, DeepDiveReport, Fact, MarketReport, Report, Source, Trend } from "@/lib/report/schema";
 
 /**
  * A report, section by section. Every fact shows the number of its source
@@ -43,6 +44,19 @@ export function Cite({ fact, report }: { fact: Fact; report: Report }) {
       <OldBadge fact={fact} report={report} />
       <FactNote fact={fact} />
     </>
+  );
+}
+
+function TrendList({ trends, report }: { trends: Trend[]; report: Report }) {
+  return (
+    <ul className="space-y-1.5 text-sm">
+      {trends.map((trend) => (
+        <li key={trend.id}>
+          {trend.claim}
+          <Cite fact={trend} report={report} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -179,6 +193,7 @@ function MarketBody({ report }: { report: MarketReport }) {
   const t = useT();
   const b = report.body;
   const name = (id: string) => b.competitors.find((c) => c.id === id)?.name ?? id;
+  const trendChart = trendCharts(report);
   return (
     <div className="divide-y">
       <Section title={t("report.overview")} empty={b.overview.length === 0}>
@@ -187,15 +202,21 @@ function MarketBody({ report }: { report: MarketReport }) {
       <Section title={t("report.competitors")} empty={b.competitors.length === 0}>
         <CompetitorCards report={report} />
         {b.competitors.some((c) => !c.included) && (
-          <ul className="mt-3 space-y-1.5 text-sm">
-            {b.competitors
-              .filter((c) => !c.included)
-              .map((c) => (
-                <li key={c.id} className="text-muted-foreground">
-                  <s>{c.name}</s> — {c.droppedReason}
-                </li>
-              ))}
-          </ul>
+          // The companies looked at and left out stay one line until you open it.
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">
+              {t("report.leftOut", { n: b.competitors.filter((c) => !c.included).length })}
+            </summary>
+            <ul className="mt-2 space-y-1.5">
+              {b.competitors
+                .filter((c) => !c.included)
+                .map((c) => (
+                  <li key={c.id} className="text-muted-foreground">
+                    <s>{c.name}</s> — {c.droppedReason}
+                  </li>
+                ))}
+            </ul>
+          </details>
         )}
       </Section>
       <Section title={t("report.prices")} empty={b.prices.length === 0}>
@@ -237,14 +258,19 @@ function MarketBody({ report }: { report: MarketReport }) {
       </Section>
       <EuFundingSection report={report} />
       <Section title={t("report.trends")} empty={b.trends.length === 0}>
-        <ul className="space-y-1.5 text-sm">
-          {b.trends.map((t) => (
-            <li key={t.id}>
-              {t.claim}
-              <Cite fact={t} report={report} />
-            </li>
-          ))}
-        </ul>
+        {/* Trends that state a percentage are drawn; the others stay as sentences under the chart. */}
+        <ChartOrTable
+          chart={
+            trendChart ? (
+              <>
+                <TrendFigures report={report} />
+                <TrendList trends={trendChart.withoutFigure} report={report} />
+              </>
+            ) : null
+          }
+        >
+          <TrendList trends={b.trends} report={report} />
+        </ChartOrTable>
       </Section>
       {(["strengths", "weaknesses", "opportunities", "threats"] as const).map((k) => (
         <Section key={k} title={t(`report.swot.${k}` as MessageKey)} empty={b.swot[k].length === 0}>

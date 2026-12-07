@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAP_SIDE_LIMIT, marketTrend, moneyOf, niceScale, priceLadder, relationshipSides, revenueBars, seriesKey } from "@/lib/report/charts";
+import { MAP_SIDE_LIMIT, marketTrend, moneyOf, niceScale, priceLadder, relationshipSides, revenueBars, seriesKey, trendCharts } from "@/lib/report/charts";
 import { cerenceDeepDive, sampleMarketReport } from "@/lib/report/fixtures";
 import type { DeepDiveReport } from "@/lib/report/schema";
 
@@ -242,5 +242,68 @@ describe("marketTrend", () => {
     expect(marketTrend(withFigures([["German meal kit market size", 1.2, "EUR billion", 2025]]), NOW)).toBeNull();
     expect(marketTrend(withFigures([["A", 1, "million USD", 2025], ["B", 1, "EUR billion", 2025]]), NOW)).toBeNull();
     expect(marketTrend(withFigures([]), NOW)).toBeNull();
+  });
+});
+
+describe("trend charts", () => {
+  function withTrends() {
+    const r = sampleMarketReport();
+    const base = r.body.trends[0];
+    r.body.trends = [
+      { ...base, id: "F90", claim: "The US holds 22.3% of the market", quote: "a 22.3% share", figure: { label: "United States share", value: 22.3, unit: "%", year: null } },
+      { ...base, id: "F91", claim: "North America grew 38.5%", quote: "38.5% share in 2025", figure: { label: "North America share", value: 38.5, unit: "%", year: 2025 } },
+      { ...base, id: "F92", claim: "Firms invest in AI CRM", quote: "investing in AI", figure: undefined },
+    ];
+    return r;
+  }
+
+  it("draws the trends that state a percentage, largest first, and keeps the others as text", () => {
+    const chart = trendCharts(withTrends())!;
+    expect(chart.lines).toEqual([]);
+    expect(chart.bars.map((b) => [b.label, b.value, b.year])).toEqual([
+      ["North America share", 38.5, 2025],
+      ["United States share", 22.3, null],
+    ]);
+    expect(chart.barMax).toBe(40);
+    expect(chart.withoutFigure.map((t) => t.id)).toEqual(["F92"]);
+  });
+
+  it("ignores a saved figure whose percentage is not in its quote, and needs two bars", () => {
+    const r = withTrends();
+    r.body.trends[1].figure = { label: "North America share", value: 41, unit: "%", year: null };
+    expect(trendCharts(r)).toBeNull();
+    expect(trendCharts(sampleMarketReport())).toBeNull(); // older reports: no figures
+  });
+
+  it("never scales past 100%", () => {
+    const r = withTrends();
+    r.body.trends[0] = { ...r.body.trends[0], quote: "a 96% share", figure: { label: "Top share", value: 96, unit: "%", year: null } };
+    expect(trendCharts(r)!.barMax).toBe(100);
+  });
+
+  it("draws a line for a trend whose quote states two or more years, and leaves a single bar as text", () => {
+    const r = withTrends();
+    r.body.trends[1] = {
+      ...r.body.trends[1],
+      quote: "share rose from 31% in 2023 to 38.5% in 2025",
+      figure: { label: "North America share", value: 38.5, unit: "%", year: 2025, otherYears: [{ year: 2023, value: 31 }] },
+    };
+    const chart = trendCharts(r)!;
+    expect(chart.lines.map((l) => [l.label, l.points])).toEqual([
+      ["North America share", [{ year: 2023, value: 31 }, { year: 2025, value: 38.5 }]],
+    ]);
+    expect(chart.years).toEqual([2023, 2025]);
+    expect(chart.lineMax).toBe(40);
+    // One bar left says nothing a sentence does not: it stays text.
+    expect(chart.bars).toEqual([]);
+    expect(chart.withoutFigure.map((t) => t.id).sort()).toEqual(["F90", "F92"]);
+  });
+
+  it("draws a bar instead of a line when a saved other year is not in the quote", () => {
+    const r = withTrends();
+    r.body.trends[1].figure = { label: "North America share", value: 38.5, unit: "%", year: 2025, otherYears: [{ year: 2021, value: 12 }] };
+    const chart = trendCharts(r)!;
+    expect(chart.lines).toEqual([]);
+    expect(chart.bars.map((b) => b.label)).toEqual(["North America share", "United States share"]);
   });
 });
