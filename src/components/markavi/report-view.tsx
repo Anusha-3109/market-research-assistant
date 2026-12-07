@@ -21,7 +21,7 @@ function useNumbers(report: Report) {
   return { number, source };
 }
 
-function Cite({ fact, report }: { fact: Fact; report: Report }) {
+export function Cite({ fact, report }: { fact: Fact; report: Report }) {
   const t = useT();
   const { number, source } = useNumbers(report);
   return (

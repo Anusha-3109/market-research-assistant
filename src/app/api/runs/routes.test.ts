@@ -10,7 +10,7 @@ import { Accounts } from "@/lib/auth/accounts";
 import { LogMailer } from "@/lib/auth/email";
 import { openDatabase } from "@/lib/db";
 import type { MarketReport } from "@/lib/report/schema";
-import { cerenceDeepDive } from "@/lib/report/fixtures";
+import { cerenceDeepDive, sampleMarketReport } from "@/lib/report/fixtures";
 import { ReportStore } from "@/lib/report/store";
 import { setLearning } from "@/lib/learning";
 import { flushEvents, listEvents } from "@/lib/events";
@@ -19,6 +19,7 @@ import { saveDisabledTools } from "@/lib/sources/switches";
 import { askGeneration, askModelId, setAppForTests, type AppSettings } from "@/lib/server/app";
 import { DELETE as forget } from "../account/lessons/route";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
+import { GET as getChanges } from "./[id]/changes/route";
 import { GET as exportReport } from "./[id]/export/route";
 import { GET as getRatings, PUT as putRating } from "./[id]/rating/route";
 import { POST as resume } from "./[id]/resume/route";
@@ -520,6 +521,42 @@ describe("the model choice", () => {
     await db.execute(`INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES ('run-older', 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'stopped', '2026-11-30T10:00:00Z', '2026-11-30T10:00:00Z', (SELECT id FROM users))`);
     expect(((await runState("run-older")) as unknown as { model: string }).model).toBe("openai/gpt-4.1-mini");
     expect(await askModelId(db, "run-older")).toBe("openai/gpt-4.1-mini");
+  });
+});
+
+describe("GET /api/runs/[id]/changes", () => {
+  /** A saved market report of the signed-in account, made at a given time. */
+  async function savedMarket(id: string, at: string, price: number, userSql = "(SELECT id FROM users WHERE email = 'owner@example.com')") {
+    await db.execute({
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES (?, 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'done', ?, ?, ${userSql})`,
+      args: [id, at, at],
+    });
+    const report = sampleMarketReport();
+    report.body.prices[0].amount = price;
+    await new ReportStore(db).saveReport({ ...report, runId: id });
+  }
+
+  it("lists what changed since the earlier saved report on the same research", async () => {
+    await savedMarket("run-nov", "2026-11-01T10:00:00Z", 49.99);
+    await savedMarket("run-dec", "2026-12-01T10:00:00Z", 59.99);
+    const response = await getChanges(get(), ctx("run-dec"));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { earlier: { runId: string; createdAt: string } | null; changes: { area: string; type: string; before: string; after: string }[] };
+    expect(body.earlier).toMatchObject({ runId: "run-nov", createdAt: "2026-11-01T10:00:00Z" });
+    expect(body.changes).toEqual([expect.objectContaining({ area: "prices", type: "changed", before: "49.99 EUR per month", after: "59.99 EUR per month" })]);
+  });
+
+  it("has nothing to compare for the first report", async () => {
+    await savedMarket("run-first", "2026-11-01T10:00:00Z", 49.99);
+    expect(await (await getChanges(get(), ctx("run-first"))).json()).toEqual({ earlier: null, changes: [] });
+  });
+
+  it("refuses without a session (401) and for another account's run (404)", async () => {
+    await savedMarket("run-mine", "2026-11-01T10:00:00Z", 49.99);
+    expect((await getChanges(get(""), ctx("run-mine"))).status).toBe(401);
+    const other = await new Accounts(db, { inviteCode: "join-markavi-2026" }).signUp("other@example.com", "a different passphrase", "join-markavi-2026");
+    const theirs = (await accounts.createSession(other.id)).token;
+    expect((await getChanges(get(theirs), ctx("run-mine"))).status).toBe(404);
   });
 });
 

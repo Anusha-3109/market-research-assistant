@@ -1,6 +1,7 @@
 import type { AskAnswer } from "@/lib/agent/ask";
 import type { Rating } from "@/lib/feedback";
 import type { Progress } from "@/lib/agent/progress";
+import type { Change } from "@/lib/report/changes";
 import type { RunSummary, RunView } from "@/lib/agent/runner";
 import type { ToolName } from "@/lib/sources/switches";
 import type { Lesson } from "@/lib/learning";
@@ -75,6 +76,12 @@ export interface AccountInfo {
 
 export type RunState = RunView & { progress: Progress; working: boolean };
 
+/** What changed since your last saved report on the same research (none when there is no earlier one). */
+export interface ChangesReply {
+  earlier: { runId: string; createdAt: string; title: string } | null;
+  changes: Change[];
+}
+
 export type StartRequest = (
   | { mode: "market"; input: { product: string; country: string } }
   | { mode: "deep_dive"; input: { company: string; market: string } }
@@ -86,6 +93,7 @@ export const api = {
   run: (id: string) => call<RunState>(`/api/runs/${encodeURIComponent(id)}`),
   resume: (id: string, decision: unknown) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/resume`, { method: "POST", body: decision }),
   stop: (id: string) => call<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/stop`, { method: "POST", body: {} }),
+  changes: (id: string) => call<ChangesReply>(`/api/runs/${encodeURIComponent(id)}/changes`),
   usage: (id: string) => call<UsageBreakdown>(`/api/runs/${encodeURIComponent(id)}/usage`),
   answers: (id: string) => call<{ answers: AskAnswer[] }>(`/api/runs/${encodeURIComponent(id)}/ask`).then((r) => r.answers),
   signIn: (email: string, password: string) => call<{ user: AccountInfo["user"] }>("/api/auth/sign-in", { method: "POST", body: { email, password } }),

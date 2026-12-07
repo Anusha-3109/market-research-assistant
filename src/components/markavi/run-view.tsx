@@ -1,13 +1,14 @@
 "use client";
 
-import { Check, Loader2, Square } from "lucide-react";
+import { Check, Loader2, RotateCw, Square } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AskChatLauncher } from "@/components/markavi/ask-chat-launcher";
 import { DownloadMenu } from "@/components/markavi/download-menu";
 import { useI18n } from "@/components/i18n-provider";
 import { localeOf } from "@/lib/i18n/languages";
+import { ReportChanges } from "@/components/markavi/report-changes";
 import { ReportRating } from "@/components/markavi/report-rating";
 import { ReportView, SourcesList } from "@/components/markavi/report-view";
 import { DeepDiveReviewCard, MarketReviewCard, SaveCard } from "@/components/markavi/review-cards";
@@ -22,7 +23,7 @@ import type { MessageKey } from "@/lib/i18n/translate";
 import { en } from "@/lib/i18n/en";
 import type { DeepDiveReviewRequest } from "@/lib/agent/deep-dive";
 import type { MarketReviewRequest } from "@/lib/agent/market";
-import { api, ApiError, type RunState } from "@/lib/client/api";
+import { api, ApiError, type RunState, type StartRequest } from "@/lib/client/api";
 import { browserLanguage, translateServerMessage } from "@/lib/i18n/server-messages";
 
 const POLL_MS = 1500;
@@ -35,6 +36,8 @@ export function RunView({ runId }: { runId: string }) {
   const [state, setState] = useState<RunState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const router = useRouter();
 
   const load = useCallback(async () => {
     try {
@@ -83,6 +86,19 @@ export function RunView({ runId }: { runId: string }) {
     }
   }
 
+  /** The same research again, with the same inputs; the new report shows what changed. */
+  async function runAgain() {
+    if (!state?.report) return;
+    setStarting(true);
+    try {
+      const { runId: next, warnings } = await api.start({ mode: state.report.mode, input: state.report.input } as StartRequest);
+      router.push(`/runs/${next}${warnings.length ? `?warning=${encodeURIComponent(warnings[0])}` : ""}`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t("run.notSent"));
+      setStarting(false);
+    }
+  }
+
   if (error && !state) return <p role="alert" className="text-sm text-destructive">{error}</p>;
   if (!state) return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
 
@@ -125,7 +141,15 @@ export function RunView({ runId }: { runId: string }) {
             <Square className="size-3.5" aria-hidden="true" /> {t("run.stop")}
           </Button>
         )}
-        {state.saved && state.report && <DownloadMenu runId={runId} />}
+        {state.saved && state.report && (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={runAgain} disabled={starting} title={t("run.againHint")}>
+              {starting ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <RotateCw className="size-3.5" aria-hidden="true" />}
+              {t("run.again")}
+            </Button>
+            <DownloadMenu runId={runId} />
+          </div>
+        )}
       </header>
 
       {warning && <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">{warning}</p>}
@@ -161,6 +185,7 @@ export function RunView({ runId }: { runId: string }) {
             <TabsTrigger value="usage">{t("run.tabUsage")}</TabsTrigger>
           </TabsList>
           <TabsContent value="report" className="surface-card px-5 py-2">
+            {state.saved && <ReportChanges report={state.report} />}
             <ReportView report={state.report} />
             {state.saved && <ReportRating runId={runId} />}
           </TabsContent>

@@ -1,5 +1,6 @@
 import type { Client } from "@libsql/client";
 import { checkReport, formatIssues, type Issue } from "@/lib/report/check";
+import { sameResearch } from "@/lib/report/changes";
 import { SCHEMA_VERSION, sourceSchema, type Report, type ReportMode } from "@/lib/report/schema";
 import { generationOf, TESTED_GENERATION, type Generation } from "@/lib/agent/generation";
 import { disabledToolsOf, type ToolName } from "@/lib/sources/switches";
@@ -136,6 +137,22 @@ export class ReportStore {
       "write",
     );
     return checked;
+  }
+
+  /**
+   * The newest saved report of the same account on the same research (mode and
+   * inputs, case and spacing ignored), made before this run; null when none.
+   */
+  async earlierSavedRun(runId: string, userId: string): Promise<{ runId: string; createdAt: string } | null> {
+    const run = await this.getRun(runId);
+    if (!run) return null;
+    const { rows } = await this.db.execute({
+      sql: `SELECT r.id, r.mode, r.input_json, r.created_at FROM runs r JOIN reports p ON p.run_id = r.id
+            WHERE r.user_id = ? AND r.mode = ? AND r.id <> ? AND r.created_at < ? ORDER BY r.created_at DESC LIMIT 200`,
+      args: [userId, run.mode, runId, run.createdAt],
+    });
+    const match = rows.find((row) => sameResearch(run, { mode: String(row.mode), input: JSON.parse(String(row.input_json)) }));
+    return match ? { runId: String(match.id), createdAt: String(match.created_at) } : null;
   }
 
   /** Loads a report and its sources, upgraded to the current shape and checked again. */

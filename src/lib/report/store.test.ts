@@ -88,3 +88,32 @@ describe("ReportStore", () => {
     await expect(store.loadReport(report.runId)).rejects.toThrow(/version 99/);
   });
 });
+
+describe("earlierSavedRun", () => {
+  /** A saved market report for an account, at a given time. */
+  async function saved(id: string, at: string, userId: string, input = { product: "AI meeting assistant", country: "Germany" }) {
+    const s = new ReportStore(db, () => new Date(at));
+    await s.createRun(id, "market", input, userId);
+    await s.saveReport({ ...sampleMarketReport(), runId: id, input });
+  }
+
+  it("finds the newest earlier saved report of the same account on the same research", async () => {
+    await saved("run-a", "2026-11-01T10:00:00Z", "u1");
+    await saved("run-b", "2026-11-10T10:00:00Z", "u1", { product: "ai meeting assistant ", country: "germany" });
+    await saved("run-c", "2026-12-01T10:00:00Z", "u1");
+    expect(await store.earlierSavedRun("run-c", "u1")).toEqual({ runId: "run-b", createdAt: "2026-11-10T10:00:00.000Z" });
+  });
+
+  it("finds nothing for the first report, another account's or another country's", async () => {
+    await saved("run-other-user", "2026-11-01T10:00:00Z", "u2");
+    await saved("run-france", "2026-11-02T10:00:00Z", "u1", { product: "AI meeting assistant", country: "France" });
+    await saved("run-now", "2026-12-01T10:00:00Z", "u1");
+    expect(await store.earlierSavedRun("run-now", "u1")).toBeNull();
+  });
+
+  it("skips an earlier run that was never saved", async () => {
+    await new ReportStore(db, () => new Date("2026-11-01T10:00:00Z")).createRun("run-unsaved", "market", { product: "AI meeting assistant", country: "Germany" }, "u1");
+    await saved("run-now", "2026-12-01T10:00:00Z", "u1");
+    expect(await store.earlierSavedRun("run-now", "u1")).toBeNull();
+  });
+});
