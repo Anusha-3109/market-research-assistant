@@ -134,6 +134,7 @@ async function runState(id: string) {
     pending: { kind: string } | null;
     report: MarketReport | null;
     progress: { lines: { label: string; count: number }[] };
+    flow: { stages: { stage: string; state: string; tools: { tool: string; calls: number }[] }[] } | null;
     limitHit: string | null;
     error: string | null;
   };
@@ -188,6 +189,16 @@ describe("a run in the web app", () => {
     expect(review.pending).toMatchObject({ kind: "review" });
     expect((review.pending as unknown as MarketReviewRequest).competitors[0]).toMatchObject({ name: "Protokolla", included: true });
     expect(review.progress.lines.map((l) => l.label)).toEqual(expect.arrayContaining(["Planned searches", "Searched the web", "Checked a company on its own site"]));
+    // The same calls as a flow of steps: done steps with their tools, the review waiting, the rest still to come.
+    const stages = review.flow!.stages;
+    expect(stages.slice(0, 4).map((s) => [s.stage, s.state])).toEqual([
+      ["plan", "done"],
+      ["find_candidates", "done"],
+      ["verify", "done"],
+      ["review", "waiting"],
+    ]);
+    expect(stages[0].tools.map((t) => t.tool)).toContain("model");
+    expect(stages.at(-1)).toMatchObject({ stage: "save", state: "next" });
 
     expect((await resume(post({ action: "approve" }), ctx(id))).status).toBe(202);
     const save = await until(id, (s) => s.pending?.kind === "save");

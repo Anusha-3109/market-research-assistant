@@ -2,7 +2,7 @@ import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver
 import { z } from "zod";
 import { euStepAllowed, findEuFunding } from "@/lib/agent/eu-funding";
 import { LimitReachedError } from "@/lib/agent/budget";
-import { checkAndRepair, guarded, repairBeforeRemoval, reportTitle, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
+import { checkAndRepair, guarded, repairBeforeRemoval, reportTitle, saveNode, staged, type AgentDeps, type CommonState } from "@/lib/agent/common";
 import { amountInQuote, emptyEvidence, Evidence, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
 import type { DeepDiveReport, Fact, Report } from "@/lib/report/schema";
@@ -665,15 +665,15 @@ ${hit.snippet}`,
   };
 
   return new StateGraph(DeepDiveState)
-    .addNode("resolve_company", resolve)
-    .addNode("read_revenue", revenue)
-    .addNode("find_relationships", relationships)
-    .addNode("review", review)
-    .addNode("add_companies", addCompanies)
-    .addNode("eu_funding", euFunding)
-    .addNode("write_openings", openings)
-    .addNode("finalize", finalize)
-    .addNode("save", saveNode<S>(deps, counts))
+    .addNode("resolve_company", staged(deps, "resolve_company", resolve))
+    .addNode("read_revenue", staged(deps, "read_revenue", revenue))
+    .addNode("find_relationships", staged(deps, "find_relationships", relationships))
+    .addNode("review", staged(deps, "review", review))
+    .addNode("add_companies", staged(deps, "add_companies", addCompanies))
+    .addNode("eu_funding", staged(deps, "eu_funding", euFunding))
+    .addNode("write_openings", staged(deps, "write_openings", openings))
+    .addNode("finalize", staged(deps, "finalize", finalize))
+    .addNode("save", staged(deps, "save", saveNode<S>(deps, counts)))
     .addEdge(START, "resolve_company")
     .addEdge("resolve_company", "read_revenue")
     .addEdge("read_revenue", "find_relationships")

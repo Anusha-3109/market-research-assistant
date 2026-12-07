@@ -19,6 +19,7 @@ import { ReportView, SourcesList } from "@/components/markavi/report-view";
 import { DeepDiveReviewCard, MarketReviewCard, SaveCard } from "@/components/markavi/review-cards";
 import { StatusBadge } from "@/components/markavi/status-badge";
 import { UsagePanel } from "@/components/markavi/usage-panel";
+import { RunFlowSection, RunFlowView } from "@/components/markavi/run-flow";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { SaveRequest } from "@/lib/agent/common";
@@ -164,7 +165,8 @@ export function RunView({ runId }: { runId: string }) {
       {state.error && <p role="alert" className="rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{state.error}</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-      {(working || state.progress.lines.length > 0) && !state.report && (
+      {state.flow && !state.report && <RunFlowSection flow={state.flow} />}
+      {!state.flow && (working || state.progress.lines.length > 0) && !state.report && (
         <ul aria-live="polite" className="space-y-1 text-sm text-muted-foreground">
           {state.progress.lines.map((l) => (
             <li key={l.label} className="flex items-center gap-2">
@@ -209,6 +211,14 @@ export function RunView({ runId }: { runId: string }) {
           </TabsContent>
           <TabsContent value="usage" className="surface-card p-5">
             <h2 className="sr-only">{t("usage.title")}</h2>
+            {state.flow && (
+              <section aria-labelledby="usage-flow" className="mb-6 space-y-3">
+                <h3 id="usage-flow" className="text-sm font-medium">
+                  {t("flow.title")}
+                </h3>
+                <RunFlowView flow={state.flow} />
+              </section>
+            )}
             <UsagePanel runId={runId} refreshKey={usageKey} />
           </TabsContent>
         </Tabs>

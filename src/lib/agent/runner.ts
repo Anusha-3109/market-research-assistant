@@ -7,6 +7,7 @@ import { Command, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { DEFAULT_LIMITS, requestStop, RunBudget, type RunLimits } from "@/lib/agent/budget";
 import { runProgress, type Progress } from "@/lib/agent/progress";
+import { buildFlow, StageLog, stageEntries, type FlowStatus, type RunFlow } from "@/lib/agent/flow";
 import { BudgetedSources, type AgentDeps, type SaveDecision, type SaveRequest } from "@/lib/agent/common";
 import { buildDeepDiveGraph, type DeepDiveReviewDecision, type DeepDiveReviewRequest } from "@/lib/agent/deep-dive";
 import { buildMarketGraph, type MarketReviewDecision, type MarketReviewRequest } from "@/lib/agent/market";
@@ -147,6 +148,7 @@ export class ResearchRunner {
       now: custom.now,
       language: run?.language ?? "en",
       budget: custom.budget ?? budget,
+      stages: new StageLog(db, runId),
     };
     return { store, recorder, deps };
   }
@@ -256,6 +258,13 @@ export class ResearchRunner {
   /** What a run has done so far, in plain words. */
   async progress(runId: string): Promise<Progress> {
     return runProgress(this.options.db ?? (await getDatabase()), runId);
+  }
+
+  /** The run's steps with their tool calls, time and cost; null for runs from before steps were noted. */
+  async flow(runId: string, mode: ReportMode, status: FlowStatus): Promise<RunFlow | null> {
+    const db = this.options.db ?? (await getDatabase());
+    const [entries, events] = await Promise.all([stageEntries(db, runId), new UsageRecorder(db).listRun(runId)]);
+    return buildFlow(mode, status, entries, events);
   }
 
   private inBackground(runId: string, work: () => Promise<RunView>): void {

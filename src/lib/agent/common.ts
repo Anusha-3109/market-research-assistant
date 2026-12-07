@@ -104,6 +104,8 @@ export interface AgentDeps {
   language?: Language;
   /** What the run has used so far and its limits, for optional extra work (more candidates). Without it, no extra work is done. */
   budget?: { spend(): Promise<RunSpend>; readonly limits: RunLimits };
+  /** Notes when each workflow step starts, for the run's step flow (flow.ts). Without it, nothing is noted. */
+  stages?: { enter(stage: string): Promise<void> };
 }
 
 /**
@@ -132,6 +134,14 @@ export interface CommonState {
  * is reached inside the step, the step ends and the run goes on to the final
  * check with what it has, instead of failing.
  */
+/** A workflow step that notes when it starts (also again when it continues after a pause), then runs. */
+export function staged<S>(deps: AgentDeps, stage: string, step: (state: S) => Promise<Partial<S>>): (state: S) => Promise<Partial<S>> {
+  return async (state) => {
+    await deps.stages?.enter(stage);
+    return step(state);
+  };
+}
+
 export function guarded<S extends CommonState>(step: (state: S) => Promise<Partial<S>>): (state: S) => Promise<Partial<S>> {
   return async (state) => {
     if (state.limitHit || state.cancelled) return {};

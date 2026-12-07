@@ -3,7 +3,7 @@ import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver
 import { z } from "zod";
 import { euStepAllowed, findEuFunding } from "@/lib/agent/eu-funding";
 import { LimitReachedError } from "@/lib/agent/budget";
-import { checkAndRepair, guarded, repairBeforeRemoval, reportTitle, saveNode, type AgentDeps, type CommonState } from "@/lib/agent/common";
+import { checkAndRepair, guarded, repairBeforeRemoval, reportTitle, saveNode, staged, type AgentDeps, type CommonState } from "@/lib/agent/common";
 import { countryTld, onCountryDomain, countryCurrency, cordisCountryCode } from "@/lib/agent/countries";
 import { amountInQuote, emptyEvidence, Evidence, hostOf, matchQuote, normaliseForQuote, sameSite, siteOf, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
@@ -1435,16 +1435,16 @@ ${r.snippet}`,
   };
 
   const graph = new StateGraph(MarketState)
-    .addNode("plan", plan)
-    .addNode("find_candidates", findCandidates)
-    .addNode("verify", verify)
-    .addNode("review", review)
-    .addNode("read_prices", readPrices)
-    .addNode("market_research", marketResearch)
-    .addNode("eu_funding", euFunding)
-    .addNode("write", write)
-    .addNode("finalize", finalize)
-    .addNode("save", saveNode<S>(deps, counts))
+    .addNode("plan", staged(deps, "plan", plan))
+    .addNode("find_candidates", staged(deps, "find_candidates", findCandidates))
+    .addNode("verify", staged(deps, "verify", verify))
+    .addNode("review", staged(deps, "review", review))
+    .addNode("read_prices", staged(deps, "read_prices", readPrices))
+    .addNode("market_research", staged(deps, "market_research", marketResearch))
+    .addNode("eu_funding", staged(deps, "eu_funding", euFunding))
+    .addNode("write", staged(deps, "write", write))
+    .addNode("finalize", staged(deps, "finalize", finalize))
+    .addNode("save", staged(deps, "save", saveNode<S>(deps, counts)))
     .addEdge(START, "plan")
     .addEdge("plan", "find_candidates")
     .addEdge("find_candidates", "verify")

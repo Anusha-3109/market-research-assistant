@@ -308,6 +308,7 @@ export class Accounts {
         { sql: `DELETE FROM sources WHERE run_id IN (${runs})`, args: [userId] },
         { sql: `DELETE FROM reports WHERE run_id IN (${runs})`, args: [userId] },
         { sql: `DELETE FROM run_controls WHERE run_id IN (${runs})`, args: [userId] },
+        { sql: `DELETE FROM run_stages WHERE run_id IN (${runs})`, args: [userId] },
         { sql: `DELETE FROM usage_events WHERE run_id IN (${runs}) OR run_id IN (SELECT 'ask:' || id FROM runs WHERE user_id = ?)`, args: [userId, userId] },
         { sql: `DELETE FROM runs WHERE user_id = ?`, args: [userId] },
         { sql: `DELETE FROM sessions WHERE user_id = ?`, args: [userId] },

@@ -1,6 +1,7 @@
 import type { AskAnswer } from "@/lib/agent/ask";
 import type { Rating } from "@/lib/feedback";
 import type { Progress } from "@/lib/agent/progress";
+import type { RunFlow } from "@/lib/agent/flow";
 import type { Change } from "@/lib/report/changes";
 import type { Comparison } from "@/lib/report/compare";
 import type { Report } from "@/lib/report/schema";
@@ -79,7 +80,7 @@ export interface AccountInfo {
   limits: { runs: number; costUsd: number };
 }
 
-export type RunState = RunView & { progress: Progress; working: boolean };
+export type RunState = RunView & { progress: Progress; flow: RunFlow | null; working: boolean };
 
 /** What changed since your last saved report on the same research (none when there is no earlier one). */
 export interface ChangesReply {

@@ -159,6 +159,13 @@ const SCHEMA = [
     updated_at TEXT NOT NULL,
     PRIMARY KEY (run_id, user_id, fact_id)
   )`,
+  // When each step of a run's workflow started, for the run's live step flow (calls are placed under the step running when they started).
+  `CREATE TABLE IF NOT EXISTS run_stages (
+    run_id TEXT NOT NULL REFERENCES runs (id),
+    stage TEXT NOT NULL,
+    started_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS run_stages_run ON run_stages (run_id, started_at)`,
   `CREATE TABLE IF NOT EXISTS sign_in_attempts (
     key TEXT PRIMARY KEY,
     failures INTEGER NOT NULL,
