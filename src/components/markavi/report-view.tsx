@@ -4,12 +4,14 @@ import { useI18n, useT } from "@/components/i18n-provider";
 import { localeOf } from "@/lib/i18n/languages";
 import { euEntryText, euNoneText } from "@/lib/report/eu-text";
 import { Badge } from "@/components/ui/badge";
+import { LinkPreview } from "@/components/markavi/link-preview";
 import type { MessageKey } from "@/lib/i18n/translate";
 import type { Analysis, DeepDiveReport, Fact, MarketReport, Report, Source } from "@/lib/report/schema";
 
 /**
  * A report, section by section. Every fact shows the number of its source
- * ([1], [2]: its place in the source list) and its quote on hover; analysis
+ * ([1], [2]: its place in the source list), with a preview card of the source
+ * and its quote on hover or keyboard focus; analysis
  * and estimates are labelled as such.
  */
 
@@ -27,9 +29,9 @@ function Cite({ fact, report }: { fact: Fact; report: Report }) {
       {fact.sourceIds.map((id) => {
         const s = source.get(id);
         return s ? (
-          <a key={id} href={s.url} target="_blank" rel="noopener noreferrer" title={`“${fact.quote}” — ${s.title}`} aria-label={t("report.citeLabel", { n: number.get(id) ?? "", quote: fact.quote, title: s.title })} className="ml-0.5 align-super text-[11px] text-blue-700 hover:underline dark:text-blue-400">
+          <LinkPreview key={id} source={s} runId={report.runId} quote={fact.quote} aria-label={t("report.citeLabel", { n: number.get(id) ?? "", quote: fact.quote, title: s.title })} className="ml-0.5 align-super text-[11px] text-blue-700 hover:underline dark:text-blue-400">
             [{number.get(id)}]
-          </a>
+          </LinkPreview>
         ) : null;
       })}
     </>
@@ -79,17 +81,35 @@ function AnalysisList({ items, report }: { items: Analysis[]; report: Report }) 
   );
 }
 
+/** The first sentences the report quotes from each source, for its link preview. */
+function firstQuotes(report: Report): Map<string, string> {
+  const quotes = new Map<string, string>();
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      if (o.kind === "fact" && typeof o.quote === "string" && Array.isArray(o.sourceIds)) {
+        for (const id of o.sourceIds as string[]) if (!quotes.has(id)) quotes.set(id, o.quote);
+      }
+      Object.values(o).forEach(walk);
+    }
+  };
+  walk(report.body);
+  return quotes;
+}
+
 export function SourcesList({ report }: { report: Report }) {
   const t = useT();
+  const quotes = firstQuotes(report);
   return (
     <ol className="space-y-2 text-sm">
       {report.sources.map((s: Source, i) => (
         <li key={s.id} className="flex gap-2">
           <span className="w-6 shrink-0 text-muted-foreground">[{i + 1}]</span>
           <span className="min-w-0">
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="break-words hover:underline">
+            <LinkPreview source={s} runId={report.runId} quote={quotes.get(s.id)} className="break-words hover:underline">
               {s.title}
-            </a>
+            </LinkPreview>
             <span className="ml-2 text-xs text-muted-foreground">{s.site}</span>
             {s.official && (
               <Badge variant="secondary" className="ml-2 text-[10px]">

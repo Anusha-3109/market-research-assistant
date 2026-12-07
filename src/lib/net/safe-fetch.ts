@@ -119,11 +119,30 @@ export type FetchImpl = (url: string, init: { method: string; headers: Record<st
 const defaultFetch: FetchImpl = (url, init) =>
   undiciFetch(url, { ...init, dispatcher: agent() }) as unknown as Promise<Response>;
 
+/** A download kept as bytes (a picture), with the same protections as safeFetch. */
+export interface SafeBytesResponse {
+  url: string;
+  finalUrl: string;
+  status: number;
+  contentType: string;
+  bytes: Uint8Array;
+}
+
 export async function safeFetch(
   rawUrl: string,
   options: SafeFetchOptions = {},
   fetchImpl: FetchImpl = defaultFetch,
 ): Promise<SafeResponse> {
+  const { bytes, ...rest } = await safeFetchBytes(rawUrl, options, fetchImpl);
+  return { ...rest, text: new TextDecoder().decode(bytes) };
+}
+
+/** Like safeFetch, but keeps the body as bytes, for a picture. */
+export async function safeFetchBytes(
+  rawUrl: string,
+  options: SafeFetchOptions = {},
+  fetchImpl: FetchImpl = defaultFetch,
+): Promise<SafeBytesResponse> {
   const {
     method = "GET",
     headers = {},
@@ -174,13 +193,13 @@ export async function safeFetch(
       throw new FetchLimitError(`The page is larger than ${Math.round(maxBytes / 1024)} KB.`);
     }
 
-    const text = await readCapped(response, maxBytes);
-    return { url: rawUrl, finalUrl: current.toString(), status: response.status, contentType, text };
+    const bytes = await readCapped(response, maxBytes);
+    return { url: rawUrl, finalUrl: current.toString(), status: response.status, contentType, bytes };
   }
 }
 
-async function readCapped(response: Response, maxBytes: number): Promise<string> {
-  if (!response.body) return "";
+async function readCapped(response: Response, maxBytes: number): Promise<Uint8Array> {
+  if (!response.body) return new Uint8Array();
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -194,7 +213,7 @@ async function readCapped(response: Response, maxBytes: number): Promise<string>
     }
     chunks.push(value);
   }
-  return new TextDecoder().decode(Buffer.concat(chunks));
+  return Buffer.concat(chunks);
 }
 
 /** undici wraps connection errors; find our BlockedUrlError inside. */
