@@ -4,10 +4,12 @@ import { useI18n, useT } from "@/components/i18n-provider";
 import { localeOf } from "@/lib/i18n/languages";
 import { euEntryText, euNoneText } from "@/lib/report/eu-text";
 import { Badge } from "@/components/ui/badge";
+import { ChartTableToggle } from "@/components/markavi/chart-table-toggle";
 import { CompetitorCards } from "@/components/markavi/competitor-cards";
 import { FactNote } from "@/components/markavi/fact-note";
 import { LinkPreview } from "@/components/markavi/link-preview";
 import { OldBadge } from "@/components/markavi/source-age";
+import { hasPriceChart, hasRevenueChart, hasTrendChart, MarketTrendChart, PriceLadder, RelationshipMap, RevenueBars } from "@/components/markavi/report-charts";
 import type { MessageKey } from "@/lib/i18n/translate";
 import type { Analysis, DeepDiveReport, Fact, MarketReport, Report, Source } from "@/lib/report/schema";
 
@@ -41,6 +43,12 @@ export function Cite({ fact, report }: { fact: Fact; report: Report }) {
       <FactNote fact={fact} />
     </>
   );
+}
+
+/** A chart with a Table switch when there is something to draw; otherwise the list alone. */
+function ChartOrTable({ chart, children }: { chart: React.ReactNode; children: React.ReactNode }) {
+  const t = useT();
+  return chart ? <ChartTableToggle labels={{ chart: t("eval.view.chart"), table: t("eval.view.table") }} chart={chart} table={children} /> : <>{children}</>;
 }
 
 function Section({ title, children, empty }: { title: string; children: React.ReactNode; empty?: boolean }) {
@@ -190,6 +198,7 @@ function MarketBody({ report }: { report: MarketReport }) {
         )}
       </Section>
       <Section title={t("report.prices")} empty={b.prices.length === 0}>
+        <ChartOrTable chart={hasPriceChart(report) ? <PriceLadder report={report} /> : null}>
         <ul className="space-y-1.5 text-sm">
           {b.prices.map((p, i) => (
             <li key={i}>
@@ -205,8 +214,10 @@ function MarketBody({ report }: { report: MarketReport }) {
             </li>
           ))}
         </ul>
+        </ChartOrTable>
       </Section>
       <Section title={t("report.marketSize")} empty={b.marketFigures.length === 0}>
+        <ChartOrTable chart={hasTrendChart(report) ? <MarketTrendChart report={report} /> : null}>
         <ul className="space-y-1.5 text-sm">
           {b.marketFigures.map((m, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2">
@@ -221,6 +232,7 @@ function MarketBody({ report }: { report: MarketReport }) {
             </li>
           ))}
         </ul>
+        </ChartOrTable>
       </Section>
       <EuFundingSection report={report} />
       <Section title={t("report.trends")} empty={b.trends.length === 0}>
@@ -252,6 +264,7 @@ function DeepDiveBody({ report }: { report: DeepDiveReport }) {
         <p className="text-sm text-muted-foreground">{t("report.deepIntro", { market: b.company.market })}</p>
       </Section>
       <Section title={t("report.revenue")} empty={b.revenue.length === 0}>
+        <ChartOrTable chart={hasRevenueChart(report) ? <RevenueBars report={report} /> : null}>
         <ul className="space-y-1.5 text-sm">
           {b.revenue.map((r) => (
             <li key={r.fact.id} className="flex flex-wrap items-center gap-2">
@@ -272,7 +285,13 @@ function DeepDiveBody({ report }: { report: DeepDiveReport }) {
             </li>
           ))}
         </ul>
+        </ChartOrTable>
       </Section>
+      {b.relationships.length > 0 && (
+        <Section title={t("report.relationshipsAtGlance")}>
+          <RelationshipMap report={report} />
+        </Section>
+      )}
       {groups.map(([type, list]) => (
         <Section key={type} title={t(`report.group.${type}` as MessageKey)} empty={list.length === 0}>
           <ul className="space-y-1.5 text-sm">
