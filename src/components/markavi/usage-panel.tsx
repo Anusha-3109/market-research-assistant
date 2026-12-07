@@ -11,6 +11,7 @@ import { en } from "@/lib/i18n/en";
 import type { MessageKey } from "@/lib/i18n/translate";
 import type { CallView, ProviderUsage, UsageBreakdown } from "@/lib/usage/breakdown";
 import type { UsageKind } from "@/lib/usage/types";
+import { SpotlightGrid } from "@/components/markavi/spotlight-grid";
 
 /** How many calls the list shows before "Show all". */
 const FIRST_CALLS = 8;
@@ -74,7 +75,7 @@ export function UsagePanel({ runId, refreshKey }: { runId: string; refreshKey: s
   const hasAsk = calls.some((c) => c.step === "ask_report");
 
   return (
-    <div className="space-y-6">
+    <SpotlightGrid cards=".stat-tile" className="space-y-6">
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Tile label={t("usage.cost")} value={`${usd(totals.costUsd)}${totals.costIncomplete ? ` ${t("run.atLeast")}` : ""}`} />
         <Tile label={t("usage.tokens")} value={`${compact(totals.inputTokens)} / ${compact(totals.outputTokens)}`} />
@@ -180,7 +181,7 @@ export function UsagePanel({ runId, refreshKey }: { runId: string; refreshKey: s
           </Button>
         )}
       </section>
-    </div>
+    </SpotlightGrid>
   );
 }
 

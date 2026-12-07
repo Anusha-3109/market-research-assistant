@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useT } from "@/components/i18n-provider";
+import { SpotlightGrid } from "@/components/markavi/spotlight-grid";
 import type { HelpFacts } from "@/lib/help";
 import type { MessageKey } from "@/lib/i18n/translate";
 
@@ -33,15 +34,17 @@ export function HelpView({ facts }: { facts: HelpFacts }) {
         <p className="mt-1 text-sm text-muted-foreground">{t("help.intro")}</p>
       </header>
 
-      <ol className="grid gap-2 sm:grid-cols-5" aria-label={t("help.stepsLabel")}>
-        {STEPS.map(([title, line], i) => (
-          <li key={title} className="rounded-lg border bg-card p-3">
-            <span className="text-xs text-muted-foreground">{i + 1}</span>
-            <p className="text-sm font-medium">{t(title)}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t(line)}</p>
-          </li>
-        ))}
-      </ol>
+      <SpotlightGrid cards="ol > li">
+        <ol className="grid gap-2 sm:grid-cols-5" aria-label={t("help.stepsLabel")}>
+          {STEPS.map(([title, line], i) => (
+            <li key={title} className="rounded-lg border bg-card p-3">
+              <span className="text-xs text-muted-foreground">{i + 1}</span>
+              <p className="text-sm font-medium">{t(title)}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{t(line)}</p>
+            </li>
+          ))}
+        </ol>
+      </SpotlightGrid>
 
       <div className="flex flex-wrap gap-2">
         <Link href="/?example=market" className="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm hover:bg-muted">

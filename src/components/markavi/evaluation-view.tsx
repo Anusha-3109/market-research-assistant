@@ -1,5 +1,6 @@
 import { Check, ChevronDown, X } from "lucide-react";
 import { ChartTableToggle } from "@/components/markavi/chart-table-toggle";
+import { SpotlightCard, SpotlightGrid } from "@/components/markavi/spotlight-grid";
 import type { CaseRun } from "@/lib/eval/run";
 import { compareModels, compareRounds, costRange, type EvaluationPage, type JudgeStat, type Round } from "@/lib/eval/results-page";
 import { localeOf, type Language } from "@/lib/i18n/languages";
@@ -43,12 +44,13 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
 
 function Tile({ value, label, good }: { value: string; label: string; good: boolean }) {
   return (
-    <div
+    <SpotlightCard
+      color={good ? "rgb(16 185 129)" /* emerald-500 */ : "rgb(245 158 11)" /* amber-500 */}
       className={`rounded-lg border border-t-[3px] px-3 py-2.5 shadow-[var(--card-shadow)] ${good ? "border-emerald-200 border-t-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:border-t-emerald-400 dark:bg-emerald-950 dark:text-emerald-200" : "border-amber-200 border-t-amber-500 bg-amber-50 text-amber-900 dark:border-amber-900 dark:border-t-amber-400 dark:bg-amber-950 dark:text-amber-200"}`}
     >
       <div className="text-2xl font-semibold tabular-nums">{value}</div>
       <div className="text-xs">{label}</div>
-    </div>
+    </SpotlightCard>
   );
 }
 
@@ -407,7 +409,7 @@ export function EvaluationView({ data, tr, language }: { data: EvaluationPage | 
       </header>
 
       <Section title={tr("eval.headline")} intro={tr("eval.headlineIntro")}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+        <SpotlightGrid className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           <Tile value={String(tot.wrongCompanies)} label={tr("eval.tile.wrong")} good={tot.wrongCompanies === 0} />
           <Tile value={String(tot.guessedNames)} label={tr("eval.tile.guessed")} good={tot.guessedNames === 0} />
           <Tile value={tot.revenue} label={tr("eval.tile.revenue")} good={tot.revenue === "100%"} />
@@ -415,7 +417,7 @@ export function EvaluationView({ data, tr, language }: { data: EvaluationPage | 
           <Tile value={recall} label={tr("eval.tile.companies")} good={(tot.recall ?? 0) >= 0.8} />
           <Tile value={tot.ask} label={tr("eval.tile.ask")} good={tot.ask === "100%"} />
           <Tile value={tot.prices} label={tr("eval.tile.prices")} good={tot.prices === "100%"} />
-        </div>
+        </SpotlightGrid>
       </Section>
 
       <Section title={tr("eval.measured")}>

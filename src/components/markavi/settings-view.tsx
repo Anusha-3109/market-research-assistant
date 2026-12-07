@@ -18,6 +18,7 @@ import type { AnswerStyle } from "@/lib/agent/answer-style";
 import type { Generation } from "@/lib/agent/generation";
 import type { FeedbackStats } from "@/lib/feedback";
 import type { ModelStat } from "@/lib/eval/results-page";
+import { SpotlightGrid } from "@/components/markavi/spotlight-grid";
 
 type Tab = "general" | "how" | "admin";
 type AdminTab = "dashboard" | "analytics" | "monitoring" | "controls";
@@ -90,7 +91,7 @@ export function SettingsView({
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+      <SpotlightGrid cards=".stat-tile" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === "general" && (
           <div className="space-y-4">
             <ModelChoice initial={model} stats={stats} />
@@ -133,7 +134,7 @@ export function SettingsView({
             )}
           </div>
         )}
-      </div>
+      </SpotlightGrid>
     </div>
   );
 }
