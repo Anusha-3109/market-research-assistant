@@ -11,6 +11,7 @@ import { useI18n } from "@/components/i18n-provider";
 import { localeOf } from "@/lib/i18n/languages";
 import { ReportChanges } from "@/components/markavi/report-changes";
 import { ReportRating } from "@/components/markavi/report-rating";
+import { AgeNotice } from "@/components/markavi/source-age";
 import { ReportView, SourcesList } from "@/components/markavi/report-view";
 import { DeepDiveReviewCard, MarketReviewCard, SaveCard } from "@/components/markavi/review-cards";
 import { StatusBadge } from "@/components/markavi/status-badge";
@@ -177,7 +178,7 @@ export function RunView({ runId }: { runId: string }) {
 
       {pending?.kind === "review" && (pending as MarketReviewRequest).mode === "market" && <MarketReviewCard request={pending as MarketReviewRequest} decide={decide} busy={busy} />}
       {pending?.kind === "review" && (pending as DeepDiveReviewRequest).mode === "deep_dive" && <DeepDiveReviewCard request={pending as DeepDiveReviewRequest} decide={decide} busy={busy} />}
-      {pending?.kind === "save" && <SaveCard request={pending as SaveRequest} decide={decide} busy={busy} />}
+      {pending?.kind === "save" && <SaveCard request={pending as SaveRequest} decide={decide} busy={busy} report={state.report} />}
 
       {state.report && (
         <Tabs defaultValue="report">
@@ -188,6 +189,7 @@ export function RunView({ runId }: { runId: string }) {
           </TabsList>
           <TabsContent value="report" className="surface-card px-5 py-2">
             {state.saved && <ReportChanges report={state.report} />}
+            <AgeNotice report={state.report} className="mt-3" />
             <ReportView report={state.report} />
             {state.saved && <ReportRating runId={runId} />}
           </TabsContent>

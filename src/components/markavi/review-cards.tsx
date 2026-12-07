@@ -10,6 +10,8 @@ import type { SaveRequest } from "@/lib/agent/common";
 import type { DeepDiveReviewRequest } from "@/lib/agent/deep-dive";
 import type { MarketReviewRequest } from "@/lib/agent/market";
 import type { MessageKey } from "@/lib/i18n/translate";
+import type { Report } from "@/lib/report/schema";
+import { AgeNotice } from "@/components/markavi/source-age";
 
 type Decide = (decision: unknown) => Promise<void>;
 
@@ -176,7 +178,7 @@ const COUNT_KEYS: Record<string, MessageKey> = {
   events: "save.count.events",
 };
 
-export function SaveCard({ request, decide, busy }: { request: SaveRequest; decide: Decide; busy: boolean }) {
+export function SaveCard({ request, decide, busy, report }: { request: SaveRequest; decide: Decide; busy: boolean; report?: Report | null }) {
   const t = useT();
   const [title, setTitle] = useState(request.title);
   const counts = Object.entries(request.counts).filter(([, n]) => n > 0);
@@ -186,6 +188,7 @@ export function SaveCard({ request, decide, busy }: { request: SaveRequest; deci
         {counts.map(([k, n]) => `${n} ${COUNT_KEYS[k] ? t(COUNT_KEYS[k]) : k.replace(/([A-Z])/g, " $1").toLowerCase()}`).join(" · ")}
       </p>
       {request.limitHit && <p className="mb-3 text-sm text-amber-700 dark:text-amber-400">{request.limitHit}</p>}
+      {report && <AgeNotice report={report} className="mb-3" />}
       {request.removed.length > 0 && (
         <details className="mb-2 text-sm">
           <summary className="cursor-pointer text-muted-foreground">{t("save.changed", { n: request.removed.length })}</summary>
