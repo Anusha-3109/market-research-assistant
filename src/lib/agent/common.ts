@@ -16,7 +16,7 @@ import type { Fetched } from "@/lib/sources/tools";
 import type { CompanyRef, FilingHit, FilingRef, ReportedFigure } from "@/lib/sources/sec";
 import type { PageContent, SearchResult } from "@/lib/sources/types";
 import type { CordisProject } from "@/lib/sources/cordis";
-import type { PageLink } from "@/lib/sources/free";
+import type { PageLink, PageOffer } from "@/lib/sources/free";
 
 /** What the workflows need from the source layer (SourceTools provides it). */
 export interface Sources {
@@ -24,6 +24,8 @@ export interface Sources {
   readPage(url: string, opts?: { preferDirect?: boolean }): Promise<Fetched<PageContent>>;
   /** The links in a page's own HTML, footer included. Optional: without it, legal-notice addresses are guessed. */
   pageLinks?(url: string): Promise<Fetched<PageLink[]>>;
+  /** The prices a page's HTML states for search engines. Optional: without it, only the page's text is read for prices. */
+  pageOffers?(url: string): Promise<Fetched<PageOffer[]>>;
   secCompany(ticker: string): Promise<Fetched<CompanyRef>>;
   secFilings(cik: string, forms?: string[], limit?: number): Promise<Fetched<FilingRef[]>>;
   secPressReleases(filing: FilingRef): Promise<Fetched<string[]>>;
@@ -69,6 +71,11 @@ export class BudgetedSources implements Sources {
     if (!this.inner.pageLinks) throw new Error("page links are not available");
     await this.budget.check("page_read");
     return this.inner.pageLinks(url);
+  });
+  pageOffers = asTool("page_offers", async (url: string) => {
+    if (!this.inner.pageOffers) throw new Error("page price data is not available");
+    await this.budget.check("page_read");
+    return this.inner.pageOffers(url);
   });
   secCompany = asTool("sec_company", (ticker: string) => this.inner.secCompany(ticker));
   secFilings = asTool("sec_filings", (cik: string, forms?: string[], limit?: number) => this.inner.secFilings(cik, forms, limit));

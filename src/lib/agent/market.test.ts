@@ -2,7 +2,7 @@ import type { Client } from "@libsql/client";
 import { MemorySaver } from "@langchain/langgraph";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_LIMITS, type RunLimits } from "@/lib/agent/budget";
-import { cleanOtherNames, firstWordBrand, legalAddressIn, makerProductPage, repeatsListed, MAX_CHECKED, MAX_KEPT, mentionsProduct, pickArticles, productWords, rankCandidates, siteOfBrand, type MarketReviewRequest } from "@/lib/agent/market";
+import { cleanOtherNames, firstWordBrand, legalAddressIn, makerProductPage, repeatsListed, MAX_CHECKED, MAX_KEPT, mentionsProduct, pickArticles, productWords, rankCandidates, showsCurrency, siteOfBrand, type MarketReviewRequest } from "@/lib/agent/market";
 import { ResearchRunner } from "@/lib/agent/runner";
 import { FakeSources, ScriptedModel, type FakeData, type Script } from "@/lib/agent/test-fakes";
 import { openDatabase } from "@/lib/db";
@@ -908,6 +908,41 @@ describe("product words and legal addresses", () => {
 });
 
 describe("prices behind forms", () => {
+  it("reads the prices a JavaScript pricing page states in its HTML for search engines", async () => {
+    const base = script();
+    const fakeData: FakeData = {
+      ...data,
+      // The reader gets almost nothing from the page; its HTML states the price in EUR.
+      pages: { ...data.pages, "https://protokolla.test/faq": { title: "Protokolla Preise", text: "Protokolla Preise\nLoading…" } },
+      offers: { "https://protokolla.test/faq": [{ name: "Team — monatlich", amount: "49.99", currency: "EUR", unit: "user" }] },
+    };
+    const { runner: r, fakes } = runner({
+      data: fakeData,
+      script: script({
+        verify_competitor: (user, n) => ({ ...(base.verify_competitor(user, n) as object), prices: [] }),
+        read_prices: (user) =>
+          user.includes("Team — monatlich: 49.99 EUR per user")
+            ? { prices: [{ plan: "Team", amount: 49.99, currency: "EUR", period: "per_month", quote: "Team — monatlich: 49.99 EUR per user" }] }
+            : { prices: [] },
+      }),
+    });
+    const first = await r.start("market", input);
+    const second = await r.resume(first.runId, { action: "approve" });
+    expect(fakes.get(first.runId)!.sources.read).toContain("offers:https://protokolla.test/faq");
+    const price = (second.report as MarketReport).body.prices.find((p) => p.competitorId === "C1");
+    expect(price).toMatchObject({ status: "found", amount: 49.99, currency: "EUR" });
+    const source = (second.report as MarketReport).sources.find((x) => x.id === price!.fact!.sourceIds[0]);
+    expect(source).toMatchObject({ url: "https://protokolla.test/faq", official: true });
+  });
+
+  it("knows whether a page shows the country's currency", () => {
+    expect(showsCurrency("Team: 49,99 € pro Monat", "EUR")).toBe(true);
+    expect(showsCurrency("Team: 49.99 EUR", "EUR")).toBe(true);
+    expect(showsCurrency("Pro is $18 per seat", "EUR")).toBe(false);
+    expect(showsCurrency("Pro is $18 per seat", "USD")).toBe(true);
+    expect(showsCurrency("Pris: 99 SEK", "SEK")).toBe(true);
+  });
+
   it("searches the competitor's own site for a price page when its home page shows none", async () => {
     const base = script();
     const { runner: r, fakes } = runner({

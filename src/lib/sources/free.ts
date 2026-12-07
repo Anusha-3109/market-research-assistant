@@ -170,6 +170,76 @@ export async function siteLinks(url: string, fetchImpl?: FetchImpl): Promise<Pag
   return links.slice(0, 500);
 }
 
+/** A price a page states for search engines (a schema.org Offer in its JSON-LD). */
+export interface PageOffer {
+  name: string;
+  amount: string;
+  currency: string;
+  /** What one price is for ("seat"), when the page says. */
+  unit: string | null;
+}
+
+const oneLine = (text: string, max: number) => text.replace(/\s+/g, " ").trim().slice(0, max);
+
+/**
+ * The offers in a page's JSON-LD blocks. Plan cards drawn by JavaScript reach the
+ * page readers nearly empty (tldv.io/de/pricing: 155 characters), while the HTML
+ * states the same prices for search engines ("Pro — billed monthly", 29.00 EUR).
+ */
+export function offersInHtml(html: string): PageOffer[] {
+  const $ = cheerio.load(html);
+  const offers: PageOffer[] = [];
+  const visit = (node: unknown, product: string | null, depth: number) => {
+    if (depth > 10 || !node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const n of node) visit(n, product, depth + 1);
+      return;
+    }
+    const o = node as Record<string, unknown>;
+    const types = [o["@type"]].flat().map(String);
+    const name = typeof o.name === "string" && o.name.trim() ? oneLine(o.name, 120) : null;
+    const price = typeof o.price === "number" ? String(o.price) : typeof o.price === "string" ? o.price.trim() : "";
+    if (types.includes("Offer") && /^\d+(\.\d+)?$/.test(price) && typeof o.priceCurrency === "string" && /^[A-Za-z]{3}$/.test(o.priceCurrency)) {
+      const spec = o.priceSpecification as Record<string, unknown> | undefined;
+      const unit = spec && typeof spec.unitText === "string" && spec.unitText.trim() ? oneLine(spec.unitText, 40) : null;
+      offers.push({ name: name ?? product ?? "Offer", amount: price, currency: o.priceCurrency.toUpperCase(), unit });
+    }
+    const inner = types.some((t) => t === "Product" || t === "SoftwareApplication" || t === "Service") ? (name ?? product) : product;
+    for (const [key, value] of Object.entries(o)) if (key !== "priceSpecification") visit(value, inner, depth + 1);
+  };
+  $('script[type="application/ld+json"]').each((_, el) => {
+    try {
+      visit(JSON.parse($(el).text()), null, 0);
+    } catch {
+      // Not valid JSON: skipped.
+    }
+  });
+  const seen = new Set<string>();
+  return offers
+    .filter((p) => {
+      const key = `${p.name}|${p.amount}|${p.currency}|${p.unit}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 40);
+}
+
+/** The prices a page's own HTML states for search engines (free direct download). */
+export async function pageOffers(url: string, fetchImpl?: FetchImpl): Promise<PageOffer[]> {
+  const response = await get("plain_reader", url, fetchImpl, { headers: { Accept: "text/html,application/xhtml+xml" }, maxBytes: LINKS_MAX_BYTES });
+  const offers = offersInHtml(response.text);
+  if (offers.length === 0) throw new ProviderError("plain_reader", "no_results", "no price data in the page's HTML");
+  return offers;
+}
+
+/** The offers as lines added to the page's text, so a price read from them has a quote in the page. */
+export function offersText(offers: readonly PageOffer[]): string {
+  if (offers.length === 0) return "";
+  const lines = offers.map((o) => `- ${o.name}: ${o.amount} ${o.currency}${o.unit ? ` per ${o.unit}` : ""}`);
+  return `\n\nPrices stated in the page's data for search engines:\n${lines.join("\n")}`;
+}
+
 /** An archived copy older than this is not used: prices and markets change. */
 export const ARCHIVE_MAX_AGE_DAYS = 365;
 

@@ -4,6 +4,7 @@ import type { ModelCaller } from "@/lib/agent/model";
 import { extractSection, type CompanyRef, type FilingHit, type FilingRef, type ReportedFigure } from "@/lib/sources/sec";
 import type { Fetched } from "@/lib/sources/tools";
 import type { CordisProject } from "@/lib/sources/cordis";
+import type { PageOffer } from "@/lib/sources/free";
 import type { PageContent, SearchResult } from "@/lib/sources/types";
 import type { UsageRecorder } from "@/lib/usage/recorder";
 
@@ -53,6 +54,8 @@ export interface FakeData {
   pages?: Record<string, { title: string; text: string; finalUrl?: string }>;
   /** Links in a page's own HTML (footer included). Without it, pageLinks fails like a page that cannot be downloaded. */
   links?: Record<string, { label: string; url: string }[]>;
+  /** Prices in a page's HTML for search engines. Without it, pageOffers fails like a page without such data. */
+  offers?: Record<string, PageOffer[]>;
   company?: CompanyRef;
   filings?: FilingRef[];
   pressReleases?: Record<string, string[]>;
@@ -98,6 +101,14 @@ export class FakeSources implements Sources {
     const links = this.data.links?.[url];
     if (!links) throw new Error(`Links not available: ${url}`);
     return fetched(links, "plain_reader");
+  }
+
+  async pageOffers(url: string) {
+    this.read.push(`offers:${url}`);
+    await this.record("page_reading", "page_read", "plain_reader");
+    const offers = this.data.offers?.[url];
+    if (!offers) throw new Error(`No price data: ${url}`);
+    return fetched(offers, "plain_reader");
   }
 
   async secCompany() {

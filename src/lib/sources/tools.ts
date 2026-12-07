@@ -2,7 +2,7 @@ import type { FetchImpl } from "@/lib/net/safe-fetch";
 import { toolOf, type ToolName } from "@/lib/sources/switches";
 import { cacheKey, FetchCache, TTL } from "@/lib/sources/cache";
 import type { FirecrawlClient } from "@/lib/sources/firecrawl";
-import { duckDuckGoSearch, googleNewsSearch, plainRead, siteLinks, waybackRead, wikipediaLookup, type CompanyBasics, type PageLink } from "@/lib/sources/free";
+import { duckDuckGoSearch, googleNewsSearch, pageOffers, plainRead, siteLinks, waybackRead, wikipediaLookup, type CompanyBasics, type PageLink, type PageOffer } from "@/lib/sources/free";
 import type { CompanyRef, FilingHit, FilingRef, ReportedFigure, SecClient } from "@/lib/sources/sec";
 import type { CordisClient, CordisProject } from "@/lib/sources/cordis";
 import type { TavilyClient } from "@/lib/sources/tavily";
@@ -224,6 +224,13 @@ export class SourceTools {
     // Last: a saved copy in the Internet Archive, for pages that turn every tool away.
     attempts.push({ provider: "wayback", run: async () => ({ value: await waybackRead(url, this.deps.fetchImpl), credits: 0 }) });
     return this.withFallback("page reading", "page_read", cacheKey("page", url), TTL.page, attempts, { target: url, count: characters });
+  }
+
+  /** The prices a page's own HTML states for search engines (free direct download only). */
+  async pageOffers(url: string): Promise<Fetched<PageOffer[]>> {
+    return this.withFallback("page reading", "page_read", cacheKey("offers", url), TTL.page, [
+      { provider: "plain_reader", run: async () => ({ value: await pageOffers(url, this.deps.fetchImpl), credits: 0 }) },
+    ], { target: url, count: items });
   }
 
   /** The links in a page's own HTML, footer included (free direct download only). */

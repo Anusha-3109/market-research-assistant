@@ -15,6 +15,7 @@ import { JUDGE_MODELS, judgeFigures, type FigureJudgement } from "@/lib/eval/jud
 import { scoreAnswers, scoreDeepDive, scoreEuFunding, scoreIntegrity, scoreMarket, type EuFundingScore, type AskScore, type DeepDiveScore, type Integrity, type MarketScore } from "@/lib/eval/score";
 import type { Report } from "@/lib/report/schema";
 import { createSourceTools } from "@/lib/sources";
+import { offersText } from "@/lib/sources/free";
 import type { FilingRef } from "@/lib/sources/sec";
 import { UsageRecorder } from "@/lib/usage/recorder";
 import type { RunTotals } from "@/lib/usage/types";
@@ -78,6 +79,13 @@ export class RecordingSources implements Sources {
   async pageLinks(url: string) {
     if (!this.inner.pageLinks) throw new Error("page links are not available");
     return this.inner.pageLinks(url);
+  }
+  async pageOffers(url: string) {
+    if (!this.inner.pageOffers) throw new Error("page price data is not available");
+    const result = await this.inner.pageOffers(url);
+    // The workflow adds these lines to the page's text; quotes from them are checked against it.
+    this.keep(url, offersText(result.value));
+    return result;
   }
   async secDocument(url: string) {
     const result = await this.inner.secDocument(url);

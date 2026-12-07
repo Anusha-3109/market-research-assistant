@@ -8,6 +8,7 @@ import { countryTld, onCountryDomain, countryCurrency, cordisCountryCode } from 
 import { amountInQuote, emptyEvidence, Evidence, hostOf, matchQuote, normaliseForQuote, sameSite, siteOf, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
 import type { MarketReport, Report } from "@/lib/report/schema";
+import { offersText } from "@/lib/sources/free";
 import type { PageContent } from "@/lib/sources/types";
 import { wrapUntrusted } from "@/lib/sources/untrusted";
 
@@ -609,6 +610,22 @@ export function isTimeout(error: unknown): boolean {
   return error instanceof Error && error.name === "TimeoutError";
 }
 
+/** A pricing page shorter than this was probably drawn by JavaScript: its HTML's price data is read too. */
+const OFFERS_BELOW_CHARS = 2_000;
+
+const CURRENCY_MARK: Record<string, RegExp> = {
+  EUR: /€|\bEUR\b/,
+  GBP: /£|\bGBP\b/,
+  USD: /\$|\bUSD\b/,
+  JPY: /¥|\bJPY\b/,
+  INR: /₹|\bINR\b/,
+};
+
+/** Whether a page's text shows any amount sign or code of the currency ("€" or "EUR"). */
+export function showsCurrency(text: string, currency: string): boolean {
+  return (CURRENCY_MARK[currency] ?? new RegExp(`\\b${currency}\\b`)).test(text);
+}
+
 /** The name part of a site's address: "https://www.protokolla.de/preise" → "protokolla". */
 export function brandLabel(url: string): string {
   return siteOf(url).split(".")[0].replace(/[^a-z0-9]/g, "");
@@ -1146,9 +1163,21 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
      */
     const readPricePage = async (competitor: Competitor, url: string, checkOwner = false) => {
       readForPrices.add(url);
-      const page = (await deps.sources.readPage(url)).value;
+      const read = (await deps.sources.readPage(url)).value;
       alreadyRead.add(url);
-      if (!competitor.website || !sameSite(page.finalUrl || page.url, competitor.website)) return;
+      if (!competitor.website || !sameSite(read.finalUrl || read.url, competitor.website)) return;
+      // Plan cards drawn by JavaScript can reach the readers nearly empty (tldv.io/de/pricing: 155
+      // characters) or in another currency, while the page's HTML states its prices for search
+      // engines. Those are added to the page's text as lines, so a price read from them has a quote.
+      let page = read;
+      if (deps.sources.pageOffers && (read.text.length < OFFERS_BELOW_CHARS || (local && !showsCurrency(read.text, local)))) {
+        try {
+          page = { ...read, text: read.text + offersText((await deps.sources.pageOffers(read.finalUrl || url)).value) };
+        } catch (error) {
+          if ((error as Error).name === "LimitReachedError") throw error;
+          // No such data: the page's text is read as it is.
+        }
+      }
       const sourceId = evidence.addSource(
         { url: page.finalUrl || page.url, title: page.title || `${competitor.name} prices`, text: page.text, archived: page.archived },
         { type: "company_site", official: true },
