@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n-provider";
+import { SpotlightGrid } from "@/components/markavi/spotlight-grid";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -98,7 +99,7 @@ export function StartForm() {
 
   return (
     <div className="w-full max-w-xl">
-      <div role="tablist" aria-label={t("start.mode")} className="mx-auto mb-4 flex w-fit gap-1 rounded-lg border bg-card p-1">
+      <SpotlightGrid cards='[role="tab"]' role="tablist" aria-label={t("start.mode")} className="mx-auto mb-4 flex w-fit gap-1 rounded-lg border bg-card p-1">
         {(Object.keys(MODES) as Mode[]).map((m) => {
           const Icon = MODES[m].icon;
           return (
@@ -121,7 +122,7 @@ export function StartForm() {
             </button>
           );
         })}
-      </div>
+      </SpotlightGrid>
 
       <form onSubmit={submit} className="surface-card p-5">
         <p className="mb-4 text-sm text-muted-foreground">{t(config.description)}</p>

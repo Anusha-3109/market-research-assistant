@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { LanguageRoot } from "@/components/language-root";
+import { DotGridBackground } from "@/components/markavi/dot-grid-background";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -28,6 +29,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="markavi-bg flex min-h-full flex-col font-sans text-foreground">
+        {/* A calm grid of faint coral dots behind every page, lit around the pointer. */}
+        <DotGridBackground />
         {/* The language is read from the request's cookie, so it streams in with the page. */}
         <Suspense fallback={null}>
           <LanguageRoot>{children}</LanguageRoot>

@@ -140,13 +140,13 @@
     @apply font-sans;
   }
 }
-/* The page background: Sunrise in light (amber to coral), Sand in dark (warm charcoal). */
+/* The page background: Blush in light (a soft coral tint), Dusk in dark (a warm blend: ember to plum). */
 .markavi-bg {
-  background: linear-gradient(160deg, #faeeda 0%, #fbf4ea 50%, #faece7 100%);
-  background-attachment: fixed;
+  background: #fdf1ec;
 }
 .dark .markavi-bg {
-  background: #1a1814;
+  background: linear-gradient(160deg, #1f1611 0%, #1a1513 50%, #1e1418 100%);
+  background-attachment: fixed;
 }
 
 /* A card on any page: solid, bordered, with a soft shadow, so it stands out from the background. */

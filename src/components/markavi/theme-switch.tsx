@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<Theme, typeof Sun> = { light: Sun, dark: Moon, system: Monitor };
 
-/** The theme menu at the top right: Light (Sunrise), Dark (Sand) or the device's setting. Kept on this device. Built like the language menu. */
+/** The theme menu at the top right: Light (Blush), Dark (Dusk) or the device's setting. Kept on this device. Built like the language menu. */
 export function ThemeSwitch({ className }: { className?: string }) {
   const t = useT();
   const menu = useRef<HTMLDetailsElement>(null);

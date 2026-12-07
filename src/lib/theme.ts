@@ -1,5 +1,5 @@
 /**
- * Light or dark: Sunrise in light, Sand in dark (globals.css). The choice is kept
+ * Light or dark: Blush in light, Dusk in dark (globals.css). The choice is kept
  * on the device (localStorage); "system" follows the device's own setting.
  */
 export const THEMES = ["light", "dark", "system"] as const;
