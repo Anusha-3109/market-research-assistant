@@ -122,16 +122,9 @@ function script(overrides: Partial<Script> = {}): Script {
         },
       ],
     }),
+    // From the earnings releases only (S…).
     customers_partners_events: (user) => ({
-      relationships: [
-        {
-          company: "Microsoft",
-          type: "partner",
-          note: null,
-          sourceRef: "R2",
-          quote: "Cerence and Microsoft partner on a mobile work agent",
-        },
-      ],
+      relationships: [],
       customerWins: [
         {
           customerName: "BYD",
@@ -150,6 +143,20 @@ function script(overrides: Partial<Script> = {}): Script {
           quote: "A major Japanese automaker selected Cerence xUI",
         },
       ],
+      events: [],
+    }),
+    // From the news results only (R…).
+    customers_partners_events_news: () => ({
+      relationships: [
+        {
+          company: "Microsoft",
+          type: "partner",
+          note: null,
+          sourceRef: "R2",
+          quote: "Cerence and Microsoft partner on a mobile work agent",
+        },
+      ],
+      customerWins: [],
       events: [
         {
           date: "2026-08-13",
@@ -283,6 +290,40 @@ describe("deep-dive workflow", () => {
     expect(checkReport(saved).ok).toBe(true);
     expect(saved.body.openings.smallCompany).toHaveLength(1);
     expect(saved.body.risks[0].basedOn).toContain("D1");
+  });
+
+  it("reads releases and news in separate calls, keeps a customer named only in a release, and keeps a company named in both once", async () => {
+    const seen: { releases: string; news: string } = { releases: "", news: "" };
+    const split = script({
+      customers_partners_events: (user) => {
+        seen.releases = user;
+        return {
+          relationships: [{ company: "Volkswagen", type: "customer", note: null, sourceRef: sourceIn(user, "BYD"), quote: "BYD will use Cerence xUI" }],
+          customerWins: [],
+          events: [],
+        };
+      },
+      customers_partners_events_news: (user) => {
+        seen.news = user;
+        return {
+          relationships: [
+            { company: "Volkswagen", type: "customer", note: null, sourceRef: sourceIn(seen.releases, "BYD"), quote: "BYD will use Cerence xUI" },
+            { company: "Microsoft", type: "partner", note: null, sourceRef: "R2", quote: "Cerence and Microsoft partner on a mobile work agent" },
+          ],
+          customerWins: [],
+          events: [],
+        };
+      },
+    });
+    const { runner } = makeRunner(split);
+    const first = await runner.start("deep_dive", input);
+    expect(seen.releases).toContain("earnings release, 8-K filed");
+    expect(seen.releases).not.toContain("News results:");
+    expect(seen.news).toContain("News results:");
+    expect(seen.news).not.toContain("earnings release, 8-K filed"); // no release text in the news call
+    const names = (first.pending as DeepDiveReviewRequest).relationships.map((r) => `${r.company}:${r.type}`);
+    expect(names.filter((n) => n === "Volkswagen:customer")).toHaveLength(1); // named in both calls, kept once
+    expect(names).toContain("Microsoft:partner");
   });
 
   it("takes out a customer name the quote does not contain, and keeps the win unnamed", async () => {

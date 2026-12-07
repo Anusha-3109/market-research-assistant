@@ -1,0 +1,101 @@
+{
+ "stamp": "2026-12-07T09-15-42",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "–",
+  "runs": 1,
+  "checkedRuns": 1,
+  "failedRuns": 0,
+  "recall": null,
+  "wrongCompanies": 0,
+  "prices": "–",
+  "revenue": "100%",
+  "labels": "100%",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "97%",
+  "ask": "100%",
+  "euFunding": "–",
+  "avgCostUsd": 0.014305199999999999,
+  "avgSeconds": 68
+ },
+ "runs": [
+  {
+   "caseId": "cerence",
+   "keyStatus": "checked",
+   "runId": "run-1bd445cd-a7cc-4720-bbd0-b7e82866f3ca",
+   "startedAt": "2026-12-07T09:15:42.922Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 68,
+   "usage": {
+    "runId": "run-1bd445cd-a7cc-4720-bbd0-b7e82866f3ca",
+    "steps": 49,
+    "failedSteps": 1,
+    "inputTokens": 23255,
+    "outputTokens": 3127,
+    "credits": 0,
+    "costUsd": 0.014305199999999999,
+    "costIncomplete": false,
+    "latencyMs": 67971,
+    "searches": 43,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 38,
+     "numbersBacked": 37,
+     "amounts": {
+      "checked": 5,
+      "backed": 1
+     },
+     "quotes": {
+      "checked": 34,
+      "found": 34,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 4,
+      "correct": 4,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2025-06-30"
+      ]
+     },
+     "oneOffSeparated": true,
+     "relationships": {
+      "expected": 12,
+      "found": 10,
+      "labelCorrect": 10,
+      "wrongLabel": [],
+      "missing": [
+       "NVIDIA",
+       "Audi"
+      ],
+      "notInKey": [
+       "Samsung (partner)",
+       "BYD (customer)",
+       "Mercedes (customer)",
+       "Geely (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 5,
+     "problems": [],
+     "gaps": []
+    },
+    "euFunding": null,
+    "figures": null
+   }
+  }
+ ]
+}

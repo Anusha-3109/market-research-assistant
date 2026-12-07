@@ -544,7 +544,12 @@ are rarely right: some sites choose the currency by the visitor's location (tl;d
 shows USD to Markavi), many medical tools say "contact sales", and the Dutch run is
 slow enough to hit the five-minute limit before reading prices. Results vary from
 run to run (Sally's EUR price was found in one run and not in the next). The deep-dive
-finds few of SoundHound's partners and customers. The strength is the evidence: no
+missed some partners and customers: reading earnings releases and news in separate model
+calls (7 December) raised SoundHound from 0 to 3 of its 5 and Cerence from 8 to 10 of 12,
+with every label right and no guessed name
+([eval/results/relationships-2026-12-07-soundhound.md](eval/results/relationships-2026-12-07-soundhound.md),
+[…-cerence.md](eval/results/relationships-2026-12-07-cerence.md)); NVIDIA, OpenAI and
+Audi are still missed. The strength is the evidence: no
 wrong company, no guessed name, and every fact found again in its source.
 
 **EU funding (CORDIS).** Both report types end with the EU-funded research projects of

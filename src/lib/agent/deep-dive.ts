@@ -296,6 +296,52 @@ export function buildDeepDiveGraph(deps: AgentDeps, checkpointer?: BaseCheckpoin
     return { revenue: [...totals, ...oneOff], derived, evidence: evidence.snapshot() };
   });
 
+  /**
+   * Relationships, customer wins and events, asked for in two calls: one for the
+   * earnings releases (S…), one for the news results (R…). The lists are joined;
+   * the code that follows checks every item as before (quote on its page, no
+   * guessed names, no duplicates).
+   */
+  const readActivity = async (
+    name: string,
+    releaseTexts: string[],
+    results: { ref: string; title: string; url: string; snippet: string; published: string | null }[],
+  ): Promise<z.infer<typeof activitySchema>> => {
+    const rules =
+      "relationships with other companies (competitor, partner, supplier or customer); customer wins (an automaker or other buyer choosing its product); and dated events. " +
+      'A named company that already uses the product and expands, renews or adds to its use ("X increased adoption") is a customer relationship too. ' +
+      'Relationships are named companies only: a customer the source does not name ("a major Japanese automaker") goes only under customer wins. ' +
+      'For a customer win, set customerName to the customer\'s name exactly as the quote writes it (e.g. "BYD") and customerDescription to the same name. ' +
+      'Only when the quote does not name the customer, set customerName to null and put the source\'s own words in customerDescription (e.g. "a major Japanese automaker"). ' +
+      "Dates as YYYY-MM-DD. Cite each item's source ID or result ID in sourceRef.";
+    const parts: z.infer<typeof activitySchema>[] = [];
+    if (releaseTexts.length) {
+      parts.push(
+        await deps.model.structured(
+          "customers_partners_events",
+          activitySchema,
+          system(`From ${name}'s earnings releases (source IDs S…), going through every release paragraph by paragraph, list: ${rules}`),
+          releaseTexts.join("\n\n"),
+        ),
+      );
+    }
+    if (results.length) {
+      parts.push(
+        await deps.model.structured(
+          "customers_partners_events_news",
+          activitySchema,
+          system(`From these news results about ${name} (result IDs R…), list: ${rules}`),
+          `News results:\n${formatResults(results)}`,
+        ),
+      );
+    }
+    return {
+      relationships: parts.flatMap((p) => p.relationships),
+      customerWins: parts.flatMap((p) => p.customerWins),
+      events: parts.flatMap((p) => p.events),
+    };
+  };
+
   /** Competitors named in the 10-K, then partners, suppliers, customers and events from releases and news. */
   const relationships = guarded<S>(async (state) => {
     if (!state.company) return {};
@@ -393,20 +439,9 @@ export function buildDeepDiveGraph(deps: AgentDeps, checkpointer?: BaseCheckpoin
       }
     }
 
-    const answer = await deps.model.structured(
-      "customers_partners_events",
-      activitySchema,
-      system(
-        `From ${name}'s earnings releases (source IDs S…) and news results (R…), list: ` +
-          "relationships with other companies (competitor, partner, supplier or customer); customer wins (an automaker or other buyer choosing its product); and dated events. " +
-          'A named company that already uses the product and expands, renews or adds to its use ("X increased adoption") is a customer relationship too. ' +
-          'Relationships are named companies only: a customer the source does not name ("a major Japanese automaker") goes only under customer wins. ' +
-          'For a customer win, set customerName to the customer\'s name exactly as the quote writes it (e.g. "BYD") and customerDescription to the same name. ' +
-          'Only when the quote does not name the customer, set customerName to null and put the source\'s own words in customerDescription (e.g. "a major Japanese automaker"). ' +
-          "Dates as YYYY-MM-DD. Cite each item's source ID or result ID in sourceRef.",
-      ),
-      [...releaseTexts, `News results:\n${formatResults(results)}`].join("\n\n"),
-    );
+    // Releases and news are read in separate model calls: in one call, the news results crowd out
+    // the releases' own lines ("Stellantis increased overall unit adoption…" was left out for SoundHound).
+    const answer = await readActivity(name, releaseTexts, results);
 
     const refToSource = (ref: string): string | null => {
       if (/^S\d+$/.test(ref)) return evidence.hasSource(ref) ? ref : null;
