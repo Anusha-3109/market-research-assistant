@@ -604,6 +604,11 @@ export function repeatsListed(name: string, listed: readonly string[]): boolean 
   });
 }
 
+/** A model call that did not answer in time, after its retries (the model client names it TimeoutError). */
+export function isTimeout(error: unknown): boolean {
+  return error instanceof Error && error.name === "TimeoutError";
+}
+
 /** The name part of a site's address: "https://www.protokolla.de/preise" → "protokolla". */
 export function brandLabel(url: string): string {
   return siteOf(url).split(".")[0].replace(/[^a-z0-9]/g, "");
@@ -972,96 +977,104 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
         }
         checkedCount++;
         const candidate = remaining[0];
-        // In order: the company's own site from the results that named it (no search needed), its site
-        // for this country from a search (protokolla.de), the website the model read in the results,
-        // and last a search for its official website. Each must be on the brand's own address.
-        // The country's domain or path is tried later in any case (checkSite below).
-        const names = state.otherNames;
-        let website = candidate.site ?? (await countrySite(candidate.name, country, product, names));
-        if (!website && candidate.website && siteOfBrand(candidate.website, candidate.name)) website = candidate.website;
-        if (!website) {
-          const found = await deps.sources.search(`${candidate.name} ${product} official website`, { kind: "web", limit: 5 });
-          const own = found.value.find((r) => !NOT_LISTED.test(r.url) && siteOfBrand(r.url, candidate.name));
-          website = own ? mainSite(own.url) : null;
-        }
-        // A product sold under its own name by a larger company (Dragon Copilot by Microsoft) has no site of
-        // its own: its page on the maker's site counts, but only when that page names the product (below).
-        let onMakerSite = false;
-        if (!website && candidate.maker) {
-          const found = await deps.sources.search(`${candidate.maker} ${plainName(candidate.name)}`, { kind: "web", limit: 5 });
-          website = makerProductPage(found.value, candidate.name, candidate.maker);
-          onMakerSite = website !== null;
-        }
-        if (!website) {
-          drop(candidate, "No website could be found for this company.");
-          remaining.shift();
-          continue;
-        }
-        let checked = await checkSite(candidate, website, evidence, state.input, names);
-        // The maker's page must name the product, so a page about the maker's other products is not taken.
-        if (checked && onMakerSite && !checked.mentionsCompany) checked = { ...checked, official: false };
-        // On a global site (protokolla.com) the country may not show. Try the country's own domain once (protokolla.de).
-        const passes = (c: NonNullable<typeof checked>) => Boolean(c.sellsProduct && c.sellsInCountry && c.official);
-        const guess = countryTld(country) && !onMakerSite ? `https://${brandLabel(website)}.${countryTld(country)}/` : null;
-        if ((!checked || !passes(checked)) && guess && !onCountryDomain(website, country) && brandLabel(website).length >= 3) {
-          const second = await checkSite(candidate, guess, evidence, state.input, names);
-          // A guessed address must also mention the company, so a site owned by someone else is not accepted.
-          if (second && passes(second) && second.mentionsCompany) checked = second;
-        }
-        // Many companies keep their country offer under a path (tldv.io/de/, watermelon.ai/nl/), while the
-        // main page is in English and does not show it. Read that version once before leaving the company out.
-        const pathVersion = checked && !passes(checked) && checked.official ? countryPathVersion(checked.page.text, checked.page.finalUrl || checked.website, country) : null;
-        if (checked && pathVersion) {
-          const third = await checkSite(candidate, pathVersion, evidence, state.input, names);
-          if (third && passes(third) && third.mentionsCompany) checked = third;
-        }
-        if (!checked) {
-          drop({ ...candidate, website }, "Its website could not be read.");
-          remaining.shift();
-          continue;
-        }
-        const { page, official, sourceId, answer, sellsProduct, sellsInCountry } = checked;
-        website = checked.website;
-        const included = passes(checked);
-        if (included) kept++;
-        const id = `C${++nextId}`;
-        competitors.push({
-          id,
-          name: candidate.name,
-          website: page.finalUrl || website,
-          included,
-          droppedReason: included
-            ? null
-            : !official
-              ? "The page that was read is not the company's own website."
-              : answer.reasonIfNot?.trim() ||
-                (!sellsProduct
-                  ? `Its website does not show that it sells ${product}.`
-                  : `Its website does not show that it sells in ${country}.`),
-          sellsProduct: included ? sellsProduct : null,
-          sellsInCountry: included ? sellsInCountry : null,
-        });
-        if (included) {
-          const local = countryCurrency(country);
-          for (const p of answer.prices) {
-            // A price in another currency is usually from the site's international version: the country's own is looked for later.
-            if (local && p.currency !== local) continue;
-            const fact = priceFact(evidence, candidate.name, p, sourceId);
-            if (fact)
-              prices.push({
-                competitorId: id,
-                plan: p.plan,
-                status: "found",
-                amount: p.amount,
-                currency: p.currency,
-                period: p.period,
-                fact,
-              });
+        // The model sometimes hangs on one company's page, even after its retries. Only that
+        // company is then left out; the run goes on with the others.
+        try {
+          // In order: the company's own site from the results that named it (no search needed), its site
+          // for this country from a search (protokolla.de), the website the model read in the results,
+          // and last a search for its official website. Each must be on the brand's own address.
+          // The country's domain or path is tried later in any case (checkSite below).
+          const names = state.otherNames;
+          let website = candidate.site ?? (await countrySite(candidate.name, country, product, names));
+          if (!website && candidate.website && siteOfBrand(candidate.website, candidate.name)) website = candidate.website;
+          if (!website) {
+            const found = await deps.sources.search(`${candidate.name} ${product} official website`, { kind: "web", limit: 5 });
+            const own = found.value.find((r) => !NOT_LISTED.test(r.url) && siteOfBrand(r.url, candidate.name));
+            website = own ? mainSite(own.url) : null;
           }
-          const pricingUrl = answer.pricingUrl && sameSite(answer.pricingUrl, website) ? answer.pricingUrl : null;
-          hints.push({ competitorId: id, pricingUrl });
+          // A product sold under its own name by a larger company (Dragon Copilot by Microsoft) has no site of
+          // its own: its page on the maker's site counts, but only when that page names the product (below).
+          let onMakerSite = false;
+          if (!website && candidate.maker) {
+            const found = await deps.sources.search(`${candidate.maker} ${plainName(candidate.name)}`, { kind: "web", limit: 5 });
+            website = makerProductPage(found.value, candidate.name, candidate.maker);
+            onMakerSite = website !== null;
+          }
+          if (!website) {
+            drop(candidate, "No website could be found for this company.");
+            remaining.shift();
+            continue;
+          }
+          let checked = await checkSite(candidate, website, evidence, state.input, names);
+          // The maker's page must name the product, so a page about the maker's other products is not taken.
+          if (checked && onMakerSite && !checked.mentionsCompany) checked = { ...checked, official: false };
+          // On a global site (protokolla.com) the country may not show. Try the country's own domain once (protokolla.de).
+          const passes = (c: NonNullable<typeof checked>) => Boolean(c.sellsProduct && c.sellsInCountry && c.official);
+          const guess = countryTld(country) && !onMakerSite ? `https://${brandLabel(website)}.${countryTld(country)}/` : null;
+          if ((!checked || !passes(checked)) && guess && !onCountryDomain(website, country) && brandLabel(website).length >= 3) {
+            const second = await checkSite(candidate, guess, evidence, state.input, names);
+            // A guessed address must also mention the company, so a site owned by someone else is not accepted.
+            if (second && passes(second) && second.mentionsCompany) checked = second;
+          }
+          // Many companies keep their country offer under a path (tldv.io/de/, watermelon.ai/nl/), while the
+          // main page is in English and does not show it. Read that version once before leaving the company out.
+          const pathVersion = checked && !passes(checked) && checked.official ? countryPathVersion(checked.page.text, checked.page.finalUrl || checked.website, country) : null;
+          if (checked && pathVersion) {
+            const third = await checkSite(candidate, pathVersion, evidence, state.input, names);
+            if (third && passes(third) && third.mentionsCompany) checked = third;
+          }
+          if (!checked) {
+            drop({ ...candidate, website }, "Its website could not be read.");
+            remaining.shift();
+            continue;
+          }
+          const { page, official, sourceId, answer, sellsProduct, sellsInCountry } = checked;
+          website = checked.website;
+          const included = passes(checked);
+          if (included) kept++;
+          const id = `C${++nextId}`;
+          competitors.push({
+            id,
+            name: candidate.name,
+            website: page.finalUrl || website,
+            included,
+            droppedReason: included
+              ? null
+              : !official
+                ? "The page that was read is not the company's own website."
+                : answer.reasonIfNot?.trim() ||
+                  (!sellsProduct
+                    ? `Its website does not show that it sells ${product}.`
+                    : `Its website does not show that it sells in ${country}.`),
+            sellsProduct: included ? sellsProduct : null,
+            sellsInCountry: included ? sellsInCountry : null,
+          });
+          if (included) {
+            const local = countryCurrency(country);
+            for (const p of answer.prices) {
+              // A price in another currency is usually from the site's international version: the country's own is looked for later.
+              if (local && p.currency !== local) continue;
+              const fact = priceFact(evidence, candidate.name, p, sourceId);
+              if (fact)
+                prices.push({
+                  competitorId: id,
+                  plan: p.plan,
+                  status: "found",
+                  amount: p.amount,
+                  currency: p.currency,
+                  period: p.period,
+                  fact,
+                });
+            }
+            const pricingUrl = answer.pricingUrl && sameSite(answer.pricingUrl, website) ? answer.pricingUrl : null;
+            hints.push({ competitorId: id, pricingUrl });
+          }
+          remaining.shift();
+        } catch (error) {
+          if (!isTimeout(error)) throw error;
+          drop(candidate, "Not checked: the model did not answer in time.");
+          remaining.shift();
         }
-        remaining.shift();
       }
     } catch (error) {
       if ((error as Error).name !== "LimitReachedError") throw error;

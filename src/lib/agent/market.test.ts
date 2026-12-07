@@ -454,6 +454,38 @@ describe("market workflow", () => {
     expect(review.competitors.find((c) => c.name === "Notiz")).toMatchObject({ included: true });
   });
 
+  it("leaves out only the company whose check timed out, and finishes with the others", async () => {
+    const base = script();
+    const timedOut = () => Object.assign(new Error("Request timed out."), { name: "TimeoutError" });
+    const { runner: r } = runner({
+      script: script({
+        verify_competitor: (user, n) => {
+          if (user.includes("chathelper.test")) throw timedOut();
+          return base.verify_competitor(user, n);
+        },
+      }),
+    });
+    const first = await r.start("market", input);
+    expect(first.status).toBe("waiting_review");
+    const review = first.pending as MarketReviewRequest;
+    expect(review.competitors.find((c) => c.name === "ChatHelper")).toMatchObject({ included: false, reason: "Not checked: the model did not answer in time." });
+    expect(review.competitors.find((c) => c.name === "Protokolla")).toMatchObject({ included: true });
+  });
+
+  it("still stops the run when a company's check fails for another reason", async () => {
+    const base = script();
+    const { runner: r } = runner({
+      script: script({
+        verify_competitor: (user, n) => {
+          if (user.includes("chathelper.test")) throw new Error("No credit left.");
+          return base.verify_competitor(user, n);
+        },
+      }),
+    });
+    const first = await r.start("market", input);
+    expect(first.status).toBe("failed");
+  });
+
   it("goes on with the first list when the second call fails", async () => {
     const { runner: r } = runner({
       script: script({
