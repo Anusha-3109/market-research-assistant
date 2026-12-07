@@ -60,6 +60,8 @@ export const en = {
   "runs.yours": "Your reports",
   "runs.loading": "Loading your reports…",
   "runs.empty": "Your reports appear here.",
+  "runs.refresh": "Refresh your reports",
+  "runs.refreshing": "Refreshing your reports…",
   "status.running": "Working",
   "status.waiting_review": "Waiting for you",
   "status.done": "Saved",

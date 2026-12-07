@@ -60,6 +60,8 @@ export const it: Record<MessageKey, string> = {
   "runs.yours": "I Suoi rapporti",
   "runs.loading": "Caricamento dei Suoi rapporti…",
   "runs.empty": "I Suoi rapporti compaiono qui.",
+  "runs.refresh": "Aggiorni i Suoi rapporti",
+  "runs.refreshing": "Aggiornamento dei Suoi rapporti…",
   "status.running": "In corso",
   "status.waiting_review": "In attesa di Lei",
   "status.done": "Salvato",

@@ -60,6 +60,8 @@ export const nl: Record<MessageKey, string> = {
   "runs.yours": "Uw rapporten",
   "runs.loading": "Uw rapporten worden geladen…",
   "runs.empty": "Uw rapporten verschijnen hier.",
+  "runs.refresh": "Uw rapporten vernieuwen",
+  "runs.refreshing": "Uw rapporten worden vernieuwd…",
   "status.running": "Bezig",
   "status.waiting_review": "Wacht op u",
   "status.done": "Opgeslagen",
