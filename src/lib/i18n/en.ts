@@ -253,6 +253,7 @@ export const en = {
   "progress.news_search": "Searched the news",
   "progress.page_reading": "Read pages",
   "progress.find_candidates": "Listed candidate companies",
+  "progress.find_more_candidates": "Listed more candidate companies",
   "progress.verify_competitor": "Checked a company on its own site",
   "progress.verify_country_again": "Asked again for proof of selling in the country",
   "progress.verify_country_legal": "Read a legal notice",

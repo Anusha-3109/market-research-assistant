@@ -25,6 +25,7 @@ export const PROGRESS_LABELS: Record<string, string> = {
   news_search: "Searched the news",
   page_reading: "Read pages",
   find_candidates: "Listed candidate companies",
+  find_more_candidates: "Listed more candidate companies",
   verify_competitor: "Checked a company on its own site",
   verify_country_again: "Asked again for proof of selling in the country",
   verify_country_legal: "Read a legal notice",

@@ -27,6 +27,8 @@ export interface Candidate {
   website: string | null;
   /** The company's own site, from a search result about the product that named it (tldv.io for tl;dv). */
   site?: string;
+  /** The company that makes it, when it is a product sold under its own name ("Microsoft" for Dragon Copilot). */
+  maker?: string;
 }
 
 /** Per competitor: where its prices may be. Kept apart from the report's competitor entry. */
@@ -47,7 +49,9 @@ const EXTRA_RESERVE = 8;
 /** Comparison articles read to find candidates, and how much of each is given to the model. */
 const MAX_ARTICLES = 3;
 const ARTICLE_CHARS = 8_000;
-const COMPARISON = /\b(best|top \d+|\d+ best|vergleich|comparison|compared|alternatives|beste|im test|ranking|meilleurs|mejores)\b/i;
+const COMPARISON = /\b(best|top \d+|\d+ best|vergleich|comparison|compared|alternatives|beste|im test|ranking|meilleurs|mejores|vergelijking|vergelijken|comparatif|comparativa|comparativo|confronto|migliori)\b/i;
+/** Pages that only list companies (revenuebase.ai/companies/…): read last, as they say little about who leads a market. */
+const DIRECTORY_PAGE = /\/(companies|company-list|directory|directories|verzeichnis|vendors|startups)(\/|$)/i;
 /** How many competitors without a price get a search of their own site for price pages. */
 const MAX_SITE_SEARCHES = 3;
 /** "Price" in the languages most often met, so a site search finds price pages in any of them. */
@@ -59,6 +63,10 @@ export const MarketState = Annotation.Root({
   runId: Annotation<string>,
   input: Annotation<{ product: string; country: string }>,
   queries: Annotation<string[]>({ reducer: (_, b) => b, default: () => [] }),
+  /** Other names the product goes by, in English and the country's language (cleanOtherNames). */
+  otherNames: Annotation<string[]>({ reducer: (_, b) => b, default: () => [] }),
+  /** The search in the country's language: its results count as local, like those of a search naming the country. */
+  localQuery: Annotation<string | null>({ reducer: (_, b) => b, default: () => null }),
   pending: Annotation<Candidate[]>({ reducer: (_, b) => b, default: () => [] }),
   competitors: Annotation<Competitor[]>({ reducer: (_, b) => b, default: () => [] }),
   priceHints: Annotation<PriceHint[]>({ reducer: (_, b) => b, default: () => [] }),
@@ -106,13 +114,32 @@ export interface MarketReviewDecision {
 
 // ------------------------------------------------------- model answers
 
-const planSchema = z.object({ queries: z.array(z.string().min(3)).min(2).max(5) });
+const planSchema = z.object({
+  queries: z.array(z.string().min(3)).min(2).max(5),
+  /** Other names for the same kind of product, in English and the country's language. */
+  otherNames: z.array(z.string()).max(6),
+  /** One search in the country's language for comparison articles local buyers read. */
+  comparisonQuery: z.string(),
+});
 
 const candidatesSchema = z.object({
   companies: z
-    .array(z.object({ name: z.string().min(1), website: z.string().nullable(), resultRefs: z.array(z.string()).min(1) }))
+    .array(z.object({ name: z.string().min(1), website: z.string().nullable(), maker: z.string().nullable(), resultRefs: z.array(z.string()).min(1) }))
     .max(16),
 });
+
+/** The second list: companies the first one left out (at most 10). */
+const moreCandidatesSchema = z.object({
+  companies: z
+    .array(z.object({ name: z.string().min(1), website: z.string().nullable(), maker: z.string().nullable(), resultRefs: z.array(z.string()).min(1) }))
+    .max(10),
+});
+
+/** How each listed company is given; the same for both lists. */
+const CANDIDATE_RULES =
+  "Give each company's own website if shown, else null, and the IDs (R…) of every result or article that mentions the company. " +
+  'When the product is sold under its own name by a larger company, list the product with its maker as the results name it (name "Dragon Copilot" or "Dragon Medical One", maker "Microsoft" or "Nuance"); otherwise maker is null. ' +
+  "Do not list directories, marketplaces, review sites or news sites themselves.";
 
 const claimSchema = z.object({ answer: z.enum(["yes", "no", "unclear"]), quote: z.string() });
 
@@ -166,37 +193,57 @@ const writeSchema = z.object({
  * Merges the model's list by company ("Otter.ai Inc" and "Otter.ai" are one) and
  * ranks it by how many search results mention each company, then by the first
  * result that does. The order no longer depends on how the model listed them.
- * Companies named by a result of a search for the country (`localRefs`) come
- * first, so checks go to likely sellers there before global names that may not sell in it.
+ * Companies named by a result of a search for the country (`localRefs`) or by a
+ * comparison article that was read (`articleRefs`) come first, so checks go to likely
+ * sellers there before names that are only frequent in search snippets.
  */
 export function rankCandidates(
-  companies: { name: string; website: string | null; resultRefs: string[] }[],
+  companies: { name: string; website: string | null; maker?: string | null; resultRefs: string[] }[],
   validRefs: string[],
   localRefs: readonly string[] = validRefs,
   urlOf?: (ref: string) => string | undefined,
+  articleRefs: readonly string[] = [],
 ): Candidate[] {
-  const merged = new Map<string, { name: string; website: string | null; refs: Set<string> }>();
+  const merged = new Map<string, { name: string; website: string | null; maker: string | null; refs: Set<string> }>();
   for (const c of companies) {
     const key = brandKey(c.name);
     if (!key) continue;
     const refs = c.resultRefs.filter((r) => validRefs.includes(r));
     if (refs.length === 0) continue; // not named by any result: left out
     const website = c.website && /^https?:\/\//.test(c.website) && !NOT_LISTED.test(c.website) ? c.website : null;
+    // A maker only when it is another company than the product itself ("Microsoft" for Dragon Copilot).
+    const maker = c.maker && brandKey(c.maker).length >= 3 && brandKey(c.maker) !== key ? plainName(c.maker.trim()) : null;
     const seen = merged.get(key);
     if (seen) {
       refs.forEach((r) => seen.refs.add(r));
       seen.website ??= website;
-    } else merged.set(key, { name: plainName(c.name.trim()), website, refs: new Set(refs) });
+      seen.maker ??= maker;
+    } else merged.set(key, { name: plainName(c.name.trim()), website, maker, refs: new Set(refs) });
   }
   const first = (refs: Set<string>) => Math.min(...[...refs].map((r) => validRefs.indexOf(r)));
-  const local = (refs: Set<string>) => ([...refs].some((r) => localRefs.includes(r)) ? 1 : 0);
+  const local = (refs: Set<string>) => ([...refs].some((r) => localRefs.includes(r) || articleRefs.includes(r)) ? 1 : 0);
   return [...merged.values()]
     .sort((a, b) => local(b.refs) - local(a.refs) || b.refs.size - a.refs.size || first(a.refs) - first(b.refs))
-    .map(({ name, website, refs }) => {
+    .map(({ name, website, maker, refs }) => {
       // A result that named the company and is on its own site (by its address) gives the site directly.
       const own = urlOf && validRefs.filter((r) => refs.has(r)).map(urlOf).find((u) => u && !NOT_LISTED.test(u) && siteOfBrand(u, name));
-      return own ? { name, website, site: mainSite(own) } : { name, website };
+      return { name, website, ...(own ? { site: mainSite(own) } : {}), ...(maker ? { maker } : {}) };
     });
+}
+
+/**
+ * The comparison articles to read for candidates, at most `max`: those found by a
+ * search for the country first, pages that only list companies last, otherwise in
+ * the order the searches found them. Directories, marketplaces and social sites never.
+ */
+export function pickArticles<R extends { title: string; url: string; local: boolean }>(results: readonly R[], max: number): R[] {
+  const usable = results.filter((r) => COMPARISON.test(r.title) && !NOT_LISTED.test(r.url));
+  const rank = (r: R) => (r.local ? 0 : 1) + (DIRECTORY_PAGE.test(r.url) ? 2 : 0);
+  return usable
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i)
+    .slice(0, max)
+    .map(({ r }) => r);
 }
 
 /**
@@ -215,10 +262,25 @@ export function brandVariants(name: string): string[] {
   return out;
 }
 
+/** First words that are too common to name a company's site on their own ("Smart Notes" is not smart.com). */
+const COMMON_FIRST_WORDS = new Set(["the", "get", "hey", "smart", "open", "easy", "best", "top", "meet", "your", "one", "super", "auto", "team", "voice", "speech", "note", "notes", "doc", "docs", "chat", "data", "cloud", "digital", "health", "med", "medical", "mind", "ask", "simple", "quick", "live", "my", "go", "hi", "ai", "app"]);
+
+/**
+ * The first word of a brand of several words, when a site may be named after it alone:
+ * "Noa Notes" → "noa" (noa.ai). Null for one-word names and common words. Only an
+ * address named exactly this counts (siteOfBrand), never one that merely contains it.
+ */
+export function firstWordBrand(name: string): string | null {
+  const words = plainName(name).split(/[\s/()|,]+/).filter(Boolean);
+  if (words.length < 2) return null;
+  const first = words[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+  return first.length >= 3 && !COMMON_FIRST_WORDS.has(first) ? first : null;
+}
+
 /**
  * True when an address belongs to the brand: its name is the brand (sally.io), or
  * contains it when the brand is long enough not to match by chance (meetjamie.ai, not
- * canada.ca for Ada).
+ * canada.ca for Ada), or is exactly the brand's first word (noa.ai for Noa Notes).
  */
 export function siteOfBrand(url: string, name: string): boolean {
   let label: string;
@@ -229,7 +291,7 @@ export function siteOfBrand(url: string, name: string): boolean {
   } catch {
     return false;
   }
-  return brandVariants(name).some((v) => v.length >= 3 && (label === v || (v.length >= 5 && host.includes(v))));
+  return brandVariants(name).some((v) => v.length >= 3 && (label === v || (v.length >= 5 && host.includes(v)))) || label === firstWordBrand(name);
 }
 
 /** Pages whose address says they are about prices; prices there belong to the site's company. */
@@ -331,10 +393,43 @@ export function productWords(product: string): string[] {
   ];
 }
 
-/** True when a text (a search result's title and snippet) mentions the product. */
-export function mentionsProduct(text: string, product: string): boolean {
+/** True when a text (a search result's title and snippet) mentions the product, by its name or one of its other names. */
+export function mentionsProduct(text: string, product: string, otherNames: readonly string[] = []): boolean {
   const t = text.toLowerCase();
-  return productWords(product).some((w) => t.includes(w));
+  return [product, ...otherNames].flatMap(productWords).some((w) => t.includes(w));
+}
+
+/**
+ * The model's other names for the product, kept only when usable: at most five,
+ * short, not the product itself, and with a word that says what the product is
+ * ("AI medical scribe", "KI-Arztbrief"; not "AI" or "software").
+ */
+export function cleanOtherNames(names: readonly string[], product: string): string[] {
+  const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const out: string[] = [];
+  for (const raw of names) {
+    const name = raw.replace(/\s+/g, " ").trim();
+    if (name.length < 3 || name.length > 60 || productWords(name).length === 0) continue;
+    if (key(name) === key(product) || out.some((o) => key(o) === key(name))) continue;
+    out.push(name);
+    if (out.length === 5) break;
+  }
+  return out;
+}
+
+/** For the model's instructions: the product's other names, or nothing. */
+const alsoCalled = (names: readonly string[]) => (names.length ? ` It also goes by other names: ${names.map((n) => `"${n}"`).join(", ")}.` : "");
+
+/**
+ * The product's page on its maker's site, from search results: Dragon Copilot on
+ * microsoft.com. Only a result on the maker's own site whose title or snippet
+ * names the product; null otherwise, so a maker's page about something else is never taken.
+ */
+export function makerProductPage(results: readonly { url: string; title: string; snippet: string }[], name: string, maker: string): string | null {
+  const product = brandKey(name);
+  if (product.length < 3 || brandKey(maker).length < 3) return null;
+  const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return results.find((r) => !NOT_LISTED.test(r.url) && siteOfBrand(r.url, maker) && squash(`${r.title} ${r.snippet}`).includes(product))?.url ?? null;
 }
 
 /**
@@ -478,6 +573,37 @@ export function brandKey(name: string): string {
   return plainName(name).toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+/**
+ * The parts of a company's name that can each name it: "Tandem Health (Eterno)" →
+ * tandemhealth, eterno; "Eterno by Tandem Health" → eterno, tandemhealth.
+ */
+function nameParts(name: string): string[] {
+  return name
+    .split(/[()/]|\s(?:by|von|de|di|door|and|und|with|mit)\s|\s[–-]\s/i)
+    .map(brandKey)
+    .filter((k) => k.length >= 3);
+}
+
+/**
+ * Whether a name from the second list is a company already listed under another
+ * name: one name part contains the other ("Vivalyn Labs MedScribe" and "MedScribe").
+ * The shorter part needs five letters, so "Fin" never matches "Fintech Bot". The
+ * very same name is not a repeat here: the lists are merged and keep its sources.
+ */
+export function repeatsListed(name: string, listed: readonly string[]): boolean {
+  const key = brandKey(name);
+  const parts = nameParts(name);
+  return listed.some((other) => {
+    if (brandKey(other) === key) return false;
+    return nameParts(other).some((a) =>
+      parts.some((b) => {
+        const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+        return short.length >= 5 && long.includes(short);
+      }),
+    );
+  });
+}
+
 /** The name part of a site's address: "https://www.protokolla.de/preise" → "protokolla". */
 export function brandLabel(url: string): string {
   return siteOf(url).split(".")[0].replace(/[^a-z0-9]/g, "");
@@ -534,19 +660,25 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       "plan_searches",
       planSchema,
       system(
-        "Write 3 to 5 web search queries that find companies selling this product to customers in this country. Include the country name or language where it helps. Return only the queries.",
+        "Write 3 to 5 web search queries that find companies selling this product to customers in this country. Include the country name or language where it helps. " +
+          "Also list up to 5 other names the same kind of product goes by, as buyers in this country and the makers' own websites call it, in English and in the country's language " +
+          '(for example "AI medical scribe", "ambient clinical documentation" and "KI-Arztbrief" for AI transcription for doctors in Germany). Only names for this kind of product, not a wider field. ' +
+          'And write one search query in the country\'s language that finds articles comparing such products there (for example "KI Arztbrief Software Vergleich").',
       ),
       `Product: ${product}\nCountry: ${country}`,
     );
+    const otherNames = cleanOtherNames(answer.otherNames, product);
     // Three fixed searches in every run, so runs for the same input start from the same results.
     // "best …" finds comparison articles, which name the well-known players as well as local ones;
     // the one without the country finds the large international vendors that local results leave out.
+    // Then the comparison search in the country's language, where local companies are named.
     const queries = [`${product} ${country}`, `best ${product} ${country}`, `best ${product} software`];
-    for (const q of answer.queries) {
-      if (queries.length >= 5) break;
-      if (!queries.some((x) => x.toLowerCase() === q.toLowerCase())) queries.push(q);
+    for (const q of [answer.comparisonQuery, ...answer.queries].map((x) => x.trim())) {
+      if (queries.length >= 6) break;
+      if (q.length >= 3 && !queries.some((x) => x.toLowerCase() === q.toLowerCase())) queries.push(q);
     }
-    return { queries };
+    const localQuery = answer.comparisonQuery.trim().length >= 3 ? answer.comparisonQuery.trim() : null;
+    return { queries, otherNames, localQuery };
   });
 
   const findCandidates = guarded<S>(async (state) => {
@@ -554,7 +686,8 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
     const results: { ref: string; title: string; url: string; snippet: string; local: boolean }[] = [];
     for (const query of state.queries) {
       // A search that names the country finds companies that sell there; the global one finds big names that may not.
-      const local = query.toLowerCase().includes(country.trim().toLowerCase());
+      // The search in the country's language counts as one for the country, though it may not name it.
+      const local = query.toLowerCase().includes(country.trim().toLowerCase()) || query === state.localQuery;
       try {
         const found = await deps.sources.search(query, { kind: "web", limit: 8 });
         for (const r of found.value) {
@@ -568,33 +701,67 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       }
     }
     // Comparison articles ("best …", "top 10 …", "Vergleich") name the well-known players
-    // that search snippets often leave out. Read up to two of them.
+    // that search snippets often leave out. Read up to three, local ones first (pickArticles).
     const articles: string[] = [];
-    for (const r of results.filter((x) => COMPARISON.test(x.title) && !NOT_LISTED.test(x.url)).slice(0, MAX_ARTICLES)) {
+    const articleRefs: string[] = [];
+    for (const r of pickArticles(results, MAX_ARTICLES)) {
       try {
         const page = (await deps.sources.readPage(r.url)).value;
         articles.push(wrapUntrusted(r.ref, { ...page, text: page.text.slice(0, ARTICLE_CHARS) }));
+        articleRefs.push(r.ref);
       } catch (error) {
         if ((error as Error).name === "LimitReachedError") break;
         // An article that cannot be read is skipped; its snippet is still used.
       }
     }
+    const found = [formatResults(results), ...articles].join("\n\n");
     const answer = await deps.model.structured(
       "find_candidates",
       candidatesSchema,
       system(
         `From these search results and articles, list companies that appear to sell "${product}" to customers in ${country}. ` +
           "Only companies a result or article names; include well-known international companies an article names, not only local ones. " +
-          `List up to 16, the ones most often named first. The product may go by other names (for example "AI notetaker" for an AI meeting assistant). ` +
-          "Give each company's own website if shown, else null, and the IDs (R…) of every result or article that mentions the company. " +
-          "Do not list directories, marketplaces, review sites or news sites themselves.",
+          `List up to 16, the ones most often named first. The product may go by other names (for example "AI notetaker" for an AI meeting assistant).${alsoCalled(state.otherNames)} ` +
+          CANDIDATE_RULES,
       ),
-      [formatResults(results), ...articles].join("\n\n"),
+      found,
     );
+    // The first list fills up with the big international names; local companies the
+    // same results and articles name are left out. A second, shorter list asks only
+    // for those (one model call; no searches or page reads). Both lists are ranked together.
+    let more: typeof answer.companies = [];
+    try {
+      const listed = answer.companies.map((c) => c.name);
+      more = (
+        await deps.model.structured(
+          "find_more_candidates",
+          moreCandidatesSchema,
+          system(
+            `These search results and articles were read for companies that sell "${product}" to customers in ${country}. ` +
+              "The companies under ALREADY LISTED were found. List up to 10 other companies a result or article names that appear to sell it there, " +
+              `companies based in ${country} or focused on it first. Never repeat a company already listed. Only companies a result or article names.${alsoCalled(state.otherNames)} ` +
+              CANDIDATE_RULES,
+          ),
+          `ALREADY LISTED: ${JSON.stringify(listed)}\n\n${found}`,
+        )
+      ).companies;
+    } catch (error) {
+      if ((error as Error).name === "LimitReachedError") throw error;
+      // The first list is enough to go on.
+    }
+    // The second list often names a listed company again under another name
+    // ("Eterno by Tandem Health"); such a repeat would take one of the checks.
+    const listed = answer.companies.map((c) => c.name);
+    more = more.filter((c) => {
+      if (repeatsListed(c.name, listed)) return false;
+      listed.push(c.name);
+      return true;
+    });
     const refs = results.map((r) => r.ref);
     const localRefs = results.filter((r) => r.local).map((r) => r.ref);
     const urlOf = (ref: string) => results.find((r) => r.ref === ref)?.url;
-    return { pending: rankCandidates(answer.companies, refs, localRefs, urlOf).slice(0, MAX_CHECKED) };
+    // All of them: verify checks the first MAX_CHECKED and lists the rest as not checked.
+    return { pending: rankCandidates([...answer.companies, ...more], refs, localRefs, urlOf, articleRefs) };
   });
 
   /**
@@ -608,16 +775,16 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
    * Null when no result about the product is on the brand's site: a namesake
    * (watermelon.org for Watermelon) is never taken.
    */
-  const countrySite = async (name: string, country: string, product: string): Promise<string | null> => {
+  const countrySite = async (name: string, country: string, product: string, otherNames: readonly string[] = []): Promise<string | null> => {
     const plain = plainName(name);
     const brand = brandKey(name);
     if (brand.length < 3) return null;
     const pick = (results: { url: string; title: string; snippet: string }[]) => {
       const usable = results.filter((r) => !NOT_LISTED.test(r.url));
-      const exact = usable.filter((r) => brandVariants(name).includes(brandLabel(r.url)));
+      const exact = usable.filter((r) => brandVariants(name).includes(brandLabel(r.url)) || brandLabel(r.url) === firstWordBrand(name));
       return exact.find((r) => onCountryDomain(r.url, country)) ?? exact[0] ?? usable.find((r) => siteOfBrand(r.url, name));
     };
-    const about = (r: { title: string; snippet: string }) => mentionsProduct(`${r.title} ${r.snippet}`, product);
+    const about = (r: { title: string; snippet: string }) => mentionsProduct(`${r.title} ${r.snippet}`, product, otherNames);
     const found = (await deps.sources.search(`${plain} ${country}`, { kind: "web", limit: 5 })).value;
     let hit = pick(found.filter(about));
     if (!hit) {
@@ -720,7 +887,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       : null;
   };
 
-  const checkSite = async (candidate: Candidate, website: string, evidence: Evidence, input: { product: string; country: string }) => {
+  const checkSite = async (candidate: Candidate, website: string, evidence: Evidence, input: { product: string; country: string }, otherNames: readonly string[] = []) => {
     const { product, country } = input;
     let page;
     try {
@@ -741,7 +908,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       system(
         `Decide from this company's own website whether ${candidate.name} sells "${product}", and whether it sells to customers in ${country}. ` +
           "Answer yes only with a quote from the page that shows it. " +
-          `For sellsProduct the quote must show "${product}" or the same kind of product under another name, in any language (for example "AI notetaker" or "meeting transcription and summaries" for an AI meeting assistant). ` +
+          `For sellsProduct the quote must show "${product}" or the same kind of product under another name, in any language (for example "AI notetaker" or "meeting transcription and summaries" for an AI meeting assistant).${alsoCalled(otherNames)} ` +
           "A product for a different job (for example a general chatbot when the product is an AI meeting assistant, or speech-to-text for developers when it is a tool for doctors) is no. " +
           `For sellsInCountry the quote must show that customers in ${country} can buy it: for example a version of the site for ${country}, prices in its currency, "available in ${country}", customers or an office there. ` +
           `Servers, data hosting or data storage in ${country} alone are not enough, and neither is a company based in another country. ` +
@@ -790,6 +957,8 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       return used.activeMs < l.activeMs * EXTRA_TIME_SHARE && used.searches <= l.searches - EXTRA_RESERVE && used.pageReads <= l.pageReads - EXTRA_RESERVE;
     };
 
+    // Companies below the first MAX_CHECKED are not checked, but listed, so none disappears without a trace.
+    const lower = fromSearch ? remaining.splice(MAX_CHECKED) : [];
     let limitHit: string | null = null;
     try {
       while (remaining.length > 0) {
@@ -807,24 +976,35 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
         // for this country from a search (protokolla.de), the website the model read in the results,
         // and last a search for its official website. Each must be on the brand's own address.
         // The country's domain or path is tried later in any case (checkSite below).
-        let website = candidate.site ?? (await countrySite(candidate.name, country, product));
+        const names = state.otherNames;
+        let website = candidate.site ?? (await countrySite(candidate.name, country, product, names));
         if (!website && candidate.website && siteOfBrand(candidate.website, candidate.name)) website = candidate.website;
         if (!website) {
           const found = await deps.sources.search(`${candidate.name} ${product} official website`, { kind: "web", limit: 5 });
           const own = found.value.find((r) => !NOT_LISTED.test(r.url) && siteOfBrand(r.url, candidate.name));
           website = own ? mainSite(own.url) : null;
         }
+        // A product sold under its own name by a larger company (Dragon Copilot by Microsoft) has no site of
+        // its own: its page on the maker's site counts, but only when that page names the product (below).
+        let onMakerSite = false;
+        if (!website && candidate.maker) {
+          const found = await deps.sources.search(`${candidate.maker} ${plainName(candidate.name)}`, { kind: "web", limit: 5 });
+          website = makerProductPage(found.value, candidate.name, candidate.maker);
+          onMakerSite = website !== null;
+        }
         if (!website) {
           drop(candidate, "No website could be found for this company.");
           remaining.shift();
           continue;
         }
-        let checked = await checkSite(candidate, website, evidence, state.input);
+        let checked = await checkSite(candidate, website, evidence, state.input, names);
+        // The maker's page must name the product, so a page about the maker's other products is not taken.
+        if (checked && onMakerSite && !checked.mentionsCompany) checked = { ...checked, official: false };
         // On a global site (protokolla.com) the country may not show. Try the country's own domain once (protokolla.de).
         const passes = (c: NonNullable<typeof checked>) => Boolean(c.sellsProduct && c.sellsInCountry && c.official);
-        const guess = countryTld(country) ? `https://${brandLabel(website)}.${countryTld(country)}/` : null;
+        const guess = countryTld(country) && !onMakerSite ? `https://${brandLabel(website)}.${countryTld(country)}/` : null;
         if ((!checked || !passes(checked)) && guess && !onCountryDomain(website, country) && brandLabel(website).length >= 3) {
-          const second = await checkSite(candidate, guess, evidence, state.input);
+          const second = await checkSite(candidate, guess, evidence, state.input, names);
           // A guessed address must also mention the company, so a site owned by someone else is not accepted.
           if (second && passes(second) && second.mentionsCompany) checked = second;
         }
@@ -832,7 +1012,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
         // main page is in English and does not show it. Read that version once before leaving the company out.
         const pathVersion = checked && !passes(checked) && checked.official ? countryPathVersion(checked.page.text, checked.page.finalUrl || checked.website, country) : null;
         if (checked && pathVersion) {
-          const third = await checkSite(candidate, pathVersion, evidence, state.input);
+          const third = await checkSite(candidate, pathVersion, evidence, state.input, names);
           if (third && passes(third) && third.mentionsCompany) checked = third;
         }
         if (!checked) {
@@ -890,6 +1070,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
       const why = (error as { limit?: string }).limit === "stopped" ? "Not checked: you stopped the run first." : "Not checked: the run reached a limit first.";
       for (const c of remaining) drop(c, why);
     }
+    for (const c of lower) drop(c, `Not checked: lower in the list than the first ${MAX_CHECKED}.`);
     return { competitors, priceHints: hints, prices, pending: [], evidence: evidence.snapshot(), ...(limitHit ? { limitHit } : {}) };
   });
 

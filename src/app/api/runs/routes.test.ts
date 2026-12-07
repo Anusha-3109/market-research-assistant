@@ -40,8 +40,9 @@ const data: FakeData = {
 };
 
 const script: Script = {
-  plan_searches: () => ({ queries: ["AI meeting assistant Germany", "KI Meeting Assistent Deutschland"] }),
-  find_candidates: () => ({ companies: [{ name: "Protokolla", website: "https://protokolla.test/", resultRefs: ["R1"] }] }),
+  plan_searches: () => ({ queries: ["AI meeting assistant Germany", "KI Meeting Assistent Deutschland"], otherNames: [], comparisonQuery: "KI Meeting Assistent Deutschland" }),
+  find_candidates: () => ({ companies: [{ name: "Protokolla", website: "https://protokolla.test/", maker: null, resultRefs: ["R1"] }] }),
+  find_more_candidates: () => ({ companies: [] }),
   verify_competitor: () => ({
     sellsProduct: { answer: "yes", quote: "KI-Meeting-Assistent für Ihre Besprechungen" },
     sellsInCountry: { answer: "yes", quote: "Für Teams in ganz Deutschland" },

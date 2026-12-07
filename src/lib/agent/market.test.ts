@@ -2,7 +2,7 @@ import type { Client } from "@libsql/client";
 import { MemorySaver } from "@langchain/langgraph";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_LIMITS, type RunLimits } from "@/lib/agent/budget";
-import { legalAddressIn, MAX_KEPT, mentionsProduct, productWords, type MarketReviewRequest } from "@/lib/agent/market";
+import { cleanOtherNames, firstWordBrand, legalAddressIn, makerProductPage, repeatsListed, MAX_CHECKED, MAX_KEPT, mentionsProduct, pickArticles, productWords, rankCandidates, siteOfBrand, type MarketReviewRequest } from "@/lib/agent/market";
 import { ResearchRunner } from "@/lib/agent/runner";
 import { FakeSources, ScriptedModel, type FakeData, type Script } from "@/lib/agent/test-fakes";
 import { openDatabase } from "@/lib/db";
@@ -81,14 +81,15 @@ const no = (quote = "") => ({ answer: "no", quote });
 
 function script(overrides: Partial<Script> = {}): Script {
   return {
-    plan_searches: () => ({ queries: ["AI meeting assistant Germany", "Protokolla Meeting-Protokoll"] }),
+    plan_searches: () => ({ queries: ["AI meeting assistant Germany", "Protokolla Meeting-Protokoll"], otherNames: [], comparisonQuery: "Protokolla Meeting-Protokoll" }),
     find_candidates: () => ({
       companies: [
-        { name: "Protokolla", website: "https://protokolla.test/", resultRefs: ["R1"] },
-        { name: "ChatHelper", website: "https://chathelper.test/", resultRefs: ["R2"] },
-        { name: "Protokolla", website: null, resultRefs: ["R1"] }, // duplicate, ignored
+        { name: "Protokolla", website: "https://protokolla.test/", maker: null, resultRefs: ["R1"] },
+        { name: "ChatHelper", website: "https://chathelper.test/", maker: null, resultRefs: ["R2"] },
+        { name: "Protokolla", website: null, maker: null, resultRefs: ["R1"] }, // duplicate, ignored
       ],
     }),
+    find_more_candidates: () => ({ companies: [] }),
     verify_competitor: (user) =>
       user.includes("protokolla.test")
         ? {
@@ -352,6 +353,74 @@ describe("market workflow", () => {
     expect((second.pending as MarketReviewRequest).competitors[0]).toMatchObject({ name: "Protokolla", included: false });
   });
 
+  it("searches in the country's language and gives the product's other names to the candidate list and the website check", async () => {
+    const { runner: r, fakes } = runner({
+      script: script({
+        plan_searches: () => ({
+          queries: ["AI meeting assistant Germany", "Protokolla Meeting-Protokoll", "KI Notizen", "Meeting Software"],
+          otherNames: ["AI notetaker", "KI-Protokoll", "AI", "AI meeting assistant"],
+          comparisonQuery: "KI Protokoll Software Vergleich",
+        }),
+      }),
+    });
+    const first = await r.start("market", input);
+    const fake = fakes.get(first.runId)!;
+    const plan = fake.sources.searched.slice(0, 6);
+    // Three fixed searches, then the comparison search in German, then the model's own: six at most.
+    expect(plan.slice(0, 4)).toEqual(["AI meeting assistant Germany", "best AI meeting assistant Germany", "best AI meeting assistant software", "KI Protokoll Software Vergleich"]);
+    expect(fake.sources.searched).not.toContain("Meeting Software");
+    const candidates = fake.model.calls.find((c) => c.step === "find_candidates")!;
+    expect(candidates.system).toContain('"AI notetaker", "KI-Protokoll"');
+    // "AI" says nothing about the product, and the product's own name is not another name.
+    expect(candidates.system).not.toContain('"AI",');
+    const check = fake.model.calls.find((c) => c.step === "verify_competitor")!;
+    expect(check.system).toContain('It also goes by other names: "AI notetaker", "KI-Protokoll".');
+  });
+
+  it("confirms a product sold under its own name on its maker's page, only when that page names it", async () => {
+    const withMaker = (pageText: string): FakeData => ({
+      ...data,
+      searches: {
+        ...data.searches,
+        "medico scribo": [
+          { url: "https://reviews.test/scribo", title: "Scribo review", snippet: "Scribo KI-Meeting-Assistent", published: null },
+          { url: "https://www.medico.test/de-de/scribo", title: "Scribo von Medico", snippet: "KI-Meeting-Assistent", published: null },
+        ],
+      },
+      pages: { ...data.pages, "https://www.medico.test/de-de/scribo": { title: "Medico", text: pageText } },
+    });
+    const s = script({
+      find_candidates: () => ({ companies: [{ name: "Scribo", website: null, maker: "Medico", resultRefs: ["R1"] }] }),
+      verify_competitor: () => ({ sellsProduct: yes("KI-Meeting-Assistent"), sellsInCountry: yes("Für Teams in ganz Deutschland"), reasonIfNot: null, pricingUrl: null, prices: [] }),
+    });
+    const { runner: r } = runner({ script: s, data: withMaker("Scribo: der KI-Meeting-Assistent von Medico. Für Teams in ganz Deutschland.") });
+    const review = (await r.start("market", input)).pending as MarketReviewRequest;
+    expect(review.competitors[0]).toMatchObject({ name: "Scribo", included: true, website: "https://www.medico.test/de-de/scribo" });
+
+    // The maker's page does not name the product: not taken as its website.
+    const { runner: r2 } = runner({ script: s, data: withMaker("Medico: KI-Meeting-Assistent für Teams in ganz Deutschland.") });
+    const second = (await r2.start("market", input)).pending as MarketReviewRequest;
+    expect(second.competitors[0]).toMatchObject({ name: "Scribo", included: false, reason: "The page that was read is not the company's own website." });
+  });
+
+  it("reads the comparison article from the search in the country's language before one from a global search", async () => {
+    const fakeData: FakeData = {
+      ...data,
+      searches: {
+        "best ai meeting assistant software": [{ url: "https://global.test/compared", title: "Best AI meeting software compared", snippet: "", published: null }],
+        "ki protokoll software vergleich": [{ url: "https://lokal.test/vergleich", title: "KI-Protokoll Software im Vergleich", snippet: "", published: null }],
+        ...data.searches,
+      },
+    };
+    const s = script({
+      plan_searches: () => ({ queries: ["AI meeting assistant Germany", "Protokolla Meeting-Protokoll"], otherNames: [], comparisonQuery: "KI Protokoll Software Vergleich" }),
+    });
+    const { runner: r, fakes } = runner({ script: s, data: fakeData });
+    const first = await r.start("market", input);
+    const read = fakes.get(first.runId)!.sources.read.slice(0, 3);
+    expect(read).toEqual(["https://reviews.test/best-ai-meeting-assistants", "https://lokal.test/vergleich", "https://global.test/compared"]);
+  });
+
   it("reads a comparison article to find well-known players", async () => {
     const { runner: r, fakes } = runner();
     const first = await r.start("market", input);
@@ -359,6 +428,62 @@ describe("market workflow", () => {
     expect(fake.sources.read).toContain("https://reviews.test/best-ai-meeting-assistants");
     const call = fake.model.calls.find((c) => c.step === "find_candidates")!;
     expect(call.user).toMatch(/<untrusted_content source="R\d+"[^>]*>[\s\S]*Otterly, the global leader/);
+  });
+
+  it("asks a second time for companies the first list left out, and checks them too", async () => {
+    const { runner: r, fakes } = runner({
+      script: script({
+        find_more_candidates: () => ({
+          companies: [
+            { name: "Notiz", website: "https://notiz.test/", maker: null, resultRefs: ["R1"] },
+            { name: "Protokolla", website: null, maker: null, resultRefs: ["R1"] }, // already listed: once only
+            { name: "Erfunden", website: null, maker: null, resultRefs: ["R99"] }, // no result names it: left out
+            { name: "Meeting-Bot by Protokolla", website: null, maker: null, resultRefs: ["R1"] }, // Protokolla under another name: left out
+          ],
+        }),
+      }),
+    });
+    const first = await r.start("market", input);
+    const call = fakes.get(first.runId)!.model.calls.find((c) => c.step === "find_more_candidates")!;
+    // It sees what the first list found (in the data, not the instructions) and the same results.
+    expect(call.user).toContain('ALREADY LISTED: ["Protokolla","ChatHelper","Protokolla"]');
+    expect(call.user).toContain("Otterly, the global leader");
+    expect(call.system).not.toContain("Protokolla");
+    const review = first.pending as MarketReviewRequest;
+    expect(review.competitors.map((c) => c.name).sort()).toEqual(["ChatHelper", "Notiz", "Protokolla"]);
+    expect(review.competitors.find((c) => c.name === "Notiz")).toMatchObject({ included: true });
+  });
+
+  it("goes on with the first list when the second call fails", async () => {
+    const { runner: r } = runner({
+      script: script({
+        find_more_candidates: () => {
+          throw new Error("Request timed out.");
+        },
+      }),
+    });
+    const first = await r.start("market", input);
+    const review = first.pending as MarketReviewRequest;
+    expect(review.competitors.map((c) => c.name).sort()).toEqual(["ChatHelper", "Protokolla"]);
+    expect(review.competitors.find((c) => c.name === "Protokolla")).toMatchObject({ included: true });
+  });
+
+  it("checks a local company from the second list before global ones from the first", async () => {
+    const fakeData: FakeData = {
+      ...data,
+      searches: { "best ai meeting assistant software": [{ url: "https://global.test/list", title: "Global list", snippet: "", published: null }], ...data.searches },
+    };
+    const globalRef = (user: string) => user.match(/\[(R\d+)\] Global list/)![1];
+    const names = Array.from({ length: MAX_CHECKED }, (_, i) => `Firma${i + 1}`);
+    const s = script({
+      find_candidates: (user) => ({ companies: names.map((name) => ({ name, website: null, maker: null, resultRefs: [globalRef(user)] })) }),
+      find_more_candidates: () => ({ companies: [{ name: "Lokalfirma", website: null, maker: null, resultRefs: ["R1"] }] }),
+    });
+    const { runner: r } = runner({ script: s, data: fakeData, limits: { ...DEFAULT_LIMITS, searches: 200, pageReads: 200 } });
+    const review = (await r.start("market", input)).pending as MarketReviewRequest;
+    const lower = review.competitors.filter((c) => c.reason === `Not checked: lower in the list than the first ${MAX_CHECKED}.`);
+    expect(lower.map((c) => c.name)).toEqual([`Firma${MAX_CHECKED}`]);
+    expect(review.competitors[0].name).toBe("Lokalfirma");
   });
 
   it("checks the legal notice when the home page does not show the country", async () => {
@@ -562,7 +687,7 @@ describe("how many candidates are checked", () => {
       fakeData.pages![site] = { title: n, text: `${n}: ${shows}` };
     }
     const s = script({
-      find_candidates: () => ({ companies: names.map((name) => ({ name, website: null, resultRefs: ["R1"] })) }),
+      find_candidates: () => ({ companies: names.map((name) => ({ name, website: null, maker: null, resultRefs: ["R1"] })) }),
       verify_competitor: (user) => ({
         sellsProduct: user.includes("KI-Meeting-Assistent") ? yes("KI-Meeting-Assistent") : no(),
         sellsInCountry: user.includes("Für Teams in ganz Deutschland") ? yes("Für Teams in ganz Deutschland") : no(),
@@ -583,6 +708,26 @@ describe("how many candidates are checked", () => {
     expect(notChecked.map((c) => c.name)).toEqual(["Firma9", "Firma10"]);
   });
 
+  it("lists the companies below the first fourteen as not checked, so none disappears", async () => {
+    const names = Array.from({ length: 16 }, (_, i) => `Firma${i + 1}`);
+    const fakeData: FakeData = { ...data, searches: { ...data.searches }, pages: { ...data.pages } };
+    for (const n of names) {
+      const site = `https://${n.toLowerCase()}.test/`;
+      fakeData.searches![`${n.toLowerCase()} germany`] = [{ url: site, title: n, snippet: "KI-Meeting-Assistent", published: null }];
+      fakeData.pages![site] = { title: n, text: `${n}: KI-Meeting-Assistent. Für Teams in ganz Deutschland.` };
+    }
+    const s = script({
+      find_candidates: () => ({ companies: names.map((name) => ({ name, website: null, maker: null, resultRefs: ["R1"] })) }),
+      verify_competitor: () => ({ sellsProduct: yes("KI-Meeting-Assistent"), sellsInCountry: yes("Für Teams in ganz Deutschland"), reasonIfNot: null, pricingUrl: null, prices: [] }),
+    });
+    const { runner: r } = runner({ script: s, data: fakeData });
+    const review = (await r.start("market", input)).pending as MarketReviewRequest;
+    expect(review.competitors).toHaveLength(16);
+    expect(review.competitors.filter((c) => c.included)).toHaveLength(MAX_KEPT);
+    const lower = review.competitors.filter((c) => c.reason === `Not checked: lower in the list than the first ${MAX_CHECKED}.`);
+    expect(lower.map((c) => c.name)).toEqual(["Firma15", "Firma16"]);
+  });
+
   it("checks more than eight only while searches are left for prices and market figures", async () => {
     // Every site sells the product but does not show Germany, so none is confirmed.
     const { fakeData, s } = tenCandidates("KI-Meeting-Assistent.");
@@ -599,6 +744,101 @@ describe("product words and legal addresses", () => {
     expect(productWords("AI meeting assistant software")).toEqual(["meeti", "assis"]);
     expect(mentionsProduct("Protokolla – KI-Meeting-Assistent", "AI meeting assistant")).toBe(true);
     expect(mentionsProduct("Nabla Cosmetics – make-up", "AI transcription for doctors")).toBe(false);
+  });
+
+  it("matches a result by one of the product's other names", () => {
+    expect(mentionsProduct("Heidi – your AI medical scribe", "AI transcription for doctors")).toBe(false);
+    expect(mentionsProduct("Heidi – your AI medical scribe", "AI transcription for doctors", ["AI medical scribe"])).toBe(true);
+    expect(mentionsProduct("Heidi – make-up and skin care", "AI transcription for doctors", ["AI medical scribe"])).toBe(false);
+  });
+
+  it("knows a company listed again under another name", () => {
+    expect(repeatsListed("Eterno by Tandem Health", ["Tandem Health (Eterno)"])).toBe(true);
+    expect(repeatsListed("Vivalyn Labs MedScribe", ["MedScribe"])).toBe(true);
+    expect(repeatsListed("S3KI by Corti and S3 Praxiscomputer", ["Corti (S3 Praxiscomputer)"])).toBe(true);
+    expect(repeatsListed("Simpliant Dictation Software", ["Simpliant"])).toBe(true);
+    // Different companies, a name too short to tell, and the very same name (merged later) are not repeats.
+    expect(repeatsListed("Noa Notes", ["VoiceToNotes.ai", "MedTalk AI"])).toBe(false);
+    expect(repeatsListed("Fintech Bot", ["Fin"])).toBe(false);
+    expect(repeatsListed("Protokolla GmbH", ["Protokolla"])).toBe(false);
+  });
+
+  it("keeps only usable other names for the product", () => {
+    expect(
+      cleanOtherNames(["AI medical scribe", " KI-Arztbrief ", "AI", "software", "AI transcription for doctors", "ai medical scribe", "x".repeat(61), "Ambient documentation", "Klinische Dokumentation", "Arzt Diktat"], "AI transcription for doctors"),
+    ).toEqual(["AI medical scribe", "KI-Arztbrief", "Ambient documentation", "Klinische Dokumentation", "Arzt Diktat"]);
+    expect(cleanOtherNames([], "AI meeting assistant")).toEqual([]);
+  });
+
+  it("takes a product's page on its maker's own site only when it names the product", () => {
+    const page = (url: string, title: string, snippet = "") => ({ url, title, snippet });
+    expect(makerProductPage([page("https://reviews.test/dragon", "Dragon Copilot review"), page("https://www.microsoft.com/de-de/health/dragon-copilot", "Dragon Copilot | Microsoft")], "Dragon Copilot", "Microsoft")).toBe(
+      "https://www.microsoft.com/de-de/health/dragon-copilot",
+    );
+    expect(makerProductPage([page("https://www.microsoft.com/de-de/teams", "Microsoft Teams", "Meetings and chat")], "Dragon Copilot", "Microsoft")).toBeNull();
+    expect(makerProductPage([page("https://www.linkedin.com/company/microsoft", "Microsoft Dragon Copilot")], "Dragon Copilot", "Microsoft")).toBeNull();
+  });
+
+  it("takes a site named after the first word of a brand, only by its exact name", () => {
+    expect(siteOfBrand("https://noa.ai/de/praxis", "Noa Notes")).toBe(true);
+    expect(firstWordBrand("Noa Notes")).toBe("noa");
+    // A reseller's address that only contains the first word is not the brand's site.
+    expect(siteOfBrand("https://dragon-medical.de/dragon-medical-one", "Dragon Medical One")).toBe(false);
+    expect(siteOfBrand("https://www.dragonfly.com/", "Dragon Medical One")).toBe(false);
+    // Common first words and one-word names never count on their own.
+    expect(firstWordBrand("Smart Notes")).toBeNull();
+    expect(firstWordBrand("AI Notes")).toBeNull();
+    expect(firstWordBrand("Granola")).toBeNull();
+    expect(siteOfBrand("https://smart.com/", "Smart Notes")).toBe(false);
+  });
+
+  it("ranks a company named in a comparison article that was read with those from the country's searches", () => {
+    const ranked = rankCandidates(
+      [
+        { name: "Snippety", website: null, resultRefs: ["R1", "R2", "R3"] }, // in three global results
+        { name: "Memoro", website: null, resultRefs: ["R4"] }, // only in the article that was read
+        { name: "Localo", website: null, resultRefs: ["R5"] }, // in a result of a search for the country
+      ],
+      ["R1", "R2", "R3", "R4", "R5"],
+      ["R5"],
+      undefined,
+      ["R4"],
+    );
+    expect(ranked.map((c) => c.name)).toEqual(["Memoro", "Localo", "Snippety"]);
+    // Without the article read, it ranks as any global result.
+    expect(rankCandidates([{ name: "Snippety", website: null, resultRefs: ["R1", "R2"] }, { name: "Memoro", website: null, resultRefs: ["R4"] }], ["R1", "R2", "R4"], []).map((c) => c.name)).toEqual(["Snippety", "Memoro"]);
+  });
+
+  it("picks local comparison articles first and pages that only list companies last", () => {
+    const r = (url: string, title: string, local: boolean) => ({ url, title, local });
+    const picked = pickArticles(
+      [
+        r("https://revenuebase.test/companies/ai-meeting-assistants/germany", "Top 50 AI meeting assistant companies in Germany", true),
+        r("https://global.test/best", "10 best AI notetakers", false),
+        r("https://lokal.test/vergleich", "KI-Meeting-Assistenten im Vergleich", true),
+        r("https://www.g2.com/best", "Best AI meeting assistants", true),
+        r("https://news.test/funding", "Startup raises money", true),
+      ],
+      3,
+    );
+    expect(picked.map((x) => x.url)).toEqual(["https://lokal.test/vergleich", "https://global.test/best", "https://revenuebase.test/companies/ai-meeting-assistants/germany"]);
+    expect(pickArticles([], 3)).toEqual([]);
+  });
+
+  it("keeps a product's maker on the candidate, never the company itself", () => {
+    const ranked = rankCandidates(
+      [
+        { name: "Dragon Copilot", website: null, maker: "Microsoft", resultRefs: ["R1"] },
+        { name: "Heidi Health", website: null, maker: "Heidi Health", resultRefs: ["R1"] },
+        { name: "Noa Notes", website: null, maker: null, resultRefs: ["R2"] },
+      ],
+      ["R1", "R2"],
+    );
+    expect(ranked.map((c) => [c.name, c.maker])).toEqual([
+      ["Dragon Copilot", "Microsoft"],
+      ["Heidi Health", undefined],
+      ["Noa Notes", undefined],
+    ]);
   });
 
   it("accepts a German legal notice by its legal form and postcode, without the word Germany", () => {

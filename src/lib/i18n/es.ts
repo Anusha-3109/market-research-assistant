@@ -253,6 +253,7 @@ export const es: Record<MessageKey, string> = {
   "progress.news_search": "Búsqueda en las noticias",
   "progress.page_reading": "Páginas leídas",
   "progress.find_candidates": "Empresas candidatas listadas",
+  "progress.find_more_candidates": "Más empresas candidatas listadas",
   "progress.verify_competitor": "Empresa comprobada en su propio sitio",
   "progress.verify_country_again": "Nueva petición de prueba de venta en el país",
   "progress.verify_country_legal": "Aviso legal leído",

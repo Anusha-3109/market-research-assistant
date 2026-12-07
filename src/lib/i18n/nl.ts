@@ -253,6 +253,7 @@ export const nl: Record<MessageKey, string> = {
   "progress.news_search": "In het nieuws gezocht",
   "progress.page_reading": "Pagina’s gelezen",
   "progress.find_candidates": "Kandidaat-bedrijven op een rij gezet",
+  "progress.find_more_candidates": "Meer kandidaat-bedrijven op een rij gezet",
   "progress.verify_competitor": "Een bedrijf op zijn eigen site gecontroleerd",
   "progress.verify_country_again": "Opnieuw gevraagd naar bewijs van verkoop in het land",
   "progress.verify_country_legal": "Een juridische vermelding gelezen",
