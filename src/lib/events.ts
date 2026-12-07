@@ -21,7 +21,9 @@ export type EventName =
   | "run.stuck"
   | "share.created"
   | "share.revoked"
-  | "share.opened";
+  | "share.opened"
+  | "note.saved"
+  | "note.deleted";
 
 export interface NewEvent {
   level: LogLevel;

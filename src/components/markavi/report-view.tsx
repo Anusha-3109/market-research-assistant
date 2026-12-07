@@ -5,6 +5,7 @@ import { localeOf } from "@/lib/i18n/languages";
 import { euEntryText, euNoneText } from "@/lib/report/eu-text";
 import { Badge } from "@/components/ui/badge";
 import { CompetitorCards } from "@/components/markavi/competitor-cards";
+import { FactNote } from "@/components/markavi/fact-note";
 import { LinkPreview } from "@/components/markavi/link-preview";
 import { OldBadge } from "@/components/markavi/source-age";
 import type { MessageKey } from "@/lib/i18n/translate";
@@ -37,6 +38,7 @@ export function Cite({ fact, report }: { fact: Fact; report: Report }) {
         ) : null;
       })}
       <OldBadge fact={fact} report={report} />
+      <FactNote fact={fact} />
     </>
   );
 }

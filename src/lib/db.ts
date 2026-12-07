@@ -149,6 +149,16 @@ const SCHEMA = [
     revoked_at TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS shares_run ON shares (run_id, expires_at)`,
+  // Your own notes on a report's facts: seen only by you, never part of the report.
+  `CREATE TABLE IF NOT EXISTS notes (
+    run_id TEXT NOT NULL REFERENCES runs (id),
+    user_id TEXT NOT NULL REFERENCES users (id),
+    fact_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (run_id, user_id, fact_id)
+  )`,
   `CREATE TABLE IF NOT EXISTS sign_in_attempts (
     key TEXT PRIMARY KEY,
     failures INTEGER NOT NULL,

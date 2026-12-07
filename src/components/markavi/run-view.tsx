@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AskChatLauncher } from "@/components/markavi/ask-chat-launcher";
 import { CompareMenu } from "@/components/markavi/compare-menu";
 import { ShareMenu } from "@/components/markavi/share-menu";
+import { NotesProvider } from "@/components/markavi/fact-note";
 import { DownloadMenu } from "@/components/markavi/download-menu";
 import { useI18n } from "@/components/i18n-provider";
 import { localeOf } from "@/lib/i18n/languages";
@@ -192,7 +193,13 @@ export function RunView({ runId }: { runId: string }) {
           <TabsContent value="report" className="surface-card px-5 py-2">
             {state.saved && <ReportChanges report={state.report} />}
             <AgeNotice report={state.report} className="mt-3" />
-            <ReportView report={state.report} />
+            {state.saved ? (
+              <NotesProvider runId={runId}>
+                <ReportView report={state.report} />
+              </NotesProvider>
+            ) : (
+              <ReportView report={state.report} />
+            )}
             {state.saved && <ReportRating runId={runId} />}
           </TabsContent>
           <TabsContent value="sources" className="surface-card p-5">

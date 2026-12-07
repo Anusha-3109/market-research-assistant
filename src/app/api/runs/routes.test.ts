@@ -23,6 +23,8 @@ import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
 import { GET as getChanges } from "./[id]/changes/route";
 import { DELETE as revokeShare, GET as listShares, POST as createShare } from "./[id]/shares/route";
 import { GET as openShare } from "../share/[token]/route";
+import { DELETE as deleteNote, GET as listNotes, PUT as saveNote } from "./[id]/notes/route";
+import { factsOf } from "@/lib/report/age";
 import { GET as getLogo } from "./[id]/competitors/[competitorId]/logo/route";
 import { GET as exportReport } from "./[id]/export/route";
 import { GET as getRatings, PUT as putRating } from "./[id]/rating/route";
@@ -703,6 +705,64 @@ describe("share links", () => {
     expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(["share.created", "share.opened"]));
     expect(JSON.stringify(events)).not.toContain(shareToken);
     expect(logLines.join(" ")).not.toContain(shareToken);
+  });
+});
+
+describe("notes on a report", () => {
+  async function savedRun(id = "run-notes") {
+    await db.execute({
+      sql: `INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES (?, 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'done', '2026-12-01T10:00:00Z', '2026-12-01T10:00:00Z', (SELECT id FROM users WHERE email = 'owner@example.com'))`,
+      args: [id],
+    });
+    await new ReportStore(db).saveReport({ ...sampleMarketReport(), runId: id });
+    return id;
+  }
+  const factId = factsOf(sampleMarketReport())[0].id;
+  const put = (body: unknown, t = token) => new Request("http://local/api", { method: "PUT", body: JSON.stringify(body), headers: cookie(t) });
+  const del = (body: unknown, t = token) => new Request("http://local/api", { method: "DELETE", body: JSON.stringify(body), headers: cookie(t) });
+
+  it("saves, lists and deletes the owner's note on a fact", async () => {
+    const id = await savedRun();
+    const saved = await saveNote(put({ factId, text: "Check this in the 10-K." }), ctx(id));
+    expect(saved.status).toBe(200);
+    expect(saved.headers.get("cache-control")).toBe("no-store");
+    const listed = (await (await listNotes(get(), ctx(id))).json()) as { notes: { factId: string; text: string }[] };
+    expect(listed.notes).toEqual([expect.objectContaining({ factId, text: "Check this in the 10-K." })]);
+    expect((await deleteNote(del({ factId }), ctx(id))).status).toBe(200);
+    expect((await deleteNote(del({ factId }), ctx(id))).status).toBe(404);
+  });
+
+  it("refuses an empty note, a fact not in the report and an unsaved run (400)", async () => {
+    const id = await savedRun();
+    expect((await saveNote(put({ factId, text: "  " }), ctx(id))).status).toBe(400);
+    expect((await saveNote(put({ factId: "F99999", text: "a note" }), ctx(id))).status).toBe(400);
+    expect((await saveNote(put({ factId: "not-a-fact", text: "a note" }), ctx(id))).status).toBe(400);
+    const unsaved = await startMarket();
+    expect((await saveNote(put({ factId, text: "a note" }), ctx(unsaved))).status).toBe(400);
+  });
+
+  it("lets only the owner read or change notes (401 without a session, 404 for another account)", async () => {
+    const id = await savedRun();
+    await saveNote(put({ factId, text: "mine" }), ctx(id));
+    expect((await listNotes(get(""), ctx(id))).status).toBe(401);
+    expect((await saveNote(put({ factId, text: "x" }, ""), ctx(id))).status).toBe(401);
+    const other = await new Accounts(db, { inviteCode: "join-markavi-2026" }).signUp("other@example.com", "a different passphrase", "join-markavi-2026");
+    const theirs = (await accounts.createSession(other.id)).token;
+    expect((await listNotes(get(theirs), ctx(id))).status).toBe(404);
+    expect((await saveNote(put({ factId, text: "x" }, theirs), ctx(id))).status).toBe(404);
+    expect((await deleteNote(del({ factId }, theirs), ctx(id))).status).toBe(404);
+  });
+
+  it("never logs or records the note's text", async () => {
+    const id = await savedRun();
+    const secret = "Our private pricing idea 4711";
+    await saveNote(put({ factId, text: secret }), ctx(id));
+    await deleteNote(del({ factId }), ctx(id));
+    await flushEvents();
+    const events = await listEvents(db);
+    expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(["note.saved", "note.deleted"]));
+    expect(JSON.stringify(events)).not.toContain(secret);
+    expect(logLines.join(" ")).not.toContain(secret);
   });
 });
 

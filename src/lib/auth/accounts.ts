@@ -302,6 +302,7 @@ export class Accounts {
     await this.db.batch(
       [
         { sql: `DELETE FROM shares WHERE user_id = ? OR run_id IN (${runs})`, args: [userId, userId] },
+        { sql: `DELETE FROM notes WHERE user_id = ? OR run_id IN (${runs})`, args: [userId, userId] },
         { sql: `DELETE FROM ratings WHERE user_id = ? OR run_id IN (${runs})`, args: [userId, userId] },
         { sql: `DELETE FROM questions WHERE run_id IN (${runs})`, args: [userId] },
         { sql: `DELETE FROM sources WHERE run_id IN (${runs})`, args: [userId] },
