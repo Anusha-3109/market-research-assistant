@@ -36,7 +36,7 @@ company's 10-K (SEC full-text search): code finds the sentence in its Competitio
 that names the company and quotes it word for word; the model is not asked.
 *Cost:* only US-listed companies; a company that files elsewhere has no deep-dive.
 
-**Sources with backups: Firecrawl, then Tavily, then free sources** (news: Firecrawl, then Google News, then Tavily). One entry point
+**Sources with backups: Firecrawl, then Serper, then Tavily, then free sources** (news: Firecrawl, then Google News, then Serper, then Tavily). Serper gives Google results and only searches, so pages it finds are read by the page order (Firecrawl, Tavily, the free reader); it was added when Tavily's free credits ran low. One entry point
 (`SourceTools`) tries the next provider when one fails or runs out of credit, caches
 results for 24 hours (SEC for 7 days) so nothing is paid for twice, and reads pages
 through a safe download layer that checks the address at connection time (no private

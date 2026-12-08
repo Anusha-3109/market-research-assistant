@@ -425,6 +425,8 @@ describe("market workflow", () => {
     // Three fixed searches, then the comparison search in German, then the model's own: six at most.
     expect(plan.slice(0, 4)).toEqual(["AI meeting assistant Germany", "best AI meeting assistant Germany", "best AI meeting assistant software", "KI Protokoll Software Vergleich"]);
     expect(fake.sources.searched).not.toContain("Meeting Software");
+    // The searches for the country and in its language ask for German results; the global one does not.
+    expect(fake.sources.searchCountries.slice(0, 4)).toEqual(["DE", "DE", null, "DE"]);
     const candidates = fake.model.calls.find((c) => c.step === "find_candidates")!;
     expect(candidates.system).toContain('"AI notetaker", "KI-Protokoll"');
     // "AI" says nothing about the product, and the product's own name is not another name.

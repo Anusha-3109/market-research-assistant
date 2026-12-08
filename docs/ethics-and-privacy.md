@@ -13,7 +13,7 @@ the main risks.
 | Service | What it receives | Why |
 |---|---|---|
 | OpenRouter (the language model) | The product and country or company you enter, short passages of the pages read, your questions to Ask | To plan searches, check companies and write the analysis. The account's OpenRouter guardrail allows only chosen models and providers |
-| Firecrawl, Tavily | Search queries (built from your product and country) and the addresses of pages to read | Web search and page reading |
+| Firecrawl, Serper, Tavily | Search queries (built from your product and country) and the addresses of pages to read | Web search and page reading |
 | SEC EDGAR | The company ticker, and a contact email in the request header, which SEC asks every automated client to send | Filings for the deep-dive |
 | LangSmith (tracing, optional) | Every model call and tool step of a run, including your questions and the text of the pages read | Finding and fixing errors. Off unless `LANGSMITH_TRACING` and a key are set |
 | Brevo | Your email address, when you ask for a password reset | Sending the reset link |

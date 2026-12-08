@@ -25,6 +25,27 @@ export function inLanguage(caller: ModelCaller, language: Language): ModelCaller
 }
 
 /**
+ * The JSON object a structured answer's message holds as text (Claude's structured output), or
+ * null when it has none or the text is not JSON. Only read when LangChain did not parse it.
+ */
+export function jsonOfMessage(raw: unknown): unknown {
+  const content = (raw as { content?: unknown } | null)?.content;
+  const text =
+    typeof content === "string"
+      ? content
+      : Array.isArray(content)
+        ? content.map((block) => (block && typeof block === "object" && (block as { type?: unknown }).type === "text" ? String((block as { text?: unknown }).text ?? "") : "")).join("")
+        : "";
+  if (!text.trim()) return null;
+  try {
+    const value: unknown = JSON.parse(text);
+    return value !== null && typeof value === "object" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Keeps an answer within the schema's list limits: a list longer than allowed
  * keeps its first items (Claude's structured output does not enforce a list's
  * maximum, so a step may get 14 companies where 12 are allowed). Fewer items
@@ -94,10 +115,13 @@ export class OpenRouterCaller implements ModelCaller {
       async ({ raw }) =>
         usageFromMessage(raw, claude ? claudePrice(modelId, raw.usage_metadata?.input_tokens ?? null) : await getModelPrice(modelId, this.config.OPENROUTER_BASE_URL)),
     );
-    if (result.parsed == null) {
+    // LangChain sets parsed to null when the answer does not pass the schema, also when only a list is
+    // too long; the answer itself is then read from the message, so a list too long is shortened below.
+    const answer = result.parsed ?? jsonOfMessage(result.raw);
+    if (answer == null) {
       throw new Error(`The model gave no answer for "${step}" (it may have declined).`);
     }
-    const fitted = keepWithinLimits(schema, result.parsed);
+    const fitted = keepWithinLimits(schema, answer);
     if (fitted.cut > 0) {
       noteEvent(getDatabase(), { level: "warn", event: "answer.trimmed", message: `Kept the first items of a list that was too long (${step})`, detail: { runId: this.runId, step, model: modelId, cut: fitted.cut } });
     }

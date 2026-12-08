@@ -4,7 +4,7 @@ import { z } from "zod";
 import { euStepAllowed, findEuFunding } from "@/lib/agent/eu-funding";
 import { LimitReachedError } from "@/lib/agent/budget";
 import { checkAndRepair, guarded, repairBeforeRemoval, reportTitle, saveNode, staged, type AgentDeps, type CommonState } from "@/lib/agent/common";
-import { countryTld, onCountryDomain, countryCurrency, cordisCountryCode } from "@/lib/agent/countries";
+import { countryCode, countryTld, onCountryDomain, countryCurrency, cordisCountryCode } from "@/lib/agent/countries";
 import { amountInQuote, emptyEvidence, Evidence, hostOf, matchQuote, normaliseForQuote, sameSite, siteOf, type EvidenceSnapshot } from "@/lib/agent/evidence";
 import { formatResults, system } from "@/lib/agent/prompts";
 import type { MarketReport, Report } from "@/lib/report/schema";
@@ -687,6 +687,25 @@ export function quoteAfterPlanHeading(plan: string, quote: string, pageText: str
   return page.slice(Math.max(0, at - 300), at).includes(heading) ? matched : null;
 }
 
+/** Which prices come first, and how a price per seat is given; for both steps that read prices. */
+export const PRICE_ORDER_RULES =
+  "List the main plans or packages a customer subscribes to first (also when the product is one part of what a plan includes), then add-ons and usage fees if there is room. " +
+  "A price per user or seat per month is per_month (name the seat in the plan); per_unit is only for a price per item or use with no time period. ";
+
+/**
+ * A price per month as pricing pages write it ("/mo", "/Monat", "per maand", "pro Monat"). "Billed monthly"
+ * alone does not count: a fee per conversation can be billed monthly and still be a price per use.
+ */
+const PER_MONTH = /\/\s*(mo|mon|month|monat|mois|mes|mese|maand|mnd)\b|\b(per|a|pro|par|al|por|each)\s+(month|monat|mois|mes|mese|maand)\b/i;
+
+/**
+ * A price the model gave as per_unit while its quote states a month ("€33/seat/mo.") is per
+ * month per seat: the period is taken from the quote, so the same price is not read two ways.
+ */
+export function periodFromQuote<P extends { period: z.infer<typeof priceItem>["period"]; quote: string }>(p: P): P {
+  return p.period === "per_unit" && PER_MONTH.test(p.quote) ? { ...p, period: "per_month" } : p;
+}
+
 /** A price fact, only if its quote states the amount and is not a discount (code checks, not prompt rules). */
 function priceFact(evidence: Evidence, company: string, p: z.infer<typeof priceItem>, sourceId: string) {
   const text = evidence.textOf(sourceId);
@@ -740,12 +759,15 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
   const findCandidates = guarded<S>(async (state) => {
     const { product, country } = state.input;
     const results: { ref: string; title: string; url: string; snippet: string; local: boolean }[] = [];
+    const code = countryCode(country);
     for (const query of state.queries) {
       // A search that names the country finds companies that sell there; the global one finds big names that may not.
       // The search in the country's language counts as one for the country, though it may not name it.
       const local = query.toLowerCase().includes(country.trim().toLowerCase()) || query === state.localQuery;
       try {
-        const found = await deps.sources.search(query, { kind: "web", limit: 8 });
+        // A search for the country asks for that country's results (Serper and Firecrawl rank by it), so a query in
+        // its language does not get another country's results; the global one stays global.
+        const found = await deps.sources.search(query, { kind: "web", limit: 8, ...(local && code ? { country: code } : {}) });
         for (const r of found.value) {
           const seen = results.find((x) => x.url === r.url);
           if (seen) seen.local ||= local;
@@ -972,6 +994,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
           `For sellsInCountry the quote must show that customers in ${country} can buy it: for example a version of the site for ${country}, prices in its currency, "available in ${country}", customers or an office there. ` +
           `Servers, data hosting or data storage in ${country} alone are not enough, and neither is a company based in another country. ` +
           "If the page shows prices for this product, list them with quotes. A price is what a customer pays for the product; discounts, vouchers, savings and shipping fees are not prices, so leave them out. " +
+          PRICE_ORDER_RULES +
           "If the page links to a pricing or plans page on the same site, give that URL as pricingUrl.",
       ),
       wrapUntrusted(sourceId, page),
@@ -1105,7 +1128,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
           });
           if (included) {
             const local = countryCurrency(country);
-            for (const p of answer.prices) {
+            for (const p of answer.prices.map(periodFromQuote)) {
               // A price in another currency is usually from the site's international version: the country's own is looked for later.
               if (local && p.currency !== local) continue;
               const fact = priceFact(evidence, candidate.name, p, sourceId);
@@ -1226,6 +1249,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
             "If the page compares other companies' prices, leave those out. " +
             "Copy each quote in one piece, exactly as the page writes it, with the amount in it. " +
             "A price is what a customer pays for the product; discounts, vouchers, savings and shipping fees are not prices, so leave them out. " +
+            PRICE_ORDER_RULES +
             'If the page shows no amount for it but says the price is given on request (contact sales, request a quote, book a demo for pricing, "Preis auf Anfrage"), ' +
             "copy that sentence word for word in onRequest; otherwise onRequest is null.",
         ),
@@ -1236,7 +1260,7 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
         const fact = evidence.fact(`${competitor.name}: price on request`, sourceId, answer.onRequest);
         if (fact) onRequest.set(competitor.id, fact);
       }
-      for (const p of answer.prices) {
+      for (const p of answer.prices.map(periodFromQuote)) {
         if (checkOwner && !priceBelongsTo(competitor.name, p.plan, p.quote, page.text, otherNames(competitor))) {
           evidence.note(`"${competitor.name}: ${p.plan}": the price on ${hostOf(url)} may belong to another company, so it was left out.`);
           continue;

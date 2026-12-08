@@ -25,6 +25,8 @@ const configSchema = z.object({
   ANTHROPIC_API_KEY: optionalString,
   FIRECRAWL_API_KEY: optionalString,
   TAVILY_API_KEY: optionalString,
+  /** Google search results (search only), tried before Tavily. */
+  SERPER_API_KEY: optionalString,
   SEC_EDGAR_USER_AGENT: optionalString,
   LANGSMITH_API_KEY: optionalString,
   LANGSMITH_TRACING: optionalString,
@@ -57,6 +59,7 @@ const SETTING_PURPOSE: Partial<Record<keyof AppConfig, string>> = {
   ANTHROPIC_API_KEY: "Claude models (https://platform.claude.com/settings/keys)",
   FIRECRAWL_API_KEY: "web search and page reading (https://firecrawl.dev)",
   TAVILY_API_KEY: "the backup for search and page reading (https://tavily.com)",
+  SERPER_API_KEY: "Google search results, the backup search before Tavily (https://serper.dev)",
   BREVO_API_KEY: "password reset emails (https://app.brevo.com, SMTP & API, API keys)",
   SEC_EDGAR_USER_AGENT:
     "SEC filings; SEC asks for an app name and a contact email, e.g. 'Markavi you@example.com'",

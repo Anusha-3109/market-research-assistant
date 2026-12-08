@@ -100,6 +100,14 @@ export function countryTld(country: string): string | null {
   return TLD[country.trim().toLowerCase()] ?? null;
 }
 
+/** The two-letter country code ("DE", "GB") for search services that rank results by country, or null if unknown. */
+export function countryCode(country: string): string | null {
+  const tld = countryTld(country);
+  if (!tld) return null;
+  const code = tld === "co.uk" ? "gb" : tld.split(".").pop()!;
+  return /^[a-z]{2}$/.test(code) ? code.toUpperCase() : null;
+}
+
 /** True when the address ends in the country's domain ending, e.g. "protokolla.de" for Germany. */
 export function onCountryDomain(url: string, country: string): boolean {
   const tld = countryTld(country);

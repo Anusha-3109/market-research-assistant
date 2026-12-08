@@ -25,6 +25,9 @@ Secrets (Secret Manager, passed in as environment variables):
 `ANTHROPIC_API_KEY` is connected once with
 `gcloud run services update markavi-next --update-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest`;
 without it, Claude runs stop with "ANTHROPIC_API_KEY is not set".
+`SERPER_API_KEY` (optional; Google search results, tried after Firecrawl and before Tavily)
+is connected the same way, with `--update-secrets SERPER_API_KEY=SERPER_API_KEY:latest`;
+without it, search goes straight from Firecrawl to Tavily.
 
 Plain settings: `DATABASE_URL`, `APP_URL` (the live address, used in password-reset
 links), `OPENROUTER_MODEL`, `LANGSMITH_TRACING`, `LANGSMITH_PROJECT`

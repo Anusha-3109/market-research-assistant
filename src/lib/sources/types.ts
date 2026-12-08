@@ -2,6 +2,7 @@
 export type ProviderName =
   | "firecrawl"
   | "tavily"
+  | "serper"
   | "duckduckgo"
   | "google_news"
   | "plain_reader"
@@ -13,6 +14,7 @@ export type ProviderName =
 export const PROVIDER_LABEL: Record<ProviderName, string> = {
   firecrawl: "Firecrawl",
   tavily: "Tavily",
+  serper: "Serper (Google results)",
   duckduckgo: "DuckDuckGo",
   google_news: "Google News RSS",
   plain_reader: "Direct download",

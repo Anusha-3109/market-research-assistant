@@ -69,6 +69,8 @@ export interface FakeData {
 
 export class FakeSources implements Sources {
   readonly searched: string[] = [];
+  /** The country each search asked results for (null: none), in the order of `searched`. */
+  readonly searchCountries: (string | null)[] = [];
   readonly read: string[] = [];
   constructor(
     private readonly data: FakeData,
@@ -80,8 +82,9 @@ export class FakeSources implements Sources {
     await this.recorder.save({ runId: this.runId, step, kind, provider }, { credits: 1, costSource: "unknown" }, 5);
   }
 
-  async search(query: string, opts?: { kind?: "web" | "news" }) {
+  async search(query: string, opts?: { kind?: "web" | "news"; country?: string }) {
     this.searched.push(query);
+    this.searchCountries.push(opts?.country ?? null);
     await this.record(`${opts?.kind ?? "web"}_search`, "search"); // the same step names as the real sources
     const key = Object.keys(this.data.searches ?? {}).find((k) => query.toLowerCase().includes(k.toLowerCase()));
     return fetched(key !== undefined ? this.data.searches![key] : []); // "" is a valid key: it matches every query

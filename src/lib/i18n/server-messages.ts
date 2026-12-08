@@ -16,7 +16,7 @@ const EXACT: Record<string, MessageKey> = {
   "This run does not exist.": "srv.noRun",
   "Only the owner can turn tools on and off.": "srv.toolsOwner",
   "Only the owner can turn learning from ratings on and off.": "srv.learningOwner",
-  "Keep at least one of Firecrawl, Tavily or the free backups on, or no research can search.": "srv.lastSearchTool",
+  "Keep at least one of Firecrawl, Serper, Tavily or the free backups on, or no research can search.": "srv.lastSearchTool",
   "SEC EDGAR is turned off in Settings, so the incumbent deep-dive cannot start. Ask the owner to turn it on.": "srv.deepDiveOff",
   "The request was not understood.": "srv.notUnderstood",
   "The request is too large.": "srv.tooLarge",

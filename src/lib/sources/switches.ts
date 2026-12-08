@@ -7,16 +7,17 @@ import type { ProviderName } from "@/lib/sources/types";
  * is off is skipped like a tool without a key: the next backup is tried. Each run
  * saves the list it started with, so a change applies to new runs only.
  */
-export const TOOLS = ["firecrawl", "tavily", "free", "sec"] as const;
+export const TOOLS = ["firecrawl", "serper", "tavily", "free", "sec"] as const;
 export type ToolName = (typeof TOOLS)[number];
 
 /** The tools that can search and read pages: at least one of them stays on. */
-export const SEARCH_TOOLS: readonly ToolName[] = ["firecrawl", "tavily", "free"];
+export const SEARCH_TOOLS: readonly ToolName[] = ["firecrawl", "serper", "tavily", "free"];
 
 /** Which switch a provider belongs to. The free backups share one switch; Wikipedia is not used by the workflows, so it has none. */
 export function toolOf(provider: ProviderName): ToolName | null {
   switch (provider) {
     case "firecrawl":
+    case "serper":
     case "tavily":
       return provider;
     case "google_news":
@@ -57,7 +58,7 @@ export class ToolSwitchError extends Error {
   }
 }
 
-export const LAST_SEARCH_TOOL = "Keep at least one of Firecrawl, Tavily or the free backups on, or no research can search.";
+export const LAST_SEARCH_TOOL = "Keep at least one of Firecrawl, Serper, Tavily or the free backups on, or no research can search.";
 
 export const DEEP_DIVE_OFF = "SEC EDGAR is turned off in Settings, so the incumbent deep-dive cannot start. Ask the owner to turn it on.";
 

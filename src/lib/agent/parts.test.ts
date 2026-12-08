@@ -259,6 +259,28 @@ describe("country checks", () => {
     expect(countryPathVersion("", "https://www.tucan.ai/de/", "Germany")).toBeNull(); // already the country version
   });
 
+  it("gives the two-letter country code search services rank by", async () => {
+    const { countryCode } = await import("@/lib/agent/countries");
+    expect(countryCode("Germany")).toBe("DE");
+    expect(countryCode("the Netherlands")).toBe("NL");
+    expect(countryCode("United Kingdom")).toBe("GB");
+    expect(countryCode("Atlantis")).toBeNull();
+  });
+
+  it("takes a price per seat per month as per month, not per unit, only when its quote states the month", async () => {
+    const { periodFromQuote } = await import("@/lib/agent/market");
+    const price = (quote: string, period: "per_unit" | "per_month" | "per_year" = "per_unit") => periodFromQuote({ plan: "Team", amount: 33, currency: "EUR", period, quote }).period;
+    expect(price("€33/seat/mo.")).toBe("per_month");
+    expect(price("33 € pro Nutzer / Monat")).toBe("per_month");
+    expect(price("€ 33 per gebruiker per maand")).toBe("per_month");
+    // A fee per use stays per unit, also when it is billed monthly.
+    expect(price("€ 0.30 per gesprek")).toBe("per_unit");
+    expect(price("€0.30 per conversation, billed monthly")).toBe("per_unit");
+    expect(price("$0.04 per audio hour")).toBe("per_unit");
+    // Only per_unit is corrected; a yearly price that mentions a monthly one keeps its period.
+    expect(price("€396/year (€33/mo.)", "per_year")).toBe("per_year");
+  });
+
   it("knows the country's currency", async () => {
     const { countryCurrency } = await import("@/lib/agent/countries");
     expect(countryCurrency("Germany")).toBe("EUR");

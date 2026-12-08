@@ -72,11 +72,24 @@ describe("the real model call", () => {
     expect(events).toEqual([expect.objectContaining({ event: "answer.trimmed", detail: expect.objectContaining({ step: "find", cut: 2 }) })]);
   });
 
+  it("reads the answer from the message when LangChain dropped it for a list too long", async () => {
+    // What LangChain gives when its own schema check fails: parsed null, the JSON still in the message.
+    answer = { raw: { content: [{ type: "text", text: '{"companies":["a","b","c"]}' }] }, parsed: null };
+    const result = await new OpenRouterCaller("run-1", recorder, budget, claude).structured("find", z.object({ companies: z.array(z.string()).max(2) }), "s", "u");
+    expect(result).toEqual({ companies: ["a", "b"] });
+    expect(events).toEqual([expect.objectContaining({ event: "answer.trimmed", detail: expect.objectContaining({ step: "find", cut: 1 }) })]);
+  });
+
   it("fails on an answer of the wrong shape, and when the model gave none", async () => {
     answer = { raw: {}, parsed: { ok: "yes" } };
     await expect(new OpenRouterCaller("run-1", recorder, budget, claude).structured("step", z.object({ ok: z.boolean() }), "s", "u")).rejects.toThrow(/did not match the expected shape/);
     answer = { raw: {}, parsed: null };
     await expect(new OpenRouterCaller("run-1", recorder, budget, claude).structured("step", z.object({ ok: z.boolean() }), "s", "u")).rejects.toThrow(/gave no answer/);
+    // Text that is not JSON is no answer either; JSON of the wrong shape still fails the shape check.
+    answer = { raw: { content: "I cannot help with that." }, parsed: null };
+    await expect(new OpenRouterCaller("run-1", recorder, budget, claude).structured("step", z.object({ ok: z.boolean() }), "s", "u")).rejects.toThrow(/gave no answer/);
+    answer = { raw: { content: '{"ok":"yes"}' }, parsed: null };
+    await expect(new OpenRouterCaller("run-1", recorder, budget, claude).structured("step", z.object({ ok: z.boolean() }), "s", "u")).rejects.toThrow(/did not match the expected shape/);
     expect(events).toEqual([]);
   });
 });

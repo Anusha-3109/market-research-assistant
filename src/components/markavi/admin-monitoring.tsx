@@ -112,6 +112,7 @@ export function AdminMonitoring() {
           <Row state={h.services?.openrouter.keySet ? "ok" : "warn"} label={t("mon.openrouter")} value={h.services?.openrouter.keySet ? t("mon.keySet") : t("dash.svc.noKey")} />
           <Row state={h.services?.anthropic?.keySet ? "ok" : "warn"} label={t("mon.anthropic")} value={h.services?.anthropic?.keySet ? t("mon.keySet") : t("dash.svc.noKey")} />
           {credits("firecrawl", "Firecrawl")}
+          <Row state={h.services?.serper?.keySet ? "ok" : "off"} label="Serper" value={h.services?.serper?.keySet ? t("mon.keySet") : t("dash.svc.noKey")} />
           {credits("tavily", "Tavily")}
           <Row state={h.services?.sec.contactSet ? "ok" : "off"} label="SEC EDGAR" value={h.services?.sec.contactSet ? t("mon.contactSet") : t("mon.notSet")} />
           <Row state={h.stuckRuns ? "warn" : "ok"} label={t("mon.stuck", { min: THRESHOLDS.stuckRunMinutes })} value={h.stuckRuns ? String(h.stuckRuns) : t("mon.none")} />

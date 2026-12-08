@@ -5,6 +5,7 @@ import type { FirecrawlClient } from "@/lib/sources/firecrawl";
 import { duckDuckGoSearch, googleNewsSearch, pageOffers, plainRead, siteLinks, waybackRead, wikipediaLookup, type CompanyBasics, type PageLink, type PageOffer } from "@/lib/sources/free";
 import type { CompanyRef, FilingHit, FilingRef, ReportedFigure, SecClient } from "@/lib/sources/sec";
 import type { CordisClient, CordisProject } from "@/lib/sources/cordis";
+import type { SerperClient } from "@/lib/sources/serper";
 import type { TavilyClient } from "@/lib/sources/tavily";
 import {
   PROVIDER_LABEL,
@@ -29,7 +30,9 @@ const outOfCredits = new Map<ProviderName, number>();
 /** A service that says it has had too many requests (Firecrawl's free plan allows a few per minute) is skipped for a minute. */
 export const RATE_LIMIT_PAUSE_MS = 60 * 1000;
 const rateLimited = new Map<ProviderName, number>();
-const PAUSED_WHEN_BUSY = new Set<ProviderName>(["firecrawl", "tavily"]);
+/** Tools billed in their own credits; they always have a backup, so they are paused when busy. */
+const PAID_TOOLS = new Set<ProviderName>(["firecrawl", "serper", "tavily"]);
+const PAUSED_WHEN_BUSY = PAID_TOOLS;
 
 /** For tests: forget which services were out of credits or busy. */
 export function resetOutOfCredits(): void {
@@ -96,6 +99,8 @@ export interface SourceToolsDeps {
   firecrawl: FirecrawlClient | null;
   /** Second service with free monthly credits, tried when Firecrawl fails. */
   tavily?: TavilyClient | null;
+  /** Google results (search only), tried after Firecrawl and before Tavily. */
+  serper?: SerperClient | null;
   sec: SecClient | null;
   /** EU research projects (free, no key). Without it, the CORDIS tools say so when called. */
   cordis?: CordisClient | null;
@@ -152,7 +157,7 @@ export class SourceTools {
   }
 
   async search(query: string, opts: SearchOptions): Promise<Fetched<SearchResult[]>> {
-    const { firecrawl, tavily, fetchImpl } = this.deps;
+    const { firecrawl, tavily, serper, fetchImpl } = this.deps;
     const limit = opts.limit ?? 5;
     const attempts: Attempt<SearchResult[]>[] = [];
     if (firecrawl) {
@@ -175,15 +180,27 @@ export class SourceTools {
           },
         }
       : null;
+    const viaSerper: Attempt<SearchResult[]> | null = serper
+      ? {
+          provider: "serper",
+          run: async () => {
+            const { results, cost } = await serper.search(query, { kind: opts.kind, limit, country: opts.country });
+            if (results.length === 0) throw new ProviderError("serper", "no_results", "no results");
+            return { value: results, credits: cost.credits };
+          },
+        }
+      : null;
     if (opts.kind === "news") {
-      // News: Firecrawl, then Google News (free, no credits), then Tavily.
+      // News: Firecrawl, then Google News (free, no credits), then Serper, then Tavily.
       attempts.push({
         provider: "google_news",
         run: async () => ({ value: await googleNewsSearch(query, { limit, country: opts.country }, fetchImpl), credits: 0 }),
       });
+      if (viaSerper) attempts.push(viaSerper);
       if (viaTavily) attempts.push(viaTavily);
     } else {
-      // Web: Firecrawl, then Tavily, then DuckDuckGo (best effort).
+      // Web: Firecrawl, then Serper, then Tavily, then DuckDuckGo (best effort).
+      if (viaSerper) attempts.push(viaSerper);
       if (viaTavily) attempts.push(viaTavily);
       attempts.push({
         provider: "duckduckgo",
@@ -397,7 +414,7 @@ export class SourceTools {
           { runId, step, kind, provider: attempt.provider, target },
           attempt.run,
           ({ value, credits }) =>
-            attempt.provider === "firecrawl" || attempt.provider === "tavily"
+            PAID_TOOLS.has(attempt.provider)
               ? { credits, costSource: "unknown", ...counted(value) } // billed in the service's credits, not USD
               : { credits: 0, costUsd: 0, costSource: "estimated", ...counted(value) }, // free source
         );

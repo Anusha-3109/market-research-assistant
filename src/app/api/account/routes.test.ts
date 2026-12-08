@@ -246,7 +246,7 @@ describe("account settings", () => {
     const refused = await saveSettings(request("PATCH", { disabledTools: [] }, other));
     expect(refused.status).toBe(403);
     expect(await refused.json()).toEqual({ error: "Only the owner can turn tools on and off." });
-    const allOff = await saveSettings(request("PATCH", { disabledTools: ["firecrawl", "tavily", "free"], tone: "formal" }, cookie));
+    const allOff = await saveSettings(request("PATCH", { disabledTools: ["firecrawl", "serper", "tavily", "free"], tone: "formal" }, cookie));
     expect(allOff.status).toBe(400);
     expect((await allOff.json()).error).toMatch(/at least one/);
     expect((await saveSettings(request("PATCH", { disabledTools: ["wikipedia"] }, cookie))).status).toBe(400);

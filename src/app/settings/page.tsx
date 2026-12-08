@@ -54,7 +54,7 @@ async function Settings() {
       disabledTools={disabledTools}
       learning={owner ? await learningOn(await getDatabase()) : null}
       // Whether each tool can work at all (a key is set); never the key itself.
-      toolKeys={{ firecrawl: Boolean(config.FIRECRAWL_API_KEY), tavily: Boolean(config.TAVILY_API_KEY), free: true, sec: Boolean(config.SEC_EDGAR_USER_AGENT) }}
+      toolKeys={{ firecrawl: Boolean(config.FIRECRAWL_API_KEY), serper: Boolean(config.SERPER_API_KEY), tavily: Boolean(config.TAVILY_API_KEY), free: true, sec: Boolean(config.SEC_EDGAR_USER_AGENT) }}
     />
   );
 }

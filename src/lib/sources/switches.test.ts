@@ -19,9 +19,11 @@ describe("tool switches", () => {
 
   it("keep at least one search tool on, and save nothing otherwise", async () => {
     await saveDisabledTools(db, ["tavily"]);
-    await expect(saveDisabledTools(db, ["firecrawl", "tavily", "free"])).rejects.toBeInstanceOf(ToolSwitchError);
+    await expect(saveDisabledTools(db, ["firecrawl", "serper", "tavily", "free"])).rejects.toBeInstanceOf(ToolSwitchError);
     expect(await loadDisabledTools(db)).toEqual(["tavily"]);
     expect(() => checkSwitches(["firecrawl", "tavily", "sec"])).not.toThrow();
+    expect(() => checkSwitches(["firecrawl", "tavily", "free"])).not.toThrow(); // Serper still searches
+    expect(toolOf("serper")).toBe("serper");
   });
 
   it("group the free backups under one switch; Wikipedia has none (the workflows do not use it)", () => {
