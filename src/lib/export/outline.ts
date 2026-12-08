@@ -127,6 +127,7 @@ export function reportOutline(report: Report, t: Translate = translator("en"), l
     summary = [
       plural(included.length, "export.count.company", "export.count.companies"),
       t(b.prices.length === 1 ? "export.count.priceFound" : "export.count.pricesFound", { found: found.length, n: b.prices.length }),
+      ...(b.prices.some((p) => p.status === "on_request") ? [t("export.count.onRequest", { n: b.prices.filter((p) => p.status === "on_request").length })] : []),
       plural(b.marketFigures.length, "export.count.marketFigure", "export.count.marketFigures"),
       plural(report.sources.length, "export.count.source", "export.count.sources"),
     ];
@@ -142,7 +143,9 @@ export function reportOutline(report: Report, t: Translate = translator("en"), l
       b.prices.map((p) =>
         p.status === "found"
           ? { text: clean(`${name(p.competitorId)}: ${p.plan} · ${p.amount ?? "?"} ${p.currency ?? ""} ${p.period ? period(p.period) : ""}`), refs: refs(p.fact), tags: [] }
-          : { text: clean(`${name(p.competitorId)}: ${t("report.priceNotFound")}`), refs: [], tags: [] },
+          : p.status === "on_request"
+            ? { text: clean(`${name(p.competitorId)}: ${t("report.priceOnRequest")}`), refs: refs(p.fact), tags: [] }
+            : { text: clean(`${name(p.competitorId)}: ${t("report.priceNotFound")}`), refs: [], tags: [] },
       ),
     );
     add(t("report.marketSize"), b.marketFigures.map((m) => fact(m.fact, `${m.label}: ${m.amount ?? "?"} ${m.unit}${m.year ? ` (${m.year})` : ""}`, [t("report.estimateByOthers")])));

@@ -19,6 +19,15 @@ describe("report outline", () => {
     for (const c of left) expect(competitorText).not.toContain(c.name);
   });
 
+  it("shows a price on request with its source and counts it in the summary", () => {
+    const report = sampleMarketReport();
+    Object.assign(report.body.prices[0], { status: "on_request", amount: null, currency: null, period: null });
+    const lines = reportOutline(report).blocks.flatMap((b) => b.lines);
+    const line = lines.find((l) => l.text === "Protokolla: on request (no price on its website)");
+    expect(line?.refs.length).toBeGreaterThan(0);
+    expect(reportMarkdown(report)).toContain("1 on request");
+  });
+
   it("keeps an unnamed customer unnamed, and one-off revenue apart", () => {
     const o = reportOutline(cerenceDeepDive());
     const wins = o.blocks.find((b) => b.title === "Customer wins")!.lines.map((l) => l.text);

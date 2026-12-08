@@ -151,6 +151,28 @@ describe("market rules", () => {
     expect(codes(r)).toEqual(["price_not_official"]);
   });
 
+  it("accepts a price on request from the company's own website", () => {
+    const r = sampleMarketReport();
+    Object.assign(r.body.prices[0], { status: "on_request", amount: null, currency: null, period: null });
+    expect(codes(r)).toEqual([]);
+  });
+
+  it("rejects a price on request that has an amount or no source", () => {
+    const withAmount = sampleMarketReport();
+    Object.assign(withAmount.body.prices[0], { status: "on_request" });
+    expect(codes(withAmount)).toEqual(["price_incomplete"]);
+    const noSource = sampleMarketReport();
+    Object.assign(noSource.body.prices[0], { status: "on_request", amount: null, fact: null });
+    expect(codes(noSource)).toContain("price_incomplete");
+  });
+
+  it("rejects a price on request read from another site", () => {
+    const r = sampleMarketReport();
+    Object.assign(r.body.prices[0], { status: "on_request", amount: null, currency: null, period: null });
+    r.body.prices[0].fact!.sourceIds = ["S2"];
+    expect(codes(r)).toEqual(["price_not_official"]);
+  });
+
   it("rejects a price for a company that is not a competitor", () => {
     const r = sampleMarketReport();
     r.body.prices[0].competitorId = "C9";

@@ -214,6 +214,11 @@ function MarketBody({ report }: { report: MarketReport }) {
                   {p.plan} · {p.amount} {p.currency} {p.period?.replace("per_", "per ").replace("_", " ")}
                   {p.fact && <Cite fact={p.fact} report={report} />}
                 </>
+              ) : p.status === "on_request" ? (
+                <>
+                  <span className="text-muted-foreground">{t("report.priceOnRequest")}</span>
+                  {p.fact && <Cite fact={p.fact} report={report} />}
+                </>
               ) : (
                 <span className="text-muted-foreground">{t("report.priceNotFound")}</span>
               )}

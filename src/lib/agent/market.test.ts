@@ -2,7 +2,7 @@ import type { Client } from "@libsql/client";
 import { MemorySaver } from "@langchain/langgraph";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_LIMITS, type RunLimits } from "@/lib/agent/budget";
-import { cleanOtherNames, firstWordBrand, legalAddressIn, makerProductPage, repeatsListed, MAX_CHECKED, MAX_KEPT, mentionsProduct, pickArticles, productWords, rankCandidates, showsCurrency, siteOfBrand, type MarketReviewRequest } from "@/lib/agent/market";
+import { cleanOtherNames, firstWordBrand, legalAddressIn, makerProductPage, repeatsListed, MAX_CHECKED, MAX_KEPT, mentionsProduct, pickArticles, productWords, rankCandidates, showsCurrency, siteOfBrand, talksAboutPrice, type MarketReviewRequest } from "@/lib/agent/market";
 import { ResearchRunner } from "@/lib/agent/runner";
 import { FakeSources, ScriptedModel, type FakeData, type Script } from "@/lib/agent/test-fakes";
 import { openDatabase } from "@/lib/db";
@@ -978,8 +978,8 @@ describe("prices behind forms", () => {
         verify_competitor: (user, n) => ({ ...(base.verify_competitor(user, n) as object), prices: [] }),
         read_prices: (user) =>
           user.includes("Team — monatlich: 49.99 EUR per user")
-            ? { prices: [{ plan: "Team", amount: 49.99, currency: "EUR", period: "per_month", quote: "Team — monatlich: 49.99 EUR per user" }] }
-            : { prices: [] },
+            ? { prices: [{ plan: "Team", amount: 49.99, currency: "EUR", period: "per_month", quote: "Team — monatlich: 49.99 EUR per user" }], onRequest: null }
+            : { prices: [], onRequest: null },
       }),
     });
     const first = await r.start("market", input);
@@ -989,6 +989,65 @@ describe("prices behind forms", () => {
     expect(price).toMatchObject({ status: "found", amount: 49.99, currency: "EUR" });
     const source = (second.report as MarketReport).sources.find((x) => x.id === price!.fact!.sourceIds[0]);
     expect(source).toMatchObject({ url: "https://protokolla.test/faq", official: true });
+  });
+
+  it("marks the price as on request when the company's pricing page says so", async () => {
+    const base = script();
+    const sentence = "Preis auf Anfrage – kontaktieren Sie unseren Vertrieb";
+    const fakeData: FakeData = {
+      ...data,
+      searches: {
+        ...data.searches,
+        "site:protokolla.test": [{ url: "https://protokolla.test/preise", title: "Protokolla Preise", snippet: "", published: null }],
+      },
+      pages: { ...data.pages, "https://protokolla.test/preise": { title: "Protokolla Preise", text: `Protokolla für Teams\n${sentence}.` } },
+    };
+    const { runner: r } = runner({
+      data: fakeData,
+      script: script({
+        verify_competitor: (user, n) => ({ ...(base.verify_competitor(user, n) as object), prices: [] }),
+        read_prices: (user) =>
+          user.includes(sentence) ? { prices: [], onRequest: sentence } : { prices: [], onRequest: null },
+      }),
+    });
+    const first = await r.start("market", input);
+    const second = await r.resume(first.runId, { action: "approve" });
+    const report = second.report as MarketReport;
+    const price = report.body.prices.find((p) => p.competitorId === "C1");
+    expect(price).toMatchObject({ status: "on_request", amount: null, currency: null });
+    expect(price!.fact!.quote).toBe(sentence);
+    const source = report.sources.find((x) => x.id === price!.fact!.sourceIds[0]);
+    expect(source).toMatchObject({ url: "https://protokolla.test/preise", official: true });
+  });
+
+  it("does not take 'on request' from a page that is not a pricing page", async () => {
+    const base = script();
+    const sentence = "Preis auf Anfrage";
+    const fakeData: FakeData = {
+      ...data,
+      // A blog post on the company's site may talk about another product's price.
+      pages: { ...data.pages, "https://protokolla.test/faq": { title: "FAQ", text: `Protokolla Enterprise: ${sentence}.` } },
+    };
+    const { runner: r } = runner({
+      data: fakeData,
+      script: script({
+        verify_competitor: (user, n) => ({ ...(base.verify_competitor(user, n) as object), prices: [] }),
+        read_prices: (user) => (user.includes(sentence) ? { prices: [], onRequest: sentence } : { prices: [], onRequest: null }),
+      }),
+    });
+    const first = await r.start("market", input);
+    const second = await r.resume(first.runId, { action: "approve" });
+    const price = (second.report as MarketReport).body.prices.find((p) => p.competitorId === "C1");
+    expect(price).toMatchObject({ status: "not_found", fact: null });
+  });
+
+  it("keeps 'on request' only when the sentence names the price", () => {
+    expect(talksAboutPrice("Preis auf Anfrage – kontaktieren Sie unseren Vertrieb")).toBe(true);
+    expect(talksAboutPrice("Contact sales for a custom quote")).toBe(true);
+    expect(talksAboutPrice("Prijs op aanvraag")).toBe(true);
+    expect(talksAboutPrice("Individuelles Angebot anfordern")).toBe(true);
+    // A demo page that says nothing about the price (seen on leexi.ai/de/demo).
+    expect(talksAboutPrice("Demo anfordern\n\nVereinbare einen Termin mit einem Experten, um zu erfahren, wie die Lösung deine Anforderungen erfüllt.")).toBe(false);
   });
 
   it("knows whether a page shows the country's currency", () => {
@@ -1006,6 +1065,7 @@ describe("prices behind forms", () => {
         verify_competitor: (user, n) => ({ ...(base.verify_competitor(user, n) as object), prices: [] }),
         read_prices: () => ({
           prices: [{ plan: "Per user", amount: 4.99, currency: "EUR", period: "per_month", quote: "Ab 4,99 € pro Nutzer und Monat" }],
+          onRequest: null,
         }),
       }),
     });

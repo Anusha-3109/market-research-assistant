@@ -130,7 +130,8 @@ export const competitorSchema = z.object({
 export const priceSchema = z.object({
   competitorId: z.string(),
   plan: z.string().min(1),
-  status: z.enum(["found", "not_found"]),
+  /** on_request: the company's own pricing page gives no amount but says to ask (contact sales); its fact quotes that. */
+  status: z.enum(["found", "not_found", "on_request"]),
   amount: z.number().nonnegative().nullable(),
   /** ISO 4217 code, e.g. EUR. */
   currency: z.string().regex(/^[A-Z]{3}$/, "expected a currency code such as EUR").nullable(),

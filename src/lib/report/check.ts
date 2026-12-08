@@ -163,6 +163,17 @@ function checkMarket(report: MarketReport, add: Add) {
           add("price_not_official", path, `Price "${p.plan}" comes from ${source.site}, not from ${competitor?.name ?? "the company"}'s own website.`);
         }
       }
+    } else if (p.status === "on_request") {
+      if (p.amount !== null || p.fact === null) {
+        add("price_incomplete", path, `Price "${p.plan}" is marked on request but has an amount or no source.`);
+      }
+      // "On request" is read from the company's own pricing page, like a price.
+      for (const id of p.fact?.sourceIds ?? []) {
+        const source = sources.get(id);
+        if (source && !source.official) {
+          add("price_not_official", path, `Price "${p.plan}" is marked on request from ${source.site}, not from ${competitor?.name ?? "the company"}'s own website.`);
+        }
+      }
     } else if (p.amount !== null) {
       add("price_incomplete", path, `Price "${p.plan}" is marked not found but has an amount.`);
     }

@@ -161,7 +161,11 @@ const verifySchema = z.object({
   prices: z.array(priceItem).max(6),
 });
 
-const pricesSchema = z.object({ prices: z.array(priceItem).max(6) });
+const pricesSchema = z.object({
+  prices: z.array(priceItem).max(6),
+  /** When the page gives no amount but says to ask for the price: that sentence, word for word. */
+  onRequest: z.string().nullable(),
+});
 
 const marketSchema = z.object({
   figures: z
@@ -316,6 +320,17 @@ export function siteOfBrand(url: string, name: string): boolean {
 
 /** Pages whose address says they are about prices; prices there belong to the site's company. */
 const PRICING_PAGE = /(pricing|prices|preise|price|plans|tarif|kosten|abonnement|subscription)/i;
+
+/**
+ * Words that say a sentence is about the price, in the app's languages. "On request" is kept only
+ * when its sentence names the price: "book a demo" alone does not say the price is not published.
+ */
+const PRICE_TALK = /(pric|preis|prijs|prix|precio|prezz|tarif|kosten|cost|quote|angebot|offerte|devis|presupuesto|preventivo|cotizaci)/i;
+
+/** Whether a sentence the model gave as "price on request" really talks about the price. */
+export function talksAboutPrice(sentence: string): boolean {
+  return PRICE_TALK.test(sentence);
+}
 
 /** Plan words that say nothing about whose product a price is for. */
 const GENERIC_PLAN = /^(free|basic|starter|start|plus|pro|premium|business|team|teams|enterprise|standard|personal|individual|monthly|annual|yearly|per|ab|from|the|plan|tarif|einzel|kostenlos|gratis)$/i;
@@ -1170,6 +1185,8 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
     const foreign: typeof prices = [];
     const found = (id: string) => prices.some((p) => p.competitorId === id && p.status === "found");
     const alreadyRead = new Set(state.evidence.sources.map((s) => s.url));
+    /** Companies whose own pricing page says to ask for the price, with that sentence as a fact. */
+    const onRequest = new Map<string, NonNullable<(typeof prices)[number]["fact"]>>();
     /** Pages read for prices in this step (an earlier step may have read a page for something else). */
     const readForPrices = new Set<string>();
     /** The other companies in the run, for telling whose price a page states. */
@@ -1208,10 +1225,17 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
           `List the prices this page shows for ${competitor.name}'s own "${state.input.product}", each with a quote. If it shows none, return an empty list. ` +
             "If the page compares other companies' prices, leave those out. " +
             "Copy each quote in one piece, exactly as the page writes it, with the amount in it. " +
-            "A price is what a customer pays for the product; discounts, vouchers, savings and shipping fees are not prices, so leave them out.",
+            "A price is what a customer pays for the product; discounts, vouchers, savings and shipping fees are not prices, so leave them out. " +
+            'If the page shows no amount for it but says the price is given on request (contact sales, request a quote, book a demo for pricing, "Preis auf Anfrage"), ' +
+            "copy that sentence word for word in onRequest; otherwise onRequest is null.",
         ),
         wrapUntrusted(sourceId, page),
       );
+      // Only the company's own pricing page can say its price is on request (a blog post found by a search may mean another company).
+      if (answer.onRequest?.trim() && answer.prices.length === 0 && !checkOwner && !onRequest.has(competitor.id) && talksAboutPrice(answer.onRequest)) {
+        const fact = evidence.fact(`${competitor.name}: price on request`, sourceId, answer.onRequest);
+        if (fact) onRequest.set(competitor.id, fact);
+      }
       for (const p of answer.prices) {
         if (checkOwner && !priceBelongsTo(competitor.name, p.plan, p.quote, page.text, otherNames(competitor))) {
           evidence.note(`"${competitor.name}: ${p.plan}": the price on ${hostOf(url)} may belong to another company, so it was left out.`);
@@ -1297,14 +1321,15 @@ export function buildMarketGraph(deps: AgentDeps, checkpointer?: BaseCheckpointS
         evidence.note(`"${competitor.name}": no prices in ${local} were found; its prices in another currency are shown.`);
       }
       if (!prices.some((p) => p.competitorId === competitor.id && p.status === "found")) {
+        const asked = onRequest.get(competitor.id) ?? null;
         prices.push({
           competitorId: competitor.id,
           plan: "Prices",
-          status: "not_found",
+          status: asked ? "on_request" : "not_found",
           amount: null,
           currency: null,
           period: null,
-          fact: null,
+          fact: asked,
         });
       }
     }
