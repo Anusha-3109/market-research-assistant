@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/markavi/app-shell";
-import { FlowPreview } from "@/app/start-preview/flow-preview";
+import { FlowPreview } from "@/components/markavi/flow-preview";
 import { requestLanguage } from "@/lib/i18n/server";
 import { translator } from "@/lib/i18n/translate";
 
