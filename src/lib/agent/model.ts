@@ -1,9 +1,11 @@
 import type { z } from "zod";
 import { getConfig, type AppConfig } from "@/lib/config";
-import { createChatModel } from "@/lib/llm";
+import { getDatabase } from "@/lib/db";
+import { noteEvent } from "@/lib/events";
+import { createChatModel, isAnthropicModel } from "@/lib/llm";
 import { TESTED_GENERATION, type Generation } from "@/lib/agent/generation";
 import type { RunBudget } from "@/lib/agent/budget";
-import { getModelPrice, usageFromMessage } from "@/lib/usage/cost";
+import { claudePrice, getModelPrice, usageFromMessage } from "@/lib/usage/cost";
 import type { UsageRecorder } from "@/lib/usage/recorder";
 import { inReportLanguage } from "@/lib/agent/prompts";
 import type { Language } from "@/lib/i18n/languages";
@@ -22,7 +24,48 @@ export function inLanguage(caller: ModelCaller, language: Language): ModelCaller
   return { structured: (step, schema, system, user) => caller.structured(step, schema, inReportLanguage(system, language), user) };
 }
 
-/** The real model through OpenRouter: checks the budget, records usage, returns checked JSON. */
+/**
+ * Keeps an answer within the schema's list limits: a list longer than allowed
+ * keeps its first items (Claude's structured output does not enforce a list's
+ * maximum, so a step may get 14 companies where 12 are allowed). Fewer items
+ * never adds a fact; anything else that does not fit is left for the shape check.
+ */
+export function keepWithinLimits<S extends z.ZodType>(schema: S, value: unknown): { value: unknown; cut: number } {
+  let current = value;
+  let cut = 0;
+  for (let round = 0; round < 20; round++) {
+    const result = schema.safeParse(current);
+    if (result.success) break;
+    const tooLong = result.error.issues.filter(
+      (i) => i.code === "too_big" && (i as { origin?: string }).origin === "array" && typeof (i as { maximum?: unknown }).maximum === "number",
+    );
+    if (tooLong.length === 0) break;
+    if (current === value) current = structuredClone(value);
+    let changed = false;
+    for (const issue of tooLong) {
+      let parent: unknown = current;
+      for (const key of issue.path.slice(0, -1)) parent = (parent as Record<PropertyKey, unknown> | undefined)?.[key as PropertyKey];
+      const last = issue.path[issue.path.length - 1];
+      const holder = parent as Record<PropertyKey, unknown> | undefined;
+      const list = issue.path.length === 0 ? current : holder?.[last as PropertyKey];
+      const max = Number((issue as { maximum?: unknown }).maximum);
+      if (!Array.isArray(list) || list.length <= max) continue;
+      cut += list.length - max;
+      if (issue.path.length === 0) current = list.slice(0, max);
+      else holder![last as PropertyKey] = list.slice(0, max);
+      changed = true;
+    }
+    if (!changed) break;
+  }
+  return { value: current, cut };
+}
+
+/**
+ * The real model: checks the budget, records usage, returns checked JSON.
+ * Claude models ("anthropic/...") go straight to Anthropic with structured
+ * outputs (their thinking is always on, so they refuse forced tool calls and a
+ * temperature); every other model goes through OpenRouter.
+ */
 export class OpenRouterCaller implements ModelCaller {
   constructor(
     private readonly runId: string,
@@ -34,20 +77,31 @@ export class OpenRouterCaller implements ModelCaller {
 
   async structured<S extends z.ZodType>(step: string, schema: S, system: string, user: string): Promise<z.infer<S>> {
     await this.budget.check("model");
+    const modelId = this.config.OPENROUTER_MODEL;
+    const claude = isAnthropicModel(modelId);
     const model = createChatModel({ temperature: this.generation.temperature, maxTokens: this.generation.maxTokens ?? undefined }, this.config).withStructuredOutput(schema as never, {
       name: step.replace(/[^a-zA-Z0-9_]/g, "_"),
       includeRaw: true,
+      ...(claude ? { method: "jsonSchema" as const } : {}),
     });
     const { result } = await this.recorder.track(
-      { runId: this.runId, step, kind: "model", provider: "openrouter", model: this.config.OPENROUTER_MODEL },
+      { runId: this.runId, step, kind: "model", provider: claude ? "anthropic" : "openrouter", model: modelId },
       () =>
         model.invoke([
           { role: "system", content: system },
           { role: "user", content: user },
         ]) as Promise<{ raw: Parameters<typeof usageFromMessage>[0]; parsed: unknown }>,
-      async ({ raw }) => usageFromMessage(raw, await getModelPrice(this.config.OPENROUTER_MODEL, this.config.OPENROUTER_BASE_URL)),
+      async ({ raw }) =>
+        usageFromMessage(raw, claude ? claudePrice(modelId, raw.usage_metadata?.input_tokens ?? null) : await getModelPrice(modelId, this.config.OPENROUTER_BASE_URL)),
     );
-    const parsed = schema.safeParse(result.parsed);
+    if (result.parsed == null) {
+      throw new Error(`The model gave no answer for "${step}" (it may have declined).`);
+    }
+    const fitted = keepWithinLimits(schema, result.parsed);
+    if (fitted.cut > 0) {
+      noteEvent(getDatabase(), { level: "warn", event: "answer.trimmed", message: `Kept the first items of a list that was too long (${step})`, detail: { runId: this.runId, step, model: modelId, cut: fitted.cut } });
+    }
+    const parsed = schema.safeParse(fitted.value);
     if (!parsed.success) {
       throw new Error(`The model's answer for "${step}" did not match the expected shape: ${parsed.error.issues[0]?.message ?? "unknown"}`);
     }

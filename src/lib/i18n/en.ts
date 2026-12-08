@@ -771,6 +771,7 @@ export const en = {
   "mon.ms": "answered in {ms} ms",
   "mon.down": "not answering",
   "mon.openrouter": "OpenRouter",
+  "mon.anthropic": "Anthropic (Claude)",
   "mon.keySet": "key set (no call made)",
   "mon.contactSet": "contact set",
   "mon.notSet": "not set",

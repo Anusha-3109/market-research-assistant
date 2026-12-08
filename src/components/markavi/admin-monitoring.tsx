@@ -110,6 +110,7 @@ export function AdminMonitoring() {
         <ul className="mt-2">
           <Row state={h.database.ok ? "ok" : "warn"} label={t("mon.database")} value={h.database.ok ? t("mon.ms", { ms: h.database.ms }) : t("mon.down")} />
           <Row state={h.services?.openrouter.keySet ? "ok" : "warn"} label={t("mon.openrouter")} value={h.services?.openrouter.keySet ? t("mon.keySet") : t("dash.svc.noKey")} />
+          <Row state={h.services?.anthropic?.keySet ? "ok" : "warn"} label={t("mon.anthropic")} value={h.services?.anthropic?.keySet ? t("mon.keySet") : t("dash.svc.noKey")} />
           {credits("firecrawl", "Firecrawl")}
           {credits("tavily", "Tavily")}
           <Row state={h.services?.sec.contactSet ? "ok" : "off"} label="SEC EDGAR" value={h.services?.sec.contactSet ? t("mon.contactSet") : t("mon.notSet")} />

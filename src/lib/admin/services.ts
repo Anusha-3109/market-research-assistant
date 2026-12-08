@@ -19,6 +19,8 @@ export interface ServicesStatus {
   firecrawl: ServiceCredits;
   tavily: ServiceCredits;
   openrouter: { keySet: boolean; model: string };
+  /** Claude models are called with this key (llm.ts); only whether it is set, never the key. */
+  anthropic: { keySet: boolean };
   sec: { contactSet: boolean };
   checkedAt: string;
 }
@@ -82,6 +84,7 @@ export async function servicesStatus(
     firecrawl,
     tavily,
     openrouter: { keySet: Boolean(config.OPENROUTER_API_KEY), model: config.OPENROUTER_MODEL },
+    anthropic: { keySet: Boolean(config.ANTHROPIC_API_KEY) },
     sec: { contactSet: Boolean(config.SEC_EDGAR_USER_AGENT) },
     checkedAt: new Date(now()).toISOString(),
   };

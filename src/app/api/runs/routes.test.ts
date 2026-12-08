@@ -499,7 +499,7 @@ describe("the model choice", () => {
     expect(await askModelId(db, id)).toBe("openai/gpt-4o-mini"); // Ask uses the model that wrote the report
 
     const plain = await startMarket();
-    expect(((await until(plain, (s) => s.status === "waiting_review")) as unknown as { model: string }).model).toBe("openai/gpt-4.1-mini");
+    expect(((await until(plain, (s) => s.status === "waiting_review")) as unknown as { model: string }).model).toBe("anthropic/claude-haiku-5-5");
 
     const refused = await start(post({ mode: "market", input: { product: "AI meeting assistant", country: "Germany" }, model: "openai/o3-pro" }));
     expect(refused.status).toBe(400);
@@ -535,7 +535,7 @@ describe("the model choice", () => {
     expect(((await until(id, (s) => s.status === "waiting_review")) as unknown as { model: string }).model).toBe("google/gemini-3.8-flash");
   });
 
-  it("treats a run made before the choice existed as using the default model", async () => {
+  it("treats a run made before the choice existed as using the default of that time (GPT-4.1 mini)", async () => {
     await db.execute(`INSERT INTO runs (id, mode, input_json, status, created_at, updated_at, user_id) VALUES ('run-older', 'market', '{"product":"AI meeting assistant","country":"Germany"}', 'stopped', '2026-11-30T10:00:00Z', '2026-11-30T10:00:00Z', (SELECT id FROM users))`);
     expect(((await runState("run-older")) as unknown as { model: string }).model).toBe("openai/gpt-4.1-mini");
     expect(await askModelId(db, "run-older")).toBe("openai/gpt-4.1-mini");

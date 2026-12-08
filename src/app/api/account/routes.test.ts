@@ -194,7 +194,7 @@ describe("account settings", () => {
   it("starts with the recommended model and English, saves a listed model and a language, and keeps the language in a cookie", async () => {
     const cookie = await signedUp();
     const first = await (await getSettings(request("GET", undefined, cookie))).json();
-    expect(first).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null, owner: true, disabledTools: [], learnFromRatings: true });
+    expect(first).toEqual({ model: "anthropic/claude-haiku-5-5", language: "en", tone: "neutral", length: "balanced", temperature: 0, maxTokens: null, owner: true, disabledTools: [], learnFromRatings: true });
 
     const saved = await saveSettings(request("PATCH", { model: "openai/gpt-4o-mini", language: "de" }, cookie));
     expect(saved.status).toBe(200);
@@ -207,7 +207,7 @@ describe("account settings", () => {
     const cookie = await signedUp();
     const saved = await saveSettings(request("PATCH", { tone: "friendly", length: "detailed" }, cookie));
     expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({ model: "openai/gpt-4.1-mini", language: "en", tone: "friendly", length: "detailed", temperature: 0, maxTokens: null, disabledTools: [], learnFromRatings: true });
+    expect(await saved.json()).toEqual({ model: "anthropic/claude-haiku-5-5", language: "en", tone: "friendly", length: "detailed", temperature: 0, maxTokens: null, disabledTools: [], learnFromRatings: true });
     expect(saved.headers.get("set-cookie")).toBeNull();
     await saveSettings(request("PATCH", { length: "short" }, cookie));
     expect(await (await getSettings(request("GET", undefined, cookie))).json()).toMatchObject({ tone: "friendly", length: "short" });

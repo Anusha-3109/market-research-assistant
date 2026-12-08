@@ -21,6 +21,8 @@ const configSchema = z.object({
     emptyToUndefined,
     z.string().default("openai/gpt-4.1-mini"),
   ),
+  /** For Claude models ("anthropic/..."), called directly instead of through OpenRouter. */
+  ANTHROPIC_API_KEY: optionalString,
   FIRECRAWL_API_KEY: optionalString,
   TAVILY_API_KEY: optionalString,
   SEC_EDGAR_USER_AGENT: optionalString,
@@ -52,6 +54,7 @@ export type AppConfig = z.infer<typeof configSchema>;
 /** What each optional key is for, used in error messages. */
 const SETTING_PURPOSE: Partial<Record<keyof AppConfig, string>> = {
   OPENROUTER_API_KEY: "the language model (https://openrouter.ai/keys)",
+  ANTHROPIC_API_KEY: "Claude models (https://platform.claude.com/settings/keys)",
   FIRECRAWL_API_KEY: "web search and page reading (https://firecrawl.dev)",
   TAVILY_API_KEY: "the backup for search and page reading (https://tavily.com)",
   BREVO_API_KEY: "password reset emails (https://app.brevo.com, SMTP & API, API keys)",

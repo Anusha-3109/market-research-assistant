@@ -52,7 +52,7 @@ feature worked, never edit it.
 ## Layout
 
 - `src/lib/config.ts`: settings, checked once
-- `src/lib/llm.ts`: chat model through OpenRouter
+- `src/lib/llm.ts`: chat model; Claude models (`anthropic/...`) straight to Anthropic with `ANTHROPIC_API_KEY` (structured outputs, no temperature, at most 16,000 tokens a call), every other model through OpenRouter; `model.ts` keeps the first items of a list longer than a step allows (`keepWithinLimits`, event `answer.trimmed`); Claude's cost is worked out from its prices in `usage/cost.ts`
 - `src/lib/db.ts`: libsql database and schema
 - `src/lib/usage/`: usage record, cost from OpenRouter or token prices; `breakdown.ts`: the run's Usage tab (totals, cost by step, calls by provider, timeline, every call with its `detail`: query or page address and how much came back, never page text); `src/app/api/runs/[id]/usage/`: its route; `usage-panel.tsx`: the panel
 - `src/lib/report/`: report shape (schema.ts), rule checker (check.ts), storage (store.ts), sample reports (fixtures.ts)

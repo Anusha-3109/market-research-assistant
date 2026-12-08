@@ -19,8 +19,12 @@ The Sprint 3 app (`markavi`, Python) is a separate service and is not changed.
 ## Settings
 
 Secrets (Secret Manager, passed in as environment variables):
-`OPENROUTER_API_KEY`, `TAVILY_API_KEY`, `FIRECRAWL_API_KEY`, `LANGSMITH_API_KEY`,
+`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` (Claude models, the default for new runs),
+`TAVILY_API_KEY`, `FIRECRAWL_API_KEY`, `LANGSMITH_API_KEY`,
 `BREVO_API_KEY`, `SEC_EDGAR_USER_AGENT`, `INVITE_CODE`, `DATABASE_AUTH_TOKEN`.
+`ANTHROPIC_API_KEY` is connected once with
+`gcloud run services update markavi-next --update-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest`;
+without it, Claude runs stop with "ANTHROPIC_API_KEY is not set".
 
 Plain settings: `DATABASE_URL`, `APP_URL` (the live address, used in password-reset
 links), `OPENROUTER_MODEL`, `LANGSMITH_TRACING`, `LANGSMITH_PROJECT`

@@ -22,5 +22,6 @@ describe("temperature and max tokens", () => {
     expect(supportsTemperature("openai/gpt-4.1-mini")).toBe(true);
     expect(supportsTemperature("google/gemini-3.8-flash")).toBe(true);
     expect(supportsTemperature("openai/gpt-5.4-mini")).toBe(false);
+    expect(supportsTemperature("anthropic/claude-haiku-5-5")).toBe(false);
   });
 });

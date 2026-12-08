@@ -54,6 +54,28 @@ export function estimateCost(
   return inputTokens * price.prompt + outputTokens * price.completion;
 }
 
+/**
+ * Claude prices per token in USD (Anthropic's list prices, per million tokens:
+ * input / output). Claude calls go straight to Anthropic, which reports tokens
+ * but no cost, so the cost is worked out from these and marked as an estimate.
+ * A model missing here gets an unknown cost, never a guessed one.
+ */
+const CLAUDE_PRICES: Record<string, { upTo: number; base: ModelPrice; above: ModelPrice }> = {
+  // Claude Haiku 5.5: $0.10 / $0.50 for prompts up to 100k tokens, $0.50 / $2.50 above.
+  "anthropic/claude-haiku-5-5": {
+    upTo: 100_000,
+    base: { prompt: 0.1 / 1e6, completion: 0.5 / 1e6 },
+    above: { prompt: 0.5 / 1e6, completion: 2.5 / 1e6 },
+  },
+};
+
+/** A Claude model's price for a call with this many input tokens; null for a model without a known price. */
+export function claudePrice(model: string, inputTokens: number | null): ModelPrice | null {
+  const p = CLAUDE_PRICES[model];
+  if (!p) return null;
+  return inputTokens !== null && inputTokens > p.upTo ? p.above : p.base;
+}
+
 const priceCache = new Map<string, { price: ModelPrice | null; fetchedAt: number }>();
 const PRICE_TTL_MS = 6 * 60 * 60 * 1000;
 

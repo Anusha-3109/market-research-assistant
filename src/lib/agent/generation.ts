@@ -19,8 +19,9 @@ export const MAX_TOKEN_CHOICES = [8000, 4000, 2000] as const;
 /** Models that ignore temperature (reasoning models; from OpenRouter's supported parameters). */
 const NO_TEMPERATURE = new Set(["openai/gpt-5.4-mini"]);
 
+/** Claude models ("anthropic/...", llm.ts) refuse a temperature, so none is sent. */
 export function supportsTemperature(model: string): boolean {
-  return !NO_TEMPERATURE.has(model);
+  return !NO_TEMPERATURE.has(model) && !model.startsWith("anthropic/");
 }
 
 export function isTemperature(v: unknown): v is number {

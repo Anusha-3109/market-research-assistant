@@ -19,6 +19,7 @@ export type EventName =
   | "spend.high"
   | "run.slow"
   | "run.stuck"
+  | "answer.trimmed"
   | "share.created"
   | "share.revoked"
   | "share.opened"

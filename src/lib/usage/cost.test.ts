@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { clearPriceCache, estimateCost, getModelPrice, usageFromMessage } from "@/lib/usage/cost";
+import { claudePrice, clearPriceCache, estimateCost, getModelPrice, usageFromMessage } from "@/lib/usage/cost";
 
 afterEach(() => clearPriceCache());
 
@@ -75,5 +75,26 @@ describe("getModelPrice", () => {
   it("returns null for a model that is not listed", async () => {
     const fakeFetch = (async () => new Response(JSON.stringify(listing))) as typeof fetch;
     expect(await getModelPrice("unknown/model", "https://example.test", fakeFetch)).toBeNull();
+  });
+});
+
+describe("claudePrice", () => {
+  it("prices Claude Haiku 5.5 per token, higher above 100k input tokens", () => {
+    const base = claudePrice("anthropic/claude-haiku-5-5", 2_000)!;
+    expect(estimateCost(1_000_000, 1_000_000, base)).toBeCloseTo(0.6, 10); // $0.10 + $0.50
+    const above = claudePrice("anthropic/claude-haiku-5-5", 120_000)!;
+    expect(estimateCost(1_000_000, 1_000_000, above)).toBeCloseTo(3.0, 10); // $0.50 + $2.50
+  });
+
+  it("gives no price for a Claude model it does not know, so the cost stays unknown", () => {
+    expect(claudePrice("anthropic/claude-unknown", 10)).toBeNull();
+    const usage = usageFromMessage({ usage_metadata: { input_tokens: 10, output_tokens: 2 }, response_metadata: {} }, claudePrice("anthropic/claude-unknown", 10));
+    expect(usage).toMatchObject({ costUsd: null, costSource: "unknown" });
+  });
+
+  it("marks a Claude call's cost as estimated from its tokens", () => {
+    const usage = usageFromMessage({ usage_metadata: { input_tokens: 1000, output_tokens: 200 }, response_metadata: {} }, claudePrice("anthropic/claude-haiku-5-5", 1000));
+    expect(usage.costSource).toBe("estimated");
+    expect(usage.costUsd).toBeCloseTo(1000 * 0.1e-6 + 200 * 0.5e-6, 12);
   });
 });

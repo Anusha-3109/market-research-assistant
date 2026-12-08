@@ -22,12 +22,13 @@
     "eval:rescore": "tsx --env-file-if-exists=.env.local scripts/eval-rescore.ts",
     "eval:compare": "tsx scripts/eval-compare.ts",
     "eval:deepeval": "tsx --env-file-if-exists=.env.local scripts/deepeval-run.ts",
-    "eval:live":"tsx --env-file-if-exists=.env.local scripts/eval-live.ts",
+    "eval:live": "tsx --env-file-if-exists=.env.local scripts/eval-live.ts",
     "check:email": "tsx --env-file-if-exists=.env.local scripts/check-email.ts",
     "reset-password": "tsx --env-file-if-exists=.env.local scripts/reset-password.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@langchain/anthropic": "^1.6.7",
     "@langchain/core": "^1.5.1",
     "@langchain/langgraph": "^1.7.5",
     "@langchain/langgraph-checkpoint-sqlite": "^1.1.1",

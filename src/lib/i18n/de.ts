@@ -771,6 +771,7 @@ export const de: Record<MessageKey, string> = {
   "mon.ms": "antwortete in {ms} ms",
   "mon.down": "antwortet nicht",
   "mon.openrouter": "OpenRouter",
+  "mon.anthropic": "Anthropic (Claude)",
   "mon.keySet": "Schlüssel gesetzt (kein Aufruf)",
   "mon.contactSet": "Kontakt gesetzt",
   "mon.notSet": "nicht gesetzt",
