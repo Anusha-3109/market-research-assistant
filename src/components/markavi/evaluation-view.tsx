@@ -231,7 +231,7 @@ function JudgeComparison({ judges, tr }: { judges: JudgeStat[]; tr: Translate })
       </table>
     </div>
   );
-  return <ChartTableToggle chart={chart} table={table} labels={{ chart: tr("eval.view.chart"), table: tr("eval.view.table") }} />;
+  return <ChartTableToggle chart={chart} table={table} initial="table" labels={{ chart: tr("eval.view.chart"), table: tr("eval.view.table") }} />;
 }
 
 /** The person's grade next to the panel's, figure by figure, folded away under the judges. */
@@ -321,7 +321,7 @@ function RoundsAndModels({ first, models, final, tr, day }: { first: Round | nul
   );
   return (
     <>
-      <ChartTableToggle chart={chart} table={table} labels={{ chart: tr("eval.view.chart"), table: tr("eval.view.table") }} />
+      <ChartTableToggle chart={chart} table={table} initial="table" labels={{ chart: tr("eval.view.chart"), table: tr("eval.view.table") }} />
       {failed.length > 0 && (
         <p className="mt-3 text-xs text-muted-foreground">
           {tr("eval.failedNote", { list: failed.map((m) => tr("eval.failedOne", { model: short(m.model), n: m.totals.failedRuns, total: m.totals.runs })).join("; ") })}

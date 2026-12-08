@@ -1,15 +1,32 @@
+import { AppFooter } from "@/components/markavi/app-footer";
+import { HistoryLayout } from "@/components/markavi/history-layout";
 import { ReportsPanel } from "@/components/markavi/reports-panel";
 import { ScrollReveal } from "@/components/markavi/scroll-reveal";
 import { TopBar } from "@/components/markavi/top-bar";
 
 /**
- * The page frame: the top bar (Research, Evaluation, new research, account),
- * your reports on the left (behind a button on a phone), the page on the right,
- * its cards revealed on scroll.
+ * The page frame: the top bar, then the page, then the footer at the end of the
+ * page (kept at the bottom even when the page is short). "panel" (the default)
+ * shows your reports on the left (behind a button on a phone); "toggle" puts a
+ * History button above the page, which opens your reports on the left. Its
+ * cards are revealed on scroll.
  */
-export function AppShell({ children, currentId }: { children: React.ReactNode; currentId?: string }) {
+export function AppShell({ children, currentId, layout = "panel" }: { children: React.ReactNode; currentId?: string; layout?: "panel" | "toggle" }) {
+  if (layout === "toggle") {
+    return (
+      <div className="flex min-h-dvh flex-col">
+        <TopBar />
+        <div className="flex-1">
+          <HistoryLayout panel={<ReportsPanel currentId={currentId} />}>
+            <ScrollReveal items="section, .surface-card">{children}</ScrollReveal>
+          </HistoryLayout>
+        </div>
+        <AppFooter />
+      </div>
+    );
+  }
   return (
-    <>
+    <div className="flex min-h-dvh flex-col">
       <TopBar />
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 md:flex-row md:gap-6">
         <aside className="md:w-60 md:shrink-0">
@@ -20,6 +37,7 @@ export function AppShell({ children, currentId }: { children: React.ReactNode; c
           <ScrollReveal items="section, .surface-card">{children}</ScrollReveal>
         </main>
       </div>
-    </>
+      <AppFooter />
+    </div>
   );
 }

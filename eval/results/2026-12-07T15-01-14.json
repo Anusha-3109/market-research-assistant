@@ -1,0 +1,516 @@
+{
+ "stamp": "2026-12-07T15-01-14",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "100% relevant, 0% partly, 0% not relevant, 0% disputed (9 figures; all judges agreed on 78%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 2,
+  "checkedRuns": 2,
+  "failedRuns": 0,
+  "recall": 0.8,
+  "wrongCompanies": 0,
+  "prices": "50%",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "100%",
+  "ask": "80%",
+  "euFunding": "–",
+  "avgCostUsd": 0.0679698,
+  "avgSeconds": 164
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-2f7e2f9c-2b15-4e84-9579-e0040b9c914f",
+   "startedAt": "2026-12-07T15:01:14.368Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 171,
+   "usage": {
+    "runId": "run-2f7e2f9c-2b15-4e84-9579-e0040b9c914f",
+    "steps": 182,
+    "failedSteps": 27,
+    "inputTokens": 157355,
+    "outputTokens": 6097,
+    "credits": 2,
+    "costUsd": 0.0726972,
+    "costIncomplete": false,
+    "latencyMs": 174146,
+    "searches": 42,
+    "pages": 59
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 40,
+     "numbersBacked": 40,
+     "amounts": {
+      "checked": 20,
+      "backed": 20
+     },
+     "quotes": {
+      "checked": 36,
+      "found": 36,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Jamie",
+      "Memoro"
+     ],
+     "missed": [
+      "Tucan.ai"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Fireflies.ai",
+      "Bliro",
+      "Leexi",
+      "HappyScribe"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 4,
+      "correct": 2,
+      "wrong": [],
+      "companyMissing": 0,
+      "otherCurrency": [
+       "tl;dv Pro: key 18 EUR; report 18 USD, 29 USD, 18 USD"
+      ]
+     },
+     "marketFigures": 5
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Which of these tools host data in Germany?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 5,
+     "relevant": 5,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 5,
+     "items": [
+      {
+       "label": "Germany AI Meeting Assistants Market Size 2024",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2024,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Germany AI meeting assistants market size, estimated for 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "The quote directly reports the Germany AI Meeting Assistants market size for 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Claim and quote explicitly refer to the Germany AI Meeting Assistants market size for 2024, matching the product and country exactly.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany AI Meeting Assistants Market Size 2025",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Germany AI meeting assistants market, 2025 projection; the label says Germany.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "The label and claim specify Germany for the AI meeting assistants market projection for 2025.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Claim specifies Germany AI Meeting Assistants market size for 2025; quote confirms the 2025 projection value.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany AI Meeting Assistants Market Size 2035",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2035,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "Germany AI meeting assistants market forecast for 2035.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "The figure details the forecast for the Germany AI meeting assistants market by 2035.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "Claim specifies Germany AI Meeting Assistants market size for 2035; quote confirms the 2035 forecast value.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Europe AI Meeting Assistants Market Revenue 2024 (broader market)",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "region_with_country",
+       "year": 2024,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2024,
+         "reason": "Europe AI meeting assistants revenue in 2024; the region contains Germany.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2024,
+         "reason": "The figure reports the market size for Europe in 2024, which is the region containing Germany.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2024,
+         "reason": "Product is AI meeting assistants (same); place is Europe, a region that contains Germany; year 2024 is stated.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "AI Meeting Assistants Market Growth CAGR 2025-2035 Germany",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "CAGR for Germany AI meeting assistants over 2025-2035; the period ends in 2035.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "the_country",
+         "year": null,
+         "reason": "The figure is a CAGR spanning the forecast period 2025-2035 rather than a single year.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": null,
+         "reason": "Claim specifies Germany AI meeting assistants CAGR for the period 2025-2035; the figure is a growth rate over a range, not a single year, so year is null.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-f878632a-0221-40cd-b190-672d294a6d77",
+   "startedAt": "2026-12-07T15:04:44.589Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 157,
+   "usage": {
+    "runId": "run-f878632a-0221-40cd-b190-672d294a6d77",
+    "steps": 170,
+    "failedSteps": 25,
+    "inputTokens": 148146,
+    "outputTokens": 6066,
+    "credits": 0,
+    "costUsd": 0.0632424,
+    "costIncomplete": false,
+    "latencyMs": 161166,
+    "searches": 35,
+    "pages": 58
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 39,
+     "numbersBacked": 39,
+     "amounts": {
+      "checked": 19,
+      "backed": 19
+     },
+     "quotes": {
+      "checked": 35,
+      "found": 35,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Jamie",
+      "Memoro"
+     ],
+     "missed": [
+      "Tucan.ai"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Fireflies.ai",
+      "Bliro",
+      "Leexi",
+      "HappyScribe"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 4,
+      "correct": 2,
+      "wrong": [],
+      "companyMissing": 0,
+      "otherCurrency": [
+       "tl;dv Pro: key 18 EUR; report 18 USD, 29 USD, 18 USD"
+      ]
+     },
+     "marketFigures": 4
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Which of these tools host data in Germany?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 4,
+     "relevant": 4,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 2,
+     "items": [
+      {
+       "label": "Germany AI Meeting Assistants Market Size 2024",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2024,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Figure is for the Germany AI meeting assistants market in 2024, matching the product and country.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "The quote explicitly refers to the Germany AI Meeting Assistants market size in 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "The label, claim, and quote all explicitly reference the Germany AI Meeting Assistants market size for 2024, matching the requested product and country exactly.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany AI Meeting Assistants Market Size 2025",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "The label and claim say Germany AI meeting assistants market in 2025. The quote does not name Germany but the label does, and the product matches.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "unclear",
+         "year": 2025,
+         "reason": "The quote discusses the AI meeting assistants market for 2025 but does not specify Germany or any geographic location.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "The label and claim specify the Germany AI Meeting Assistants market size for 2025, directly matching the product and country asked for.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany AI Meeting Assistants Market Size 2035",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2035,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "Forecast for the Germany AI meeting assistants market in 2035, matching the product and country.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "unclear",
+         "year": 2035,
+         "reason": "The quote specifies the market forecast to 2035 but does not mention Germany or any geographic area.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "The label and claim indicate the Germany AI Meeting Assistants market size forecast for 2035, exactly the product and country requested.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Europe AI Meeting Assistants Market Revenue 2024 (broader market)",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "region_with_country",
+       "year": 2024,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2024,
+         "reason": "Figure covers AI meeting assistants revenue in Europe, a region containing Germany, for 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2024,
+         "reason": "The quote covers Europe, which is a region containing Germany, for 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2024,
+         "reason": "The figure refers to the Europe AI Meeting Assistants market in 2024; Europe is a region containing Germany, and the product category is identical.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

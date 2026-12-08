@@ -40,7 +40,6 @@ async function Settings() {
       model={chosenModel(saved.model)}
       style={answerStyle(saved)}
       stats={modelStats(page)}
-      facts={howItWorksFacts(page, DEFAULT_LIMITS, { runs: config.DAILY_RUN_LIMIT, costUsd: config.DAILY_COST_LIMIT_USD })}
       admin={owner}
       limits={{
         searches: DEFAULT_LIMITS.searches,
@@ -52,6 +51,7 @@ async function Settings() {
       generation={owner ? generationOf(saved) : null}
       feedback={owner ? await feedbackStats(await getDatabase()) : null}
       disabledTools={disabledTools}
+      facts={howItWorksFacts(page, DEFAULT_LIMITS, { runs: config.DAILY_RUN_LIMIT, costUsd: config.DAILY_COST_LIMIT_USD })}
       learning={owner ? await learningOn(await getDatabase()) : null}
       // Whether each tool can work at all (a key is set); never the key itself.
       toolKeys={{ firecrawl: Boolean(config.FIRECRAWL_API_KEY), serper: Boolean(config.SERPER_API_KEY), tavily: Boolean(config.TAVILY_API_KEY), free: true, sec: Boolean(config.SEC_EDGAR_USER_AGENT) }}

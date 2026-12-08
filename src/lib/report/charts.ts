@@ -18,7 +18,12 @@ export interface LadderRow {
   facts: Fact[];
 }
 
+/** The periods a price can have; each one gets its own ladder and scale, so a weekly price is never read on a monthly scale. */
+export const PRICE_PERIODS = ["per_month", "per_week", "per_year", "per_unit", "one_time", "other"] as const;
+export type PricePeriod = (typeof PRICE_PERIODS)[number];
+
 export interface Ladder {
+  period: PricePeriod;
   rows: LadderRow[];
   /** The end of the scale, a round number at or above the highest amount. */
   max: number;
@@ -28,13 +33,21 @@ export interface Ladder {
   notPublished: string[];
 }
 
-/** Each included competitor's monthly plans; currencies are never converted. Null when no monthly price was found. */
-export function priceLadder(report: MarketReport): Ladder | null {
+/** One ladder for each period that has a price, in PRICE_PERIODS order. */
+export function priceLadders(report: MarketReport): Ladder[] {
+  return PRICE_PERIODS.flatMap((period) => {
+    const ladder = priceLadder(report, period);
+    return ladder ? [ladder] : [];
+  });
+}
+
+/** Each included competitor's plans for one period; currencies are never converted. Null when no price was found for that period. */
+export function priceLadder(report: MarketReport, period: PricePeriod = "per_month"): Ladder | null {
   const b = report.body;
   const rows: LadderRow[] = [];
   const included = b.competitors.filter((c) => c.included);
   for (const c of included) {
-    const plans = b.prices.filter((p) => p.competitorId === c.id && p.status === "found" && p.period === "per_month" && typeof p.amount === "number" && p.amount > 0);
+    const plans = b.prices.filter((p) => p.competitorId === c.id && p.status === "found" && p.period === period && typeof p.amount === "number" && p.amount > 0);
     const currencies = [...new Set(plans.map((p) => p.currency))];
     for (const currency of currencies) {
       const own = plans.filter((p) => p.currency === currency);
@@ -47,11 +60,12 @@ export function priceLadder(report: MarketReport): Ladder | null {
     }
   }
   if (!rows.length) return null;
+  // Not published: looked for, and no price found in any period.
   const notPublished = included
-    .filter((c) => !rows.some((r) => r.name === c.name) && b.prices.some((p) => p.competitorId === c.id && p.status === "not_found"))
+    .filter((c) => !b.prices.some((p) => p.competitorId === c.id && p.status === "found") && b.prices.some((p) => p.competitorId === c.id && p.status === "not_found"))
     .map((c) => c.name);
   const { max, ticks } = niceScale(Math.max(...rows.flatMap((r) => r.amounts)));
-  return { rows, max, ticks, notPublished };
+  return { period, rows, max, ticks, notPublished };
 }
 
 /** A scale from 0 with at most 5 round steps (1, 2, 2.5 or 5 times a power of ten) that reaches the highest value. */

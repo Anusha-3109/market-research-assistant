@@ -84,7 +84,7 @@ function subscribeDark(onChange: () => void) {
 }
 const darkNow = () => document.documentElement.classList.contains("dark");
 
-function Diagram({ code, label }: { code: string; label: string }) {
+export function Diagram({ code, label }: { code: string; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [failed, setFailed] = useState(false);
@@ -160,10 +160,9 @@ function Table({ head, rows }: { head: string[]; rows: (string | React.ReactNode
   );
 }
 
-/** Settings, How it works: the flow, the tools, the workflow, where the data comes from, the checks, and good to know. */
+/** Settings, How it works: the flow from input to report, the tools, run limits, where the data comes from, the checks, and good to know. The step-by-step workflow diagrams are on the Flow page. */
 export function HowItWorks({ facts, disabledTools = [] }: { facts: HowItWorksFacts; disabledTools?: ToolName[] }) {
   const t = useT();
-  const [flow, setFlow] = useState<"market" | "deep">("market");
   const usd = (n: number) => `$${n.toFixed(2)}`;
   const code = (s: string) => <code className="rounded bg-muted px-1 py-0.5 text-xs">{s}</code>;
   const steps: MessageKey[] = ["how.n1", "how.n2", "how.n3", "how.n4", "how.n5", "how.n6"];
@@ -205,26 +204,7 @@ export function HowItWorks({ facts, disabledTools = [] }: { facts: HowItWorksFac
       </section>
 
       <section className="surface-card p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-medium">{t("how.workflow")}</h2>
-          <div role="tablist" aria-label={t("how.workflow")} className="flex gap-1 rounded-lg border bg-card p-1 text-xs">
-            {(["market", "deep"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={flow === k}
-                onClick={() => setFlow(k)}
-                className={`rounded-md px-2.5 py-1 ${flow === k ? "pill-on" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                {t(k === "market" ? "start.market" : "start.deepDive")}
-              </button>
-            ))}
-          </div>
-        </div>
-        <Diagram key={flow} code={flowDiagram(flow, t)} label={t(flow === "market" ? "how.marketLabel" : "how.deepLabel")} />
-        <p className="mt-2 text-xs text-muted-foreground">{t("how.legend")}</p>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           <Card title={t("how.whyFixed")}>
             <List items={[t("how.why1"), t("how.why2"), t("how.why3")]} />
           </Card>

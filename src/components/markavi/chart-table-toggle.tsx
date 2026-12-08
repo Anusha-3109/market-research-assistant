@@ -3,9 +3,19 @@
 import { BarChart3, Table2 } from "lucide-react";
 import { useState } from "react";
 
-/** Shows one of two views of the same numbers, a chart or a table; the chart first. */
-export function ChartTableToggle({ chart, table, labels }: { chart: React.ReactNode; table: React.ReactNode; labels: { chart: string; table: string } }) {
-  const [view, setView] = useState<"chart" | "table">("chart");
+/** Shows one of two views of the same numbers, a chart or a table; the chart first unless `initial` says the table. */
+export function ChartTableToggle({
+  chart,
+  table,
+  labels,
+  initial = "chart",
+}: {
+  chart: React.ReactNode;
+  table: React.ReactNode;
+  labels: { chart: string; table: string };
+  initial?: "chart" | "table";
+}) {
+  const [view, setView] = useState<"chart" | "table">(initial);
   const button = (v: "chart" | "table", Icon: typeof BarChart3) => (
     <button
       type="button"

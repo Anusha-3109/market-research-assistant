@@ -5,7 +5,7 @@ import { useI18n } from "@/components/i18n-provider";
 import { LinkPreview } from "@/components/markavi/link-preview";
 import { localeOf } from "@/lib/i18n/languages";
 import type { MessageKey } from "@/lib/i18n/translate";
-import { marketTrend, niceScale, priceLadder, relationshipSides, revenueBars, trendCharts, type MapNode } from "@/lib/report/charts";
+import { marketTrend, niceScale, priceLadders, relationshipSides, revenueBars, trendCharts, type Ladder, type MapNode } from "@/lib/report/charts";
 import type { DeepDiveReport, Fact, MarketReport, Report } from "@/lib/report/schema";
 
 /**
@@ -42,19 +42,28 @@ export function ChartSources({ facts, report, bare = false }: { facts: Fact[]; r
 }
 
 /** True when the report has monthly prices to draw (otherwise only the list is shown). */
-export const hasPriceChart = (report: MarketReport) => priceLadder(report) !== null;
+export const hasPriceChart = (report: MarketReport) => priceLadders(report).length > 0;
 
-/** Each competitor's monthly plans as dots on one scale; currencies never converted. */
+/** Each competitor's plans as dots: one ladder per period (monthly, weekly, one-time, ...), each on its own scale; currencies never converted. */
 export function PriceLadder({ report }: { report: MarketReport }) {
+  return (
+    <>
+      {priceLadders(report).map((ladder, k) => (
+        <PriceFigure key={ladder.period} ladder={ladder} report={report} showNotPublished={k === 0} />
+      ))}
+    </>
+  );
+}
+
+function PriceFigure({ ladder, report, showNotPublished }: { ladder: Ladder; report: MarketReport; showNotPublished: boolean }) {
   const { t } = useI18n();
-  const ladder = priceLadder(report);
-  if (!ladder) return null;
   const { rows, max, ticks, notPublished } = ladder;
   const x = (v: number) => 170 + (v / max) * 470;
   const height = 30 + rows.length * 40 + 24;
   const currencies = [...new Set(rows.map((r) => r.currency ?? "?"))];
   return (
     <figure className="mb-4">
+      <p className="mb-1 text-sm font-medium">{t(`chart.period.${ladder.period}` as MessageKey)}</p>
       <svg viewBox={`0 0 680 ${height}`} className="w-full" role="img" aria-label={t("chart.pricesLabel")}>
         {ticks.map((v) => (
           <g key={v}>
@@ -106,7 +115,7 @@ export function PriceLadder({ report }: { report: MarketReport }) {
           </span>
         ))}
         <span>{t("chart.notConverted")}</span>
-        {notPublished.length > 0 && <span>{t("chart.notPublished", { names: notPublished.join(", ") })}</span>}
+        {showNotPublished && notPublished.length > 0 && <span>{t("chart.notPublished", { names: notPublished.join(", ") })}</span>}
         <ChartSources facts={rows.flatMap((r) => r.facts)} report={report} />
       </figcaption>
     </figure>

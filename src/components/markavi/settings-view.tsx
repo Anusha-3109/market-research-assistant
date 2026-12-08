@@ -4,15 +4,16 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { AdminAnalytics } from "@/components/markavi/admin-analytics";
+import { AdminTokens } from "@/components/markavi/admin-tokens";
 import { AdminDashboard } from "@/components/markavi/admin-dashboard";
 import { AdminMonitoring } from "@/components/markavi/admin-monitoring";
 import { AnswerStyleChoice } from "@/components/markavi/answer-style-choice";
+import { HowItWorks, type HowItWorksFacts } from "@/components/markavi/how-it-works";
 import { FeedbackDashboard } from "@/components/markavi/feedback-dashboard";
 import { GenerationSettings } from "@/components/markavi/generation-settings";
 import { ToolSwitches } from "@/components/markavi/tool-switches";
 import { LearningSettings } from "@/components/markavi/learning-settings";
 import type { ToolName } from "@/lib/sources/switches";
-import { HowItWorks, type HowItWorksFacts } from "@/components/markavi/how-it-works";
 import { ModelChoice } from "@/components/markavi/model-choice";
 import type { AnswerStyle } from "@/lib/agent/answer-style";
 import type { Generation } from "@/lib/agent/generation";
@@ -31,12 +32,11 @@ export interface AdminLimits {
   costPerDay: number;
 }
 
-/** The Settings page: General (the research model), How it works, and Admin for the owner only. */
+/** The Settings page: General (the research model and answers), How it works, and Admin for the owner only. */
 export function SettingsView({
   model,
   style,
   stats,
-  facts,
   admin,
   limits,
   generation,
@@ -44,11 +44,11 @@ export function SettingsView({
   disabledTools,
   toolKeys,
   learning,
+  facts,
 }: {
   model: string;
   style: AnswerStyle;
   stats: Record<string, ModelStat>;
-  facts: HowItWorksFacts;
   /** True for the owner, who sees the Admin tab. */
   admin: boolean;
   limits: AdminLimits;
@@ -57,15 +57,17 @@ export function SettingsView({
   disabledTools: ToolName[];
   toolKeys: Record<ToolName, boolean>;
   learning: boolean | null;
+  /** The numbers the How it works tab states, from the app's settings and the saved evaluation. */
+  facts: HowItWorksFacts;
 }) {
   const t = useT();
-  // A link such as /settings?tab=how (from Help) opens that tab.
+  // A link such as /settings?tab=admin opens that tab (the owner only).
   const asked = useSearchParams().get("tab");
-  const [tab, setTab] = useState<Tab>(asked === "how" || (asked === "admin" && admin) ? asked : "general");
+  const [tab, setTab] = useState<Tab>(asked === "admin" && admin ? "admin" : "general");
   const [adminTab, setAdminTab] = useState<AdminTab>("dashboard");
   const tabs: [Tab, string][] = [
     ["general", t("settings.general")],
-    ["how", t("settings.how")],
+    ["how", t("nav.howItWorks")],
     ...(admin ? ([["admin", t("settings.admin")]] as [Tab, string][]) : []),
   ];
   return (
@@ -123,6 +125,7 @@ export function SettingsView({
             </div>
             {adminTab === "dashboard" && <AdminDashboard limits={limits} />}
             {adminTab === "analytics" && <AdminAnalytics />}
+            {adminTab === "analytics" && <AdminTokens />}
             {adminTab === "monitoring" && <AdminMonitoring />}
             {adminTab === "controls" && (
               <div className="space-y-4">

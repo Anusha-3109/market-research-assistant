@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAP_SIDE_LIMIT, marketTrend, moneyOf, niceScale, priceLadder, relationshipSides, revenueBars, seriesKey, trendCharts } from "@/lib/report/charts";
+import { MAP_SIDE_LIMIT, marketTrend, moneyOf, niceScale, priceLadder, priceLadders, relationshipSides, revenueBars, seriesKey, trendCharts } from "@/lib/report/charts";
 import { cerenceDeepDive, sampleMarketReport } from "@/lib/report/fixtures";
 import type { DeepDiveReport } from "@/lib/report/schema";
 
@@ -46,6 +46,23 @@ describe("priceLadder", () => {
     const r = sampleMarketReport();
     r.body.prices = r.body.prices.map((p) => ({ ...p, period: "per_year" as const }));
     expect(priceLadder(r)).toBeNull();
+  });
+
+  it("draws one ladder per period, each on its own scale, so yearly or one-time prices still get a chart", () => {
+    const r = market();
+    r.body.prices = r.body.prices.map((p) => ({ ...p, period: "one_time" as const }));
+    const ladders = priceLadders(r);
+    expect(ladders.map((l) => l.period)).toEqual(["one_time"]);
+    expect(ladders[0].rows.find((x) => x.name === "Protokolla")!.amounts).toEqual([49.99, 99, 499]); // every price was made one-time above
+    const mixed = market();
+    expect(priceLadders(mixed).map((l) => l.period)).toEqual(["per_month", "per_year"]);
+    expect(priceLadders(mixed)[1].max).toBe(500); // the yearly scale, not the monthly one
+  });
+
+  it("lists a competitor as not published only when no price was found in any period", () => {
+    const r = market();
+    expect(priceLadders(r)[0].notPublished).toEqual(["Quietly"]);
+    expect(priceLadders(r)[1].notPublished).toEqual(["Quietly"]);
   });
 });
 

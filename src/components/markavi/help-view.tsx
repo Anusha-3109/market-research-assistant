@@ -67,7 +67,7 @@ export function HelpView({ facts }: { facts: HelpFacts }) {
 
       <p className="text-sm text-muted-foreground">
         {t("help.technical")}{" "}
-        <Link href="/settings?tab=how" className="text-foreground underline underline-offset-4">
+        <Link href="/flow" className="text-foreground underline underline-offset-4">
           {t("help.technicalLink")}
         </Link>
       </p>
