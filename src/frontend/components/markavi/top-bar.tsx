@@ -22,8 +22,9 @@ export function TopBar() {
   return (
     <header className="border-b bg-card/80 backdrop-blur">
       <nav aria-label={t("nav.main")} className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 text-sm sm:px-4">
-        <Link href="/" aria-label="Markavi" className="mr-auto flex items-center">
+        <Link href="/" className="mr-auto flex items-center gap-2 font-semibold">
           <Compass className="size-5" aria-hidden="true" />
+          Markavi
         </Link>
         {LINKS.map(({ href, label, active }) => {
           const current = active(pathname);
