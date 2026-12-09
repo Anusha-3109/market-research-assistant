@@ -8,9 +8,7 @@ Markavi is a market research agent for first-time founders. You give it a produc
 
 The AI Engineering Capstone brief is in [`docs/capstone-brief.md`](docs/capstone-brief.md).
 
-<p align="center">
-  <video src="https://github.com/user-attachments/assets/eef2a74b-2ddd-43cb-9e7a-5c2d1e4550cd" controls width="100%"></video>
-</p>
+https://github.com/user-attachments/assets/eef2a74b-2ddd-43cb-9e7a-5c2d1e4550cd
 
 ## Contents
 
