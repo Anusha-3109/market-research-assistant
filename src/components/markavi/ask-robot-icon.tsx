@@ -3,17 +3,24 @@
  * cream circle with a coral ring. Drawn in code so it stays sharp at any size;
  * the colours are fixed, so it looks the same in the light and dark themes.
  */
-export function AskRobotIcon({ size = 56 }: { size?: number }) {
+export function AskRobotIcon({ size = 56, animated = false }: { size?: number; animated?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      aria-hidden="true"
+      focusable="false"
+      className={animated ? "robot-float" : undefined}
+    >
       <circle cx="32" cy="32" r="29" fill="#FFF5DE" stroke="#F0997B" strokeWidth="3" />
       <line x1="32" y1="14" x2="32" y2="19" stroke="#1F3550" strokeWidth="2" />
       <circle cx="32" cy="12.5" r="2.4" fill="#E2553A" />
       <rect x="16.5" y="25" width="4" height="9" rx="1.5" fill="#E07A5F" />
       <rect x="43.5" y="25" width="4" height="9" rx="1.5" fill="#E07A5F" />
       <rect x="20" y="19" width="24" height="21" rx="5" fill="#1F3550" />
-      <rect x="24" y="24" width="5" height="4" rx="1.5" fill="#7FD3F7" />
-      <rect x="35" y="24" width="5" height="4" rx="1.5" fill="#7FD3F7" />
+      <rect x="24" y="24" width="5" height="4" rx="1.5" fill="#7FD3F7" className={animated ? "robot-blink" : undefined} />
+      <rect x="35" y="24" width="5" height="4" rx="1.5" fill="#7FD3F7" className={animated ? "robot-blink" : undefined} />
       <rect x="24" y="34" width="2" height="3" fill="#7FD3F7" />
       <rect x="27" y="32" width="2" height="5" fill="#F2C94C" />
       <rect x="30" y="33" width="2" height="4" fill="#7FD3F7" />

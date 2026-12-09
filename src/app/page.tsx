@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { Suspense } from "react";
 import { AppShell } from "@/components/markavi/app-shell";
+import { AskRobotIcon } from "@/components/markavi/ask-robot-icon";
 import { AskChatLauncher } from "@/components/markavi/ask-chat-launcher";
 import { SampleRun } from "@/components/markavi/sample-run";
 import { StartForm } from "@/components/markavi/start-form";
@@ -76,7 +77,10 @@ export default async function Home() {
             <ol className="mt-4 grid gap-3 md:grid-cols-5">
               {flow.map((key, i) => (
                 <li key={key} className="surface-card p-4 text-sm leading-relaxed">
-                  <span className="mb-2 flex size-7 items-center justify-center rounded-full bg-muted text-xs font-semibold">{i + 1}</span>
+                  <div className="mb-2 flex items-center gap-2">
+                    <AskRobotIcon size={56} animated />
+                    <span className="flex size-7 items-center justify-center rounded-full bg-muted text-xs font-semibold">{i + 1}</span>
+                  </div>
                   <Titled text={t(key)} />
                 </li>
               ))}
