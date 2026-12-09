@@ -98,7 +98,7 @@ export function StartForm() {
   }
 
   return (
-    <div className="w-full max-w-xl">
+    <div className="mx-auto w-full max-w-2xl">
       <SpotlightGrid cards='[role="tab"]' role="tablist" aria-label={t("start.mode")} className="mx-auto mb-4 flex w-fit gap-1 rounded-lg border bg-card p-1">
         {(Object.keys(MODES) as Mode[]).map((m) => {
           const Icon = MODES[m].icon;

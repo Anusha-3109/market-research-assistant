@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/markavi/app-shell";
 import { AskRobotIcon } from "@/components/markavi/ask-robot-icon";
 import { AskChatLauncher } from "@/components/markavi/ask-chat-launcher";
-import { SampleRun } from "@/components/markavi/sample-run";
 import { StartForm } from "@/components/markavi/start-form";
 import { loadEvaluationPage } from "@/lib/eval/results-page";
 import { localeOf } from "@/lib/i18n/languages";
@@ -53,21 +52,19 @@ export default async function Home() {
   const notYet = ["home.notYet.1", "home.notYet.2", "home.notYet.3", "home.notYet.4"] as const;
 
   return (
-    <AppShell layout="toggle">
+    <AppShell layout="plain">
       <div className="space-y-12 pb-12">
-        <section className="grid items-start gap-8 md:grid-cols-2">
+        <section className="items-start">
           <div className="pt-2">
-            <h1 className="text-3xl font-semibold leading-tight tracking-tight">{t("home.h1")}</h1>
-            <p className="mt-4 leading-relaxed text-muted-foreground">{t("home.lead")}</p>
+            <h1 className="text-center text-3xl font-semibold leading-tight tracking-tight">{t("home.h1")}</h1>
+            <p className="mx-auto mt-4 max-w-2xl text-center leading-relaxed text-muted-foreground">{t("home.lead")}</p>
             <div className="mt-6">
               {/* The form reads ?example= from the address, which is only known at request time. */}
-              <Suspense fallback={<div className="h-64 w-full max-w-xl" />}>
+              <Suspense fallback={<div className="h-64 w-full" />}>
                 <StartForm />
               </Suspense>
             </div>
           </div>
-
-          <SampleRun />
         </section>
 
         <section id="how" className="scroll-mt-6 space-y-10">

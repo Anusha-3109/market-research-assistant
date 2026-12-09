@@ -11,7 +11,19 @@ import { TopBar } from "@/components/markavi/top-bar";
  * History button above the page, which opens your reports on the left. Its
  * cards are revealed on scroll.
  */
-export function AppShell({ children, currentId, layout = "panel" }: { children: React.ReactNode; currentId?: string; layout?: "panel" | "toggle" }) {
+export function AppShell({ children, currentId, layout = "panel" }: { children: React.ReactNode; currentId?: string; layout?: "panel" | "toggle" | "plain" }) {
+  if (layout === "plain") {
+    // No reports list and no toggle: the page is centred in the content width.
+    return (
+      <div className="flex min-h-dvh flex-col">
+        <TopBar />
+        <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+          <ScrollReveal items="section, .surface-card">{children}</ScrollReveal>
+        </div>
+        <AppFooter />
+      </div>
+    );
+  }
   if (layout === "toggle") {
     return (
       <div className="flex min-h-dvh flex-col">
