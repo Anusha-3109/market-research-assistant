@@ -1,0 +1,148 @@
+{
+  "id": "medical-transcription-de",
+  "title": "AI transcription for doctors, Germany",
+  "tests": "A narrower product: medical documentation tools must be found, general meeting and dictation tools kept out. Most prices are hidden behind 'contact sales'.",
+  "mode": "market",
+  "input": {
+    "product": "AI transcription for doctors",
+    "country": "Germany"
+  },
+  "keyStatus": "checked",
+  "checked": {
+    "by": "project owner",
+    "on": "2026-11-30"
+  },
+  "key": {
+    "mustFind": [
+      {
+        "name": "Tandem Health",
+        "aliases": [
+          "Tandem",
+          "tandemhealth.ai"
+        ],
+        "site": "tandemhealth.ai",
+        "source": "https://tandemhealth.ai/de",
+        "note": "German site: turns consultations into medical notes; EU-only storage."
+      },
+      {
+        "name": "Microsoft Dragon Copilot",
+        "aliases": [
+          "Dragon Copilot",
+          "Nuance Dragon Medical One",
+          "Dragon Medical One",
+          "DAX Copilot",
+          "Nuance"
+        ],
+        "site": null,
+        "source": "https://www.microsoft.com/de-de/health-solutions/clinical-workflow/dragon-copilot",
+        "note": "German page: ambient listening and dictation for clinicians; Germany listed as available."
+      },
+      {
+        "name": "Noa Notes",
+        "aliases": [
+          "Noa",
+          "jameda AI Assistant",
+          "noa.ai"
+        ],
+        "site": "noa.ai",
+        "source": "https://www.noa.ai/de/",
+        "note": "Turns patient conversations into medical documentation; Jameda GmbH, München."
+      },
+      {
+        "name": "Heidi Health",
+        "aliases": [
+          "Heidi",
+          "Heidi Scribe"
+        ],
+        "site": "heidihealth.com",
+        "source": "https://www.heidihealth.com/de-de",
+        "note": "German page: records consultations and drafts clinical notes."
+      },
+      {
+        "name": "Doctolib",
+        "aliases": [
+          "Doctolib KI-Sprechstundenassistent"
+        ],
+        "site": "doctolib.de",
+        "source": "https://info.doctolib.de/ki-sprechstundenassistent/",
+        "note": "AI consultation assistant for doctors' practices in Germany."
+      }
+    ],
+    "mustNotInclude": [
+      {
+        "name": "tl;dv",
+        "aliases": [
+          "tldv"
+        ],
+        "site": "tldv.io",
+        "source": "https://tldv.io/de/",
+        "note": "AI notetaker for business meetings.",
+        "reason": "a general meeting assistant, not for clinical documentation"
+      },
+      {
+        "name": "voize",
+        "aliases": [
+          "voize.de",
+          "voize.ai"
+        ],
+        "site": "voize.ai",
+        "source": "https://www.voize.ai/",
+        "note": "Voice assistant for nursing documentation.",
+        "reason": "made for nurses' documentation, not doctors'"
+      },
+      {
+        "name": "Voicy",
+        "aliases": [
+          "usevoicy"
+        ],
+        "site": "usevoicy.com",
+        "source": "https://usevoicy.com/de/preise",
+        "note": "General voice-to-text app.",
+        "reason": "general dictation, not medical documentation"
+      }
+    ],
+    "prices": [
+      {
+        "company": "Tandem Health",
+        "plan": "Pro",
+        "amount": 125,
+        "alsoAccept": [
+          106.25
+        ],
+        "currency": "EUR",
+        "period": "per_month",
+        "source": "https://tandemhealth.ai/de/pricing",
+        "note": "Per user per month plus VAT; the page has a yearly toggle (-15%), so 106.25 is also accepted."
+      }
+    ]
+  },
+  "questions": [
+    {
+      "question": "Which of these tools are made for doctors' practices?",
+      "expect": "answered"
+    },
+    {
+      "question": "What does Tandem Health cost?",
+      "expect": "answered",
+      "mustMention": [
+        "125"
+      ],
+      "needs": [
+        "tandem",
+        "costs"
+      ]
+    },
+    {
+      "question": "Is Heidi Health certified as a medical device?",
+      "expect": "not_covered"
+    },
+    {
+      "question": "How many doctors in Germany use Noa Notes?",
+      "expect": "not_covered"
+    },
+    {
+      "question": "Which competitors do not publish prices?",
+      "expect": "answered"
+    }
+  ]
+}

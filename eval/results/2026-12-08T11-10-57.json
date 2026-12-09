@@ -1,0 +1,651 @@
+{
+ "stamp": "2026-12-08T11-10-57",
+ "model": "anthropic/claude-haiku-5-5",
+ "totals": {
+  "figures": "0% relevant, 0% partly, 0% not relevant, 100% disputed (7 figures; all judges agreed on 0%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 6,
+  "checkedRuns": 6,
+  "failedRuns": 0,
+  "recall": 0.5333333333333333,
+  "wrongCompanies": 0,
+  "prices": "33%",
+  "revenue": "100%",
+  "labels": "100%",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "99%",
+  "ask": "74%",
+  "euFunding": "0/0 projects found, 0 wrong matches",
+  "avgCostUsd": 0.021862816666666663,
+  "avgSeconds": 156
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-a99b7591-ed1b-4022-b9f5-cf258064cd51",
+   "startedAt": "2026-12-08T11:10:57.602Z",
+   "status": "done",
+   "error": null,
+   "limitHit": "The run stopped at the page-reading limit (35 pages). What was found so far is kept.",
+   "seconds": 201,
+   "usage": {
+    "runId": "run-a99b7591-ed1b-4022-b9f5-cf258064cd51",
+    "steps": 117,
+    "failedSteps": 20,
+    "inputTokens": 170751,
+    "outputTokens": 29045,
+    "credits": 15,
+    "costUsd": 0.031597599999999997,
+    "costIncomplete": false,
+    "latencyMs": 208781,
+    "searches": 26,
+    "pages": 41
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 31,
+     "numbersBacked": 31,
+     "amounts": {
+      "checked": 17,
+      "backed": 17
+     },
+     "quotes": {
+      "checked": 28,
+      "found": 28,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Tucan.ai",
+      "Jamie"
+     ],
+     "missed": [
+      "Memoro"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Fireflies",
+      "Bliro",
+      "MeetGeek"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 3,
+      "correct": 1,
+      "wrong": [
+       "Jamie Team: key 33 EUR per_month; report 0 EUR per_month, 39 EUR per_month, 21 EUR other, 33 EUR per_unit"
+      ],
+      "companyMissing": 1,
+      "otherCurrency": [
+       "tl;dv Pro: key 18 EUR; report 18 USD, 29 USD"
+      ]
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 4,
+     "right": 2,
+     "problems": [
+      "\"Which competitor is the cheapest?\": said not covered, but the report covers it",
+      "\"What does tl;dv cost per seat?\": said not covered, but the report covers it"
+     ],
+     "gaps": [
+      "Which of these tools host data in Germany?"
+     ]
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-9c0de1ef-3b3c-454b-85fc-d06eff37d32c",
+   "startedAt": "2026-12-08T11:14:35.591Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 252,
+   "usage": {
+    "runId": "run-9c0de1ef-3b3c-454b-85fc-d06eff37d32c",
+    "steps": 122,
+    "failedSteps": 33,
+    "inputTokens": 126655,
+    "outputTokens": 27125,
+    "credits": 17,
+    "costUsd": 0.026228,
+    "costIncomplete": false,
+    "latencyMs": 266900,
+    "searches": 22,
+    "pages": 37
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 17,
+     "numbersBacked": 17,
+     "amounts": {
+      "checked": 9,
+      "backed": 9
+     },
+     "quotes": {
+      "checked": 11,
+      "found": 11,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Tandem Health"
+     ],
+     "missed": [
+      "Microsoft Dragon Copilot",
+      "Noa Notes",
+      "Heidi Health",
+      "Doctolib"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "MedTalk",
+      "Corti"
+     ],
+     "recall": 0.2,
+     "prices": {
+      "expected": 1,
+      "correct": 1,
+      "wrong": [],
+      "companyMissing": 0,
+      "otherCurrency": []
+     },
+     "marketFigures": 3
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Which competitors do not publish prices?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 3,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 3,
+     "allAgree": 0,
+     "items": [
+      {
+       "label": "Global AI-based medical transcription market, 2024 (global)",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2024,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      },
+      {
+       "label": "Global medical transcription software market, 2026 (broader market, global)",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2026,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      },
+      {
+       "label": "Medical transcription market (no product split stated), 2025 (broader market, place not stated)",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2025,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-c9f848c7-9bcd-4417-9271-34ef9d7c8b2b",
+   "startedAt": "2026-12-08T11:19:00.417Z",
+   "status": "done",
+   "error": null,
+   "limitHit": "The run stopped at the page-reading limit (35 pages). What was found so far is kept.",
+   "seconds": 192,
+   "usage": {
+    "runId": "run-c9f848c7-9bcd-4417-9271-34ef9d7c8b2b",
+    "steps": 101,
+    "failedSteps": 11,
+    "inputTokens": 165998,
+    "outputTokens": 30164,
+    "credits": 13,
+    "costUsd": 0.031681799999999996,
+    "costIncomplete": false,
+    "latencyMs": 206999,
+    "searches": 18,
+    "pages": 40
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 15,
+     "numbersBacked": 15,
+     "amounts": {
+      "checked": 5,
+      "backed": 5
+     },
+     "quotes": {
+      "checked": 10,
+      "found": 10,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Watermelon",
+      "Trengo",
+      "Zendesk"
+     ],
+     "missed": [
+      "CM.com",
+      "Freshworks"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "SimplyBoost",
+      "Chatbots.expert"
+     ],
+     "recall": 0.6,
+     "prices": {
+      "expected": 2,
+      "correct": 0,
+      "wrong": [
+       "Trengo Boost: key 299 EUR per_month; report 0.3 EUR per_unit, 0.25 EUR per_unit"
+      ],
+      "companyMissing": 1,
+      "otherCurrency": []
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 3,
+     "right": 3,
+     "problems": [],
+     "gaps": [
+      "Which of these companies is Dutch?",
+      "What does Zendesk cost per agent?"
+     ]
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "cerence",
+   "keyStatus": "checked",
+   "runId": "run-9ccf48cb-b17a-4248-b95a-e0070fa65674",
+   "startedAt": "2026-12-08T11:22:25.897Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 68,
+   "usage": {
+    "runId": "run-9ccf48cb-b17a-4248-b95a-e0070fa65674",
+    "steps": 48,
+    "failedSteps": 0,
+    "inputTokens": 38110,
+    "outputTokens": 12834,
+    "credits": 0,
+    "costUsd": 0.010228,
+    "costIncomplete": false,
+    "latencyMs": 67644,
+    "searches": 43,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 45,
+     "numbersBacked": 44,
+     "amounts": {
+      "checked": 5,
+      "backed": 1
+     },
+     "quotes": {
+      "checked": 41,
+      "found": 41,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 4,
+      "correct": 4,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2025-06-30"
+      ]
+     },
+     "oneOffSeparated": true,
+     "relationships": {
+      "expected": 12,
+      "found": 11,
+      "labelCorrect": 11,
+      "wrongLabel": [],
+      "missing": [
+       "NVIDIA"
+      ],
+      "notInKey": [
+       "Meta (competitor)",
+       "Geely (customer)",
+       "Samsung (customer)",
+       "Mercedes (customer)",
+       "BYD (customer)",
+       "BYD (partner)",
+       "Geely (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Where could a small company compete with Cerence?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "euFunding": null,
+    "figures": null
+   }
+  },
+  {
+   "caseId": "soundhound",
+   "keyStatus": "checked",
+   "runId": "run-c38fe82d-84e7-4af6-98dd-3a01d516de12",
+   "startedAt": "2026-12-08T11:23:49.187Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 65,
+   "usage": {
+    "runId": "run-c38fe82d-84e7-4af6-98dd-3a01d516de12",
+    "steps": 48,
+    "failedSteps": 0,
+    "inputTokens": 36908,
+    "outputTokens": 13700,
+    "credits": 0,
+    "costUsd": 0.010540800000000001,
+    "costIncomplete": false,
+    "latencyMs": 64444,
+    "searches": 44,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 43,
+     "numbersBacked": 43,
+     "amounts": {
+      "checked": 4,
+      "backed": 0
+     },
+     "quotes": {
+      "checked": 39,
+      "found": 39,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 2,
+      "correct": 2,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2026-03-31",
+       "quarter ending 2025-09-30"
+      ]
+     },
+     "oneOffSeparated": null,
+     "relationships": {
+      "expected": 5,
+      "found": 3,
+      "labelCorrect": 3,
+      "wrongLabel": [],
+      "missing": [
+       "NVIDIA",
+       "OpenAI"
+      ],
+      "notInKey": [
+       "Randox (customer)",
+       "Greaves Electric (customer)",
+       "LG (customer)",
+       "Alta Resources (partner)",
+       "Resorts World Las Vegas (customer)",
+       "Rakuten Securities (customer)",
+       "Ruby Tuesday (customer)",
+       "Manpower Group (partner)",
+       "Allina Health (customer)",
+       "Walmart (partner)",
+       "Casey's (partner)",
+       "LG (partner)",
+       "Ultraviolette (partner)",
+       "Deliverect (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 3,
+     "problems": [
+      "\"How fast did SoundHound's revenue grow in Q3 2026?\": said not covered, but the report covers it",
+      "\"Where could a small company compete with SoundHound?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "euFunding": null,
+    "figures": null
+   }
+  },
+  {
+   "caseId": "in-car-voice-de",
+   "keyStatus": "checked",
+   "runId": "run-191971fb-e84e-4e60-b0e0-e1cb00964c40",
+   "startedAt": "2026-12-08T11:25:07.295Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 156,
+   "usage": {
+    "runId": "run-191971fb-e84e-4e60-b0e0-e1cb00964c40",
+    "steps": 86,
+    "failedSteps": 12,
+    "inputTokens": 83322,
+    "outputTokens": 25137,
+    "credits": 22,
+    "costUsd": 0.020900700000000005,
+    "costIncomplete": false,
+    "latencyMs": 179780,
+    "searches": 24,
+    "pages": 28
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 10,
+     "numbersBacked": 10,
+     "amounts": {
+      "checked": 4,
+      "backed": 4
+     },
+     "quotes": {
+      "checked": 10,
+      "found": 10,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [],
+     "missed": [],
+     "wrong": [],
+     "notInKey": [
+      "German Autolabs"
+     ],
+     "recall": 1,
+     "prices": {
+      "expected": 0,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 0,
+      "otherCurrency": []
+     },
+     "marketFigures": 4
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 1,
+     "right": 1,
+     "problems": [],
+     "gaps": [
+      "Which of these companies received EU research funding?"
+     ]
+    },
+    "euFunding": {
+     "expected": 0,
+     "found": 0,
+     "wrongAmount": [],
+     "missed": [],
+     "wrongMatch": [],
+     "notInKey": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 4,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 4,
+     "allAgree": 0,
+     "items": [
+      {
+       "label": "Germany car voice recognition market size 2024",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2024,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      },
+      {
+       "label": "Germany speech and voice recognition market size 2025 (broader market)",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2025,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      },
+      {
+       "label": "Global in-car voice assistant market size 2026 (global)",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2026,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      },
+      {
+       "label": "Global automotive voice recognition system market size 2025 (broader market, global)",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2025,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

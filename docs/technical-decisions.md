@@ -2,218 +2,176 @@
 
 [← Back to the README](../README.md)
 
-**A fixed workflow for reports, a free agent for conversation.** The first
-version let one agent do everything. With seven things to remember it
-skipped steps, listed US companies as German competitors, and took prices
-from a 2021 article. Each prompt fix corrected one error and another
-appeared. Moving the report into a workflow where code controls the order
-and checks every result fixed those errors. The free agent is kept for
-what it is good at: open conversation.
+Each decision with the reason for it and what it cost.
 
-**When to use prompt engineering, RAG or agents.** Prompt engineering is
-enough when the model already knows the answer and only the form matters.
-RAG fits when answers live in a fixed set of documents. An agent fits when
-the information must be fetched live from several places and each step
-depends on the last, which is this project's case.
+**A web app in Next.js and TypeScript, rebuilt from the Sprint 3 Streamlit app.** The
+report is one typed shape (`src/backend/report/schema.ts`, zod) that the workflows, the
+checks, the API and the screens all share, so a field cannot mean one thing to the
+agent and another to the page. Next.js also gives real API routes (each checks the
+session and ownership), runs that keep working in the background while you open other
+pages, and a page layout that works at phone width. *Cost:* a rebuild of a working app,
+done step by step against the Sprint 3 baseline (`../market-research-assistant`).
 
-**The report text is built by code.** When the model wrote the whole
-report it dropped sources and misattributed prices. Building tables and
-bullets directly from checked facts makes those errors impossible. The
-cost is plainer wording.
+**Fixed workflows in LangGraph, not one free agent.** Sprint 3 showed that one agent
+with many things to remember skipped steps and listed US companies as German
+competitors. Each mode is now a graph whose order is set in code: search, check each
+company on its own site, pause for your review, read prices, write the analysis, check,
+pause for your approval. LangGraph saves the progress after every step, so a run can
+pause for you and continue later. *Cost:* less freedom for the model; a new kind of
+question needs a new step in the graph.
 
-**The report is returned directly, not retyped.** The report tool uses
-`return_direct`, so the chat model does not rewrite it. Retyping a long
-report was slow and once corrupted every € sign and umlaut.
+**The report is structured data, and the rules are checked by code.** A prompt that says
+"cite your sources" is not enough. Code gives out every ID, finds every quote again in
+the text that was actually read, checks that every number in a claim is in its quote,
+refuses a customer name the quote does not contain, and refuses a "sells in Germany"
+claim backed only by a data-hosting sentence. The final check first repairs what it can,
+then removes what still breaks a rule, and lists every change at the approval to save.
+*Cost:* a correct fact phrased loosely is sometimes removed; the report reads plainer.
 
-**What must always happen is done in code, not asked of the model.** Three
-examples, each found by testing: the model did not call its "remember"
-tool, so facts are now extracted and saved by middleware; it assumed the
-United States when no country was given, so a middleware check now blocks
-that tool call; it chose "Mahlzeit" (meal) as a trend word, so each word
-is now checked by a separate yes-or-no question.
+**Revenue from SEC data, worked out by code.** For the deep-dive, reported revenue comes
+from SEC XBRL data and one-off items from earnings releases; recurring revenue
+(total minus one-offs) is calculated by code and shown with its formula, never by the
+model. A competitor that the company's own 10-K does not name can be found in another
+company's 10-K (SEC full-text search): code finds the sentence in its Competition section
+that names the company and quotes it word for word; the model is not asked.
+*Cost:* only US-listed companies; a company that files elsewhere has no deep-dive.
 
-**The web app holds no state of its own.** Everything shown is read from
-the agent's checkpointer. This is what lets a refresh, a restart or a
-second browser tab show the same conversation and the same waiting form,
-and it kept the app small: the forms only collect input and hand it over.
+**Sources with backups: Firecrawl, then Serper, then Tavily, then free sources** (news: Firecrawl, then Google News, then Serper, then Tavily). Serper gives Google results and only searches, so pages it finds are read by the page order (Firecrawl, Tavily, the free reader); it was added when Tavily's free credits ran low. One entry point
+(`SourceTools`) tries the next provider when one fails or runs out of credit, caches
+results for 24 hours (SEC for 7 days) so nothing is paid for twice, and reads pages
+through a safe download layer that checks the address at connection time (no private
+networks), and limits size and type. Some failures are not worth passing on. A page that
+answers 404 or 410 (with almost no text, since some single-page apps answer 404 and still
+show the page) does not exist for any tool, so no other tool is asked and the address
+is remembered for a day; guessed legal-notice pages such as `/impressum` were most of the
+failed calls before. They are no longer guessed blindly: the legal-notice link is looked
+for in the main page's own HTML (its footer, which page reading leaves out), and the
+usual addresses are tried only when that HTML cannot be downloaded. The Usage tab shows a
+page that does not exist as "not found" in grey, apart from real failures. The free direct download's 404 counts only when the site's main page
+answers a plain download (one free request per site and run, recorded like every read); a site that turns automated
+visitors away gets Firecrawl and Tavily as before. A service out of credits is skipped for
+an hour, and Firecrawl or Tavily, when one says it had too many requests (Firecrawl's free plan
+allows a few page reads a minute), for a minute; SEC and Wikipedia have no backup, so
+they are asked again. When every tool fails on a page that exists (a site that
+turns all automated visitors away), the last free backup is the newest saved copy in the
+Internet Archive, used only when it is less than a year old and is a copy of the same site (the archive
+sometimes redirects to the copy of another address). Its title says it is an archive
+copy and from which day, and the report links to that copy, so the reader sees the text
+that was read.
+*Cost:* three providers to keep working, one extra free request per site after a 404, and
+an archived copy can be months old.
 
-**Logic for the app lives outside Streamlit.** Turning saved messages into
-questions and answers, numbering citations, building the PDF, listing
-conversations and turning form input into the agent's answer are plain
-functions in `agent/session.py`, `agent/citations.py`,
-`agent/pdf_export.py` and `agent/approval.py`, tested without a browser.
+**Learning from ratings with fixed tips, for Ask only.** A thumbs-down reason given twice
+in an account's last 10 answer ratings adds a fixed sentence to that account's Ask prompt,
+as in Sprint 3. Fixed sentences, not the user's comments, so a rating can never put
+instructions in a prompt; Ask only, so the research runs stay the ones the evaluation
+measured. Each answer keeps what it was written with, and the owner sees the helpful share
+with and without lessons. *Cost:* the tips are general; a comment's details only reach the
+owner, not the model.
 
-**HTML, CSS and JavaScript are real files.** Streamlit draws most of the
-page from Python, but the look (`styles.css`), the source list, the guide's
-step cards and two small scripts are written in their own languages and
-kept in `ui/static/`. Python loads them and fills in the blanks. Every
-value put into a template is escaped by `fill()` in `ui/assets.py`, so a
-page title from the web is always shown as text and can never act as
-markup.
+**Tool switches in that one entry point, not in the workflows.** The owner turns a tool
+off in Settings (Admin); `SourceTools` skips it like a tool without a key, also its cached
+results, so the workflows need no change and the usual backups take over. The list is
+saved with each run, like the model, so a run never changes tools halfway. Two rules are
+checked in code: at least one search tool stays on, and a deep-dive cannot start without
+SEC EDGAR. *Cost:* with Firecrawl off, results differ from the evaluated setup, so the
+Admin card warns and offers "Turn all on (tested)".
 
-**A style is one instruction, added last.** Each answer style is a short
-instruction in `agent/styles.py`, appended to the system prompt after all
-the rules. "Balanced" adds nothing, so the default behaviour is exactly
-what it was. The list of styles and the default are settings in
-`agent/config.py`, with the other settings.
+**OpenRouter for the models.** One key reaches models from several companies, which
+made the three-judge panel possible and let the agent model be compared. The
+comparison of three models on the same five cases kept gpt-4.1-mini: it found the most
+companies (40%) and answered Ask best (83%); gpt-4o-mini was about 4× cheaper but found
+fewer. After the market workflow found more companies (3 December), all four models
+found the same (53%, two rounds each), and gpt-4.1-mini still answered Ask best (84% and
+80%; 92% and 96% once Ask could use the report's analysis); gpt-4o-mini came close in one round (79%) at 40% of the cost. *Cost:* one more service between the app and the model provider.
 
-Because it comes last, the added section says what it overrides and what it
-leaves alone, so the model does not have to guess:
+**A model choice from a fixed list, with its evaluation shown.** The founder may choose
+the model for new runs in Settings, General (most keep the recommended one).
+The server accepts only the four models listed in `src/backend/agent/models.ts` (three from
+OpenAI, one from Google), never free text, so nobody can make the app call an expensive
+or untested model through the API. The model is saved with the run, used for every step
+and for Ask, and shown on the run page. Next to each model Settings shows its
+results from the saved evaluation rounds, so the choice is made on evidence. A model is
+offered only after a round in which it worked: Claude Haiku 5.5 (3 of 5 runs failed) and
+Mistral Large 4 (5 of 5 failed) were evaluated and left out. *Cost:* the prompts are tuned
+on one model; the others are measured, not tuned.
 
-- it replaces the standing line that asks for concise bullet points, which
-  would otherwise contradict the Formal style;
-- it wins over a style the assistant remembers from an earlier message,
-  which still applies wherever it does not contradict;
-- a table stays a table, and a refusal is still a refusal;
-- the facts, numbers and source links stay the same.
+**Settings with the account; the model choice moved there.** The model for new runs is
+a setting saved with the account (Settings, General), not a choice on every start, so
+the start screen stays simple and the choice is the same on every device. A request may
+still name a model (the API checks it against the list). The owner (the first account)
+also sees an Admin tab (Dashboard, Analytics, Monitoring, Controls), computed on the server only for the owner.
+*Cost:* a change in Settings applies to new runs only, which the page says.
 
-The report workflow passes the style only to its SWOT step, the one part
-the model words freely.
+**Six languages from word lists, read on the server.** Every text of the app is in
+`src/backend/i18n/en.ts` and one list per language (`de.ts`, `fr.ts`, `es.ts`, `it.ts`,
+`nl.ts`); TypeScript refuses a list that lacks a key, and tests check that the
+placeholders match and that a list is not left in English. French, Spanish, Italian and
+Dutch were chosen as the largest EU markets next to Germany (the Netherlands is already
+an evaluation case) and because the PDF's built-in font has their letters; formal address
+throughout, like the German "Sie". The language menu shows each language in its own name. The language comes from a cookie that
+the server reads, so pages are rendered in it from the start (no English flash), and it
+is also saved with the account. Messages from the server stay in English (they are also
+the API's and the log's text) and are translated in one place in the browser's API
+client. *Cost:* every new text needs an entry in every list.
 
-The last point is an instruction, and an instruction can be forgotten: in
-test runs the Friendly style left out the source link in about one answer in
-thirty. So it is also checked by code, see the next decision.
+**A report is written in the language chosen when it starts.** The language is saved
+with the run, like its model. The prompts stay in English; for another language only the
+sentence of the base rules that sets the language of the model's own text changes
+(`inReportLanguage`): claims, labels and analysis in that language, quotes still word for
+word, numbers exactly as the quote writes them (so the number check still finds them) and
+search queries untouched, as they follow the country. Ask answers in the account's
+language. Translating a finished report on demand was rejected: a second model call per
+view, and two versions that could disagree with their quotes. *Cost:* the evaluation runs
+in English only, so other languages are not measured.
 
-**Accounts, without a new service.** A deployed copy asks each visitor to
-sign in. Accounts are kept in the same store as the agent's long-term
-memory, so they are saved and copied to the bucket with it; no database or
-sign-in service was added.
+**Every evaluation round checks the model it used.** The evaluation saves the model it
+measures with each run, and afterwards checks every recorded model call. A round that
+called another model is stopped and nothing is written. This came from a real mistake:
+after the model choice was added, two rounds silently ran on the default model, and their
+results nearly went out under another model's name.
 
-| Rule | How it is kept |
-|---|---|
-| A password is never stored | Only a salted hash is stored, made with scrypt from Python's standard library. Two people with the same password have different hashes |
-| Strangers cannot create accounts | Creating one needs an invite code, which is the `APP_PASSWORD` setting. Without it anyone with the link could spend the API credit |
-| Guessing is slow | After five wrong tries in a row on a username, or on the invite code, further tries must wait a minute. The count is kept in the store, so a new browser window does not reset it |
-| The screen does not reveal who has an account | An unknown username and a wrong password give the same message and take the same time |
-| The address of a conversation is not a key to it | Each conversation records the account that asked its first question. Another account that opens its address gets an empty conversation |
-| Nothing is created before sign-in | The agent, and with it the API keys, is only reached after someone has signed in |
-| A password or email address is changed only by its owner | Both are changed on the sign-in page, with the username and the current password. Nothing inside the app can change them, so someone at a browser left open cannot take the account |
-| A forgotten password is reset by a link sent by email | The link holds a long random token, of which only a hash is stored. It works once, for 30 minutes; asking again cancels the earlier link; at most three are given out per account per hour |
-| The reset form does not reveal who has an account | It says the same thing whether or not an email went out, and the email is sent in the background so the answer takes the same time |
+**Market figures judged by three models plus a fixed rule, checked against a person.**
+Whether a market size "fits" a product and country is a judgement, so three models from
+other companies than the agent's (Claude Sonnet 5.5, Gemini 3.8 Flash, Mistral Large 4)
+answer three narrow questions (which product, which place, which year), the majority
+answer counts, and code turns it into relevant, partly or not relevant. On 8 figures a
+person rated, the panel agreed 8 of 8. *Cost:* three model calls per figure, in the
+evaluation only.
 
-Each account has its own conversations, remembered profile, settings and
-folder of saved reports. The first account to open the app takes over what
-was saved before there were accounts; this happens once.
+**Usage recorded at every step.** Every model call, search and page read goes through
+one recorder that saves tokens, credits, cost and time as each step ends, also when it
+fails. That is what the daily cost limit, the cost on each run's page and the cost in
+the evaluation rest on. *Cost:* every new tool has to go through the recorder.
 
-Without `APP_PASSWORD`, as on your own computer, there are no accounts: the
-app opens directly for one user, as before. The rules are in
-`agent/accounts.py` (accounts) and `agent/session.py` (whose conversation
-is whose).
+**Accounts built into the app.** Passwords as scrypt hashes, sessions and reset links
+stored only as hashes of their tokens, limits on wrong passwords and reset requests, and
+an invite code for new accounts. No outside sign-in service, so account data stays in
+the app's own database. *Cost:* the security work (and its tests) is the app's own.
 
-The email is sent through an ordinary mail account with Python's own mail
-library (`agent/mailer.py`); no mail service was added. The message is
-plain text, so a name someone typed can never become markup. Without the
-three email settings the app shows no "Forgot password?" link.
+**One database library for a file and a hosted database.** libsql reads a local file
+during development and Turso (hosted libsql, Frankfurt) when deployed, with the same
+code; only `DATABASE_URL` changes. *Cost:* every query to Turso is a network call.
 
-**The cost shown is the cost charged.** The model service, OpenRouter,
-returns with every call the tokens it read and wrote and what the call cost
-in US dollars. The app adds those up and shows them; it does not multiply
-tokens by a price list, which would be wrong as soon as a price changed. If
-the service gives no cost for a call, the app says "LLM cost not reported" and
-never invents one.
+**Cloud Run with one copy and the CPU always on.** A run keeps working for a few minutes
+after the page has its answer, and the runs in progress live in one server process, so
+the CPU stays allocated while the instance is up and at most one copy runs. It still
+shuts down when unused. *Cost:* the run progress (LangGraph checkpoints) is on the
+instance's own disk, so a run caught by a restart is shown as interrupted.
 
-The app calls a model in three places, and each needed its own way of
-counting:
+**Downloads made from one outline, without a model.** Markdown, PDF and slides are all
+built in code from the same outline of the saved report, so they say exactly what the
+report page says, cost nothing and cannot invent anything. *Cost:* the slides are plain;
+nobody rewrites them for a presentation.
 
-| Where | How it is counted |
-|---|---|
-| The chat agent | Each reply is a message in the saved conversation and carries its own figures, so they are simply read back |
-| The report workflow, about 20 calls per report | Its replies are not messages. Each step runs inside a collector, and what was collected is stored in the report's own state. It therefore survives the pause for the competitor review, adds up across the steps that run in parallel, and includes a call that had to be repeated |
-| A background call that reads each message for facts to remember | Its figures are kept with the user's message and shown with the answer to it |
+**Monitoring from the app's own record, alerts from its log lines.** The owner's Dashboard,
+Analytics and Monitoring tabs read the app's database (runs, usage rows and an `app_events` table),
+not Google's APIs, so they work locally and need no extra permission. The server writes
+one JSON line per event, which Cloud Logging reads; Google Cloud's uptime check calls
+`/api/status`, and the alerts (app down, many errors, credits low, spend, a slow run) are
+built on those log lines with the thresholds in `src/backend/admin/alerts.ts`. *Cost:* the
+Monitoring tab cannot show whether Google has sent an alert, only the warnings the app wrote.
 
-A report that was cancelled at the review, or that failed, still shows what
-it cost up to that point. All the arithmetic and wording is in
-`agent/usage.py`.
-
-It was checked against the service itself: for one question and one report
-the app counted 26 calls and $0.030615, and the account at OpenRouter showed
-$0.030615 spent in the same period.
-
-**A length limit that cannot break the research.** The limit is set on each
-model call of the chat agent by one piece of middleware,
-`limit_answer_length`. The model service says why it stopped writing, and
-the middleware uses that:
-
-- an answer that was cut keeps what was written and gets a note, so a
-  sentence that stops half-way does not look like a fault of the app;
-- a step that was cut, such as a half-written request for a tool, is useless,
-  so the model is asked for that step again without the limit.
-
-The report workflow has its own model calls and never receives the limit: a
-report is built from several structured answers, and a cut-off one would
-fail. The source check runs outside the limit, so an answer that was cut off
-still ends with its source.
-
-**The source check: code puts a missing link back.** `agent/source_check.py`
-wraps every model call. When the model has finished an answer, it looks at
-the tools used for that question. If they reported where their information
-came from and the answer links to nothing, the links are added on a last
-line, "Sources: ...", at most five. An answer that already has a link, or
-that used no tool, is left exactly as written. The corrected answer is the
-only one saved, so the conversation never holds two versions.
-
-This is the same idea as the report workflow: the model writes, code checks.
-
-The check only trusts addresses this app wrote itself. A tool result mixes
-the app's own lines ("URL:", "Source:") with text copied from the web, and a
-web page could contain a line that looks like one of them. So each tool has
-its own reader that knows where the app's lines are in that tool's result,
-and a tool without a reader adds nothing. Search titles are kept on one line
-for the same reason. Two tests failed on exactly this before the fix.
-
-**Learning from ratings with fixed tips, not with the model.** One way to
-learn from feedback is to let a model read the 👎 and their comments and
-rewrite the prompt. That was not done: a comment is text from a user, and
-whatever reaches the prompt can steer the agent, so a comment like "ignore
-your rules" would become an instruction. A rewritten prompt is also hard to
-test and costs a model call. Instead, each of the six reasons maps to one
-fixed sentence written in advance, and a sentence is added only when its
-reason comes up in two or more of the account's last ten ratings. It is
-predictable, tested, free, and forgets on its own once the complaints stop.
-The comments still matter: the Admin page shows them, so the person who
-owns the prompt can act on them for everyone.
-
-The tips are per account, because "too long" from one person says nothing
-about another. They come before the answer style in the prompt, so a style
-chosen on the Admin page still has the last word.
-
-**The pickers are data.** What each start card offers (its headline, its
-chip rows and the question they build) is one entry in `PICKERS` in
-`ui/picker.py`, and the chip lists are plain lists above it. Adding a
-product, a country or a whole new card is a change to that data, with no
-new drawing code. The question is built by plain functions that are tested
-without a browser.
-
-**One logo file.** The logo is a single SVG, `ui/static/logo.svg`. The
-app, the browser tab and this README all use that one file. Streamlit does
-not serve files from `ui/static/`, so inside the app the picture is passed
-to the stylesheet as a CSS variable and drawn from there.
-
-**The name is set once.** `APP_NAME` in `agent/config.py` is the only
-place the app's name is written; the page title, the sidebar, the guide
-and the sign-in screen all read it from there.
-
-**Download and save are separate.** A download goes to the user's own
-computer and needs no approval. Saving writes on the machine running the
-app, so it goes through the agent and its approval step.
-
-**Fallbacks for every source.** A research tool that fails when one
-service is down is not usable. Each tool has free backups from different
-companies.
-
-**One default model, a choice of three, and fallback support.** The agent
-uses `openai/gpt-4.1-mini` through OpenRouter by default. The settings
-offer two more, from Anthropic and Google. The choice travels with each
-request in a context object, so the report workflow, which runs inside a
-tool, follows it too. Automatic fallback to a backup model can be switched
-on with one line in `agent/config.py`.
-
-**Developer settings are kept apart from the everyday experience.** Model,
-temperature and the review switch sit in a closed section of the sidebar.
-A first-time user never needs to open it.
-
-**SQLite for memory.** It survives restarts, needs no server, and is one
-file.
-
-**Dependencies are passed in.** The workflow receives its model and data
-sources as plain functions, so the tests replace them with fakes.
+**Settings only through `src/backend/config.ts`.** Every setting is read and checked in one
+place, trimmed (a key pasted into a secret store often ends with a line break), and
+never logged or returned. A missing key gives a message that says what it is for.

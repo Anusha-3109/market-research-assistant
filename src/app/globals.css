@@ -1,0 +1,189 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: #f7efe4;
+  --muted-foreground: #5e4e42;
+  --accent: #f7efe4;
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: #e0cdb4;
+  --input: #e3d6c4;
+  /* Highlighted cards (Sunrise): the stat tiles' top edge and the cards' soft shadow. */
+  --tile-accent: #d85a30;
+  --card-shadow: 0 1px 2px rgb(120 60 20 / 8%), 0 2px 10px rgb(120 60 20 / 12%);
+  /* The selected tab or button: coral text, a soft coral fill and edge. */
+  --tab-active: #993c1d;
+  --tab-active-bg: #fde4d8;
+  --tab-active-border: #f0997b;
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: #1a1814;
+  --foreground: #f5f1e8;
+  --card: #322d25;
+  --card-foreground: #f5f1e8;
+  --popover: #38322a;
+  --popover-foreground: #f5f1e8;
+  --tile-accent: #ef9f27;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 35%), 0 2px 8px rgb(0 0 0 / 20%);
+  --tab-active: #fac775;
+  --tab-active-bg: #4a3a22;
+  --tab-active-border: #ef9f27;
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: #302c25;
+  --secondary-foreground: #f5f1e8;
+  --muted: #302c25;
+  --muted-foreground: #c9c0b0;
+  --accent: #302c25;
+  --accent-foreground: #f5f1e8;
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: #4a4338;
+  --input: #474034;
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+/* The page background: Blush in light (a soft coral tint), Dusk in dark (a warm blend: ember to plum). */
+.markavi-bg {
+  background: #fdf1ec;
+}
+.dark .markavi-bg {
+  background: linear-gradient(160deg, #1f1611 0%, #1a1513 50%, #1e1418 100%);
+  background-attachment: fixed;
+}
+
+/* A card on any page: solid, bordered, with a soft shadow, so it stands out from the background. */
+@utility surface-card {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+/* A selected tab or button (coral in light, amber in dark), and one that is not selected. */
+@utility pill-on {
+  border-color: var(--tab-active-border);
+  background-color: var(--tab-active-bg);
+  color: var(--tab-active);
+  font-weight: 500;
+}
+@utility pill-off {
+  background-color: var(--card);
+  color: var(--muted-foreground);
+  &:hover {
+    color: var(--foreground);
+  }
+}
+
+/* A number tile (Dashboard, Analytics, Usage, Evaluation): a card with a coloured top edge. Padding is set where it is used. */
+@utility stat-tile {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--tile-accent);
+  background-color: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+/* Home-page robots: a gentle float and an occasional blink. Off for reduced motion. */
+.robot-float { animation: robot-float 3s ease-in-out infinite; }
+.robot-blink { transform-box: fill-box; transform-origin: center; animation: robot-blink 4.5s infinite; }
+@keyframes robot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes robot-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@media (prefers-reduced-motion: reduce) { .robot-float, .robot-blink { animation: none; } }

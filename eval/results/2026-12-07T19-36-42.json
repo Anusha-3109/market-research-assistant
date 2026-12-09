@@ -1,0 +1,284 @@
+{
+ "stamp": "2026-12-07T19-36-42",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "0% relevant, 0% partly, 0% not relevant, 100% disputed (6 figures; all judges agreed on 0%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 2,
+  "checkedRuns": 2,
+  "failedRuns": 0,
+  "recall": 0.8,
+  "wrongCompanies": 0,
+  "prices": "75%",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "100%",
+  "ask": "100%",
+  "euFunding": "–",
+  "avgCostUsd": 0.07280719999999999,
+  "avgSeconds": 156
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-61ff395c-5088-4184-8f7d-92f1e5d80e04",
+   "startedAt": "2026-12-07T19:36:42.654Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 155,
+   "usage": {
+    "runId": "run-61ff395c-5088-4184-8f7d-92f1e5d80e04",
+    "steps": 176,
+    "failedSteps": 32,
+    "inputTokens": 152757,
+    "outputTokens": 6271,
+    "credits": 0,
+    "costUsd": 0.0711364,
+    "costIncomplete": false,
+    "latencyMs": 158250,
+    "searches": 31,
+    "pages": 60
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 45,
+     "numbersBacked": 45,
+     "amounts": {
+      "checked": 26,
+      "backed": 26
+     },
+     "quotes": {
+      "checked": 41,
+      "found": 41,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Jamie",
+      "Memoro"
+     ],
+     "missed": [
+      "Tucan.ai"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Fireflies.ai",
+      "Bliro",
+      "Leexi",
+      "HappyScribe"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 4,
+      "correct": 3,
+      "wrong": [],
+      "companyMissing": 0,
+      "otherCurrency": []
+     },
+     "marketFigures": 3
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 4,
+     "right": 4,
+     "problems": [],
+     "gaps": [
+      "Which of these tools host data in Germany?"
+     ]
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 3,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 3,
+     "allAgree": 0,
+     "items": [
+      {
+       "label": "Germany AI Meeting Assistants Market Size 2024",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2024,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      },
+      {
+       "label": "Germany AI Meeting Assistants Market Size 2035",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2035,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      },
+      {
+       "label": "Europe AI Meeting Assistants Market Revenue 2024",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2024,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-a251aadc-9d4b-4f2f-bd04-3330e99dab03",
+   "startedAt": "2026-12-07T19:39:28.415Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 157,
+   "usage": {
+    "runId": "run-a251aadc-9d4b-4f2f-bd04-3330e99dab03",
+    "steps": 198,
+    "failedSteps": 36,
+    "inputTokens": 161763,
+    "outputTokens": 6564,
+    "credits": 0,
+    "costUsd": 0.07447799999999999,
+    "costIncomplete": false,
+    "latencyMs": 163113,
+    "searches": 42,
+    "pages": 64
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 39,
+     "numbersBacked": 39,
+     "amounts": {
+      "checked": 20,
+      "backed": 20
+     },
+     "quotes": {
+      "checked": 36,
+      "found": 36,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Jamie",
+      "Memoro"
+     ],
+     "missed": [
+      "Tucan.ai"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Fireflies.ai",
+      "Bliro",
+      "Leexi",
+      "HappyScribe"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 4,
+      "correct": 3,
+      "wrong": [],
+      "companyMissing": 0,
+      "otherCurrency": []
+     },
+     "marketFigures": 3
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 4,
+     "right": 4,
+     "problems": [],
+     "gaps": [
+      "Which of these tools host data in Germany?"
+     ]
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 3,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 3,
+     "allAgree": 0,
+     "items": [
+      {
+       "label": "Germany AI Meeting Assistants Market Size 2024",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2024,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      },
+      {
+       "label": "Germany AI Meeting Assistants Market Size 2035",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2035,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      },
+      {
+       "label": "Europe AI Meeting Assistants Market Revenue 2024",
+       "relevance": "judges_disagree",
+       "product": null,
+       "place": null,
+       "year": 2024,
+       "answers": [],
+       "missing": [
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

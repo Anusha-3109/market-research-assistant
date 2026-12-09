@@ -1,11 +1,11 @@
-# Runs the test suite on every push to main and on pull requests.
-# The tests replace the model and every outside service with fakes, so no
-# API keys, credit or internet searches are needed.
+# Lint, typecheck and the test suite on every push to main or nextjs-rebuild,
+# and on pull requests. The tests replace the model and every outside service
+# with fakes, so no API keys, credit or internet searches are needed.
 name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, nextjs-rebuild]
   pull_request:
 
 permissions:
@@ -19,14 +19,26 @@ jobs:
       - name: Get the code
         uses: actions/checkout@v7
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v7
+      - name: Set up Node 24
+        uses: actions/setup-node@v6
         with:
-          python-version: "3.12"
-          cache: pip
+          node-version: 24
+          cache: npm
 
       - name: Install packages
-        run: pip install -r requirements.txt
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
 
       - name: Run the tests
-        run: python -m pytest -q
+        run: npm test
+
+      # Compares the newest saved evaluation round with the accepted one
+      # (eval/results/final-*.json). Reads files only: no model calls or keys.
+      # Fails when an evidence rule that passed before fails now.
+      - name: Evaluation regression check
+        run: npm run eval:compare

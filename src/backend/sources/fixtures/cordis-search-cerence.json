@@ -1,0 +1,29 @@
+{
+ "encoding": "UTF-8",
+ "content": {
+  "header": {
+   "total": 1
+  },
+  "hits": [
+   {
+    "score": 30.29173,
+    "source": {
+     "contenttype": "project",
+     "id": "956369",
+     "acronym": "SOUNDS",
+     "title": "Service-Oriented Ubiquitous Network-Driven Sound",
+     "objective": "The SOUNDS European Training Network (ETN) revolves around a new and promising paradigm coined as Service- Oriented, Ubiquitous, Network-Driven Sound. Inspired by the ubiquity of mobile and wearable devices capable of capturing, processing, and reproducing sound, the SOUNDS ETN aims to bring audio technology to a new level by exploiting network-enabled cooperation between devices. We envision the next generation of audio devices to be capable of providing enhanced hearing assistance, creating immersive audio experience, enabling advanced voice control and much more, by seamlessly exchanging si",
+     "teaser": "The SOUNDS European Training Network (ETN) revolves around a new and promising paradigm coined as Service- Oriented, Ubiquitous, Network-Driven Sound. Inspired by the ubiquity of mobile and wearable d",
+     "startDate": "2021-01-01",
+     "endDate": "2025-06-30",
+     "status": "CLOSED",
+     "totalCost": "4136039.28",
+     "ecMaxContribution": "4136039.28",
+     "relations": {
+      "associations": []
+     }
+    }
+   }
+  ]
+ }
+}

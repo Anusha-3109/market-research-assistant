@@ -1,0 +1,107 @@
+{
+ "stamp": "2026-12-04T09-40-58",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "–",
+  "runs": 1,
+  "checkedRuns": 1,
+  "failedRuns": 0,
+  "recall": null,
+  "wrongCompanies": 0,
+  "prices": "–",
+  "revenue": "100%",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "100%",
+  "ask": "80%",
+  "avgCostUsd": 0.0058516,
+  "avgSeconds": 47
+ },
+ "runs": [
+  {
+   "caseId": "soundhound",
+   "keyStatus": "checked",
+   "runId": "run-d01241b5-bf1a-494e-ae7e-3e95deb2d522",
+   "startedAt": "2026-12-04T09:40:58.998Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 47,
+   "usage": {
+    "runId": "run-d01241b5-bf1a-494e-ae7e-3e95deb2d522",
+    "steps": 36,
+    "failedSteps": 0,
+    "inputTokens": 21305,
+    "outputTokens": 2051,
+    "credits": 0,
+    "costUsd": 0.0058516,
+    "costIncomplete": false,
+    "latencyMs": 46208,
+    "searches": 33,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 25,
+     "numbersBacked": 25,
+     "amounts": {
+      "checked": 4,
+      "backed": 0
+     },
+     "quotes": {
+      "checked": 21,
+      "found": 21,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 2,
+      "correct": 2,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2026-03-31",
+       "quarter ending 2025-09-30"
+      ]
+     },
+     "oneOffSeparated": null,
+     "relationships": {
+      "expected": 5,
+      "found": 0,
+      "labelCorrect": 0,
+      "wrongLabel": [],
+      "missing": [
+       "Cerence",
+       "NVIDIA",
+       "OpenAI",
+       "Stellantis",
+       "Hyundai"
+      ],
+      "notInKey": [
+       "LivePerson (partner)",
+       "Alta Resources (partner)",
+       "LG (partner)",
+       "Ultraviolette (partner)",
+       "LG Electronics (partner)",
+       "a massive global IT services and consulting provider (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Which carmakers use SoundHound?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  }
+ ]
+}

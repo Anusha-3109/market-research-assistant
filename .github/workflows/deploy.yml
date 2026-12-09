@@ -1,11 +1,11 @@
-# Deploys Markavi to Google Cloud Run after the tests pass on main, so the
-# live link (https://markavi-1037824678664.europe-west1.run.app) always runs
-# the latest tested code.
+# Deploys Markavi (Next.js) to Google Cloud Run after the tests pass on main,
+# so the live link always runs the latest tested code.
 #
 # GitHub signs in with Workload Identity Federation: no key file is stored
 # anywhere, and Google Cloud accepts only this repository's main branch.
-# Copies of the repository (such as the course submission) run the tests
-# but skip this job.
+# Until the Next.js app is merged into main, it is deployed by hand
+# (docs/deployment.md). Copies of the repository (such as the course
+# submission) run the tests but skip this job.
 name: Deploy
 
 on:
@@ -16,11 +16,11 @@ on:
 
 permissions:
   contents: read
-  id-token: write  # the short-lived sign-in token for Google Cloud
+  id-token: write # the short-lived sign-in token for Google Cloud
 
 concurrency:
   group: deploy
-  cancel-in-progress: false  # a deploy that has started finishes; the next push waits
+  cancel-in-progress: false # a deploy that has started finishes; the next push waits
 
 jobs:
   deploy:
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      IMAGE: europe-west1-docker.pkg.dev/markavi-research/markavi/app:${{ github.event.workflow_run.head_sha }}
+      IMAGE: europe-west1-docker.pkg.dev/markavi-research/markavi/next:${{ github.event.workflow_run.head_sha }}
     steps:
       - name: Get the tested code
         uses: actions/checkout@v7
@@ -56,6 +56,6 @@ jobs:
         run: docker push "$IMAGE"
 
       - name: Deploy the new version
-        # Only the image changes. The secrets, the storage bucket, the data
-        # folder and the limit of one running copy stay as they were set.
-        run: gcloud run deploy markavi --image "$IMAGE" --region europe-west1 --project markavi-research --quiet
+        # Only the image changes. The secrets, the database address, the CPU
+        # setting and the limit of one running copy stay as they were set.
+        run: gcloud run deploy markavi-next --image "$IMAGE" --region europe-west1 --project markavi-research --quiet

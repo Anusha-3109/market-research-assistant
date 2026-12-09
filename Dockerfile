@@ -1,23 +1,35 @@
-# Markavi for Google Cloud Run (or any Docker host).
-#   docker build -t markavi .
-#   docker run -p 8080:8080 --env-file .env markavi
-# Keys are never built into the image: they are passed in when it runs.
-FROM python:3.12-slim
+# Markavi (Next.js) for Google Cloud Run, or any Docker host.
+#   docker build -t markavi-next .
+#   docker run -p 8080:8080 --env-file .env.production markavi-next
+# Keys are never built into the image: they are passed in when it runs
+# (on Cloud Run, from Secret Manager).
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080
+# 1. Packages, installed on Linux so native ones (SQLite) fit the image.
+FROM node:24-slim AS deps
 WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
-# Installed first and on its own, so a code change does not reinstall
-# every package.
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
+# 2. The production build: a self-contained server in .next/standalone.
+FROM node:24-slim AS build
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+RUN npm run build
 
+# 3. What runs: the server, its static files and the evaluation results, nothing else.
+FROM node:24-slim AS run
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/public ./public
+# Run progress (LangGraph checkpoints) is written to data/ on the instance's own disk.
+# Accounts, runs and reports are in the hosted database (DATABASE_URL), so they survive restarts.
+RUN mkdir -p data && chown node:node data
 # The app does not need to be root.
-RUN useradd --create-home app && chown -R app /app
-USER app
-
+USER node
 EXPOSE 8080
 # Cloud Run tells the app which port to listen on through PORT.
-CMD ["sh", "-c", "streamlit run app.py --server.port=${PORT} --server.address=0.0.0.0 --server.headless=true --browser.gatherUsageStats=false"]
+CMD ["node", "server.js"]

@@ -1,0 +1,14 @@
+{
+  "about": "A person's relevance ratings of market figures, used to check the judge panel. Rated by the project owner on 2026-12-01 as the target user (a founder asking: is this number about my product in my country?).",
+  "round": "2026-11-30T21-23-56",
+  "ratings": [
+    { "case": "medical-transcription-de", "label": "Germany Medical Transcription Software Market Size", "rating": "partly" },
+    { "case": "medical-transcription-de", "label": "Germany Medical Transcription Software Market Size Projection", "rating": "partly" },
+    { "case": "medical-transcription-de", "label": "Global AI-Based Medical Transcription Market Size", "rating": "partly" },
+    { "case": "medical-transcription-de", "label": "Global AI-Based Medical Transcription Market Size Projection", "rating": "partly" },
+    { "case": "meeting-assistant-de", "label": "Germany enterprise agentic AI market revenue", "rating": "not_relevant" },
+    { "case": "meeting-assistant-de", "label": "Germany enterprise agentic AI market projected revenue", "rating": "not_relevant" },
+    { "case": "support-chatbot-nl", "label": "Chatbot Market Value in 2023", "rating": "partly" },
+    { "case": "support-chatbot-nl", "label": "North America and Europe Chatbot Market Size in 2025", "rating": "partly" }
+  ]
+}

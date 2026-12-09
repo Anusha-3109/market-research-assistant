@@ -2,74 +2,59 @@
 
 [← Back to the README](../README.md)
 
-```bash
-pytest
+950 tests in 73 files (Vitest). They replace the model and every outside service with
+fakes (`src/backend/agent/test-fakes.ts`, `src/backend/sources/test-helpers.ts`), so they need no
+API keys, credit or internet. Each piece of logic has a test
+for what it should do and for the case where it must refuse or fail.
+
+```powershell
+npm test
 ```
 
-1040 tests, none of which use the internet or cost anything: outside
-services and the model are replaced with fakes.
+```powershell
+npm run lint
+```
 
-| Test file | Covers |
+```powershell
+npm run typecheck
+```
+
+GitHub runs all three on every push to `main` and `nextjs-rebuild`
+([.github/workflows/tests.yml](../.github/workflows/tests.yml)).
+
+## What they cover
+
+| Area | Tests | Examples |
+|---|---|---|
+| Sources and safe downloads (`backend/sources`, `backend/net`) | 190 | SEC full-text search (main documents only, newest first, one per filing) and a section read from the whole filing, past page breaks; Firecrawl, then Tavily, then free sources when one fails; the links in a page's own HTML, footer included (full addresses, no mail or script links, recorded and cached, off with the free backups); and last a saved copy from the Internet Archive (only when every other tool failed, not older than a year, titled as a copy with its date, linked to the copy in the report while the site stays the company's own, off with the free backups, refused when the archive redirects to another site's copy or to one older than a year, never asked for a private address); a page that answers 404 (direct download, Firecrawl or Tavily) asks no other tool and is remembered for a day, but a direct-download 404 from a site whose main page gives an error or no answer too (it turns automated visitors away; a main page that is only too large or has no readable text still counts as answering) still goes to Firecrawl, a Firecrawl 404 or 410 that still has text (single-page apps) goes to the next tool, a page remembered as missing is asked again when the tool that found it is now off, a search keeps its backups; Firecrawl or Tavily skipped for a minute after a rate limit (a service without a backup, such as Wikipedia, is asked again); text from pages and search results cleaned before the model sees it (invisible characters and Unicode tag characters removed, a fake closing tag neutralised, also in full-width letters or with a hidden character inside), quotes still matching the page; a tool turned off in Settings skipped (also its cached results), at least one search tool kept on; the cache; SEC filings and XBRL revenue; no private or reserved addresses, also after a redirect; size and type limits |
+| Workflows (`backend/agent`: market, deep-dive, shared parts, relevance, answer style, temperature and max tokens, report language) | 211 | Finding companies: stop at 8 confirmed or 14 checked, keeping time and searches for prices; country results first; a company's site from the result that named it, never a namesake (watermelon.org), a directory or a search provider's profile; a legal notice accepted by legal form and postcode; The report language: only the rule for the model's own text changes (quotes, numbers and search queries stay), applied to every model call of a run, saved with the run (English for older runs), the title in that language with a known country named in it, Ask asked to answer in the account's language, downloads in each language with accents; The legal notice read from the link in the site's footer, and no address guessed when the footer has none; The order of steps and both pauses; a "sells in Germany" claim backed only by data hosting refused; a price must state its amount in its quote; one-off revenue kept apart; the final check repairs, then removes, and lists every change; a broken escape that stands for two characters ("8€/Monat") restored from the page; prices on a company's posts about other products (reviews, comparisons, alternatives) not used, a price kept only when no other company in the run is named closer to it, and the main pricing page read when a country page shows only a foreign currency; a price quote that puts the plan's heading in front of its price kept as the page's own words after the heading, only when the plan is named just before them; competitors found in other companies' 10-K Competition sections (the company's own filing skipped, nothing added when the section does not name it); a description ("a major Japanese automaker") never stored as a relationship |
+| Accounts, settings, admin and API routes (`backend/auth`, `backend/admin`, `app/api`) | 125 | Sign-up, invite code, wrong-password waits, sessions, reset links; every route answers 401 without a session and 404 for another account's run (the Usage route too); requests from other sites refused; daily limits; downloads only for saved reports; the chosen model saved with the run and used by Ask, a model not on the list refused; a saved report still shown when the run's progress is gone; the model saved in Settings used for new runs; settings refused for a model not on the list, a language the app does not have or an unknown tone or length; a run written in the account's language, else the page's, and Ask answering in it; the tone and length saved in Settings change only how Ask words its answers, and a detailed answer still cannot state a number the facts do not; temperature and max tokens only from the owner and only in range, saved with the owner's runs and used by Ask and the real model call, the tested values for every other account; tool switches only from the owner, the same for every account, saved with each run, and a deep-dive refused while SEC EDGAR is off; learning only switched by the owner, the tip in the Ask prompt after two ratings (the comment never), saved with the rating, gone after Forget or with learning off; the owner's dashboard for 7, 30, 90 days or a year (runs by outcome, refused input and limits on new runs, run time without review pauses, tokens, cost, credits, tool calls with failures, errors; a year by week; scripts' runs counted in cost but not as runs) and only for the owner (404 for anyone else, 400 for another range); the owner's analytics (empty without runs; the funnel from started to rated; returning accounts; cost per saved report without Ask; prices found and sources by model; ratings and thumbs-down reasons in the range; a country named only when the checks know it, at most 8, the rest as Other; country names in the page's language), also owner-only; `/api/status` says only "ok" or 503 without the owner's session, never a key; the health check warns once an hour about low credits, high spend, slow and stuck runs, and closes a stuck run nobody is working on (so one restart does not warn every hour); cache hits counted apart from calls; credits kept for 10 minutes, a service error that holds the key not passed on; refused input, a reached limit and a run cut off by a restart recorded as events, without the input or the email |
+| Logs and events (`backend/log`, `backend/events`) | 8 | One JSON line per event with the severity Cloud Logging reads, errors on stderr; emails, keys, tokens and fields such as the question or the input never written; an account only as a short tag; events saved newest first, removed after 400 days, a failed save only logged; why input was refused named from the check's messages |
+| Input and output checks (`validate-input`, `validate-output`, `instruction-phrases`) | 81 | Instructions in an input refused, in English, German, French, Spanish, Italian and Dutch, while product names such as "Règles du jeu" pass; web addresses, emails and instruction-like text (also in those languages, and requests to send the report away or reveal the instructions) removed from model output, ordinary German text kept; future words in each language keep a planned date; numbers must be in their quotes |
+| Ask and prompt injection (`backend/agent/ask`, `frontend/lib/client/ask-reports`) | 21 | The floating Ask chat on the home page offers saved reports only, newest first, and nothing when none is saved; it keeps the chosen report while it is still offered, else picks the newest; the report's facts and the question in separate blocks marked as data; "not covered" whenever no fact states what was asked; the report's analysis given labelled as analysis, cited by the facts it rests on, refused when the answer adds a figure to it, and kept with the answer when cited; several IDs in one bracket ("[F1, F2]") each checked and shown as a source number, never a raw ID; a question or a quote cannot close its block, hidden characters removed from the question; an answer that reveals the instructions, asks for the report to be sent, follows German instructions, links elsewhere or adds a figure is not shown; the real question inside an injection attempt still answered with its source |
+| Report rules and storage (`backend/report`) | 109 | Every source ID exists, a customer named only when the quote names it, nothing saved that breaks a rule; a stored report from an unknown version refused |
+| Evaluation (`backend/eval`) | 54 | The right amount in another currency listed apart, not counted as right; The regression check between two rounds (a broken evidence rule, a failed run or a case not run fails it; a company, relationship or Ask question lost is listed but does not; draft keys ignored); scoring against an answer key, the judges' majority rule, the Evaluation page (before and after, models and judges compared), the model numbers in Settings; DeepEval test cases built from saved answers (source markers removed, the analysis an answer drew on given to the judge), its summary per metric and the newest valid results file shown on the page; a round stopped when a run used another model than the one evaluated |
+| Usage and settings (`backend/usage`, `config`) | 45 | A page that does not exist shown as "not found", apart from failures (also in rows saved before, from their text; a search service's 404 stays a failure); Cost from OpenRouter or token prices, recorded also when a step fails; what each tool call did (query or page address, how much came back) saved without query strings or page text, older rows still read; the Usage tab's numbers: totals with Ask, cost by step, calls by provider (cache hits and failures), the timeline with long pauses shortened; settings trimmed; a missing key named with what it is for |
+| Languages (`backend/i18n`) | 25 | Every English text has a German, French, Spanish, Italian and Dutch one with the same placeholders, no list left mostly in English, download counts starting with the number; dates and numbers in each language's form; server messages shown in every language, also with values in them; the daily limit notice and the How it works diagrams in every language; the reset email in the asker's language (account routes) |
+| Ratings and learning (`backend/feedback`, `backend/learning`, `runs/[id]/rating`) | 14 | One rating per answer, replaced or taken back; reasons and comments only with a thumbs down, and only reasons that fit an answer or a report; saved with the model, tone, length and settings; deleted with the account; the Length hint after two "too long" or "too short" in the last 10 answer ratings, never when both are equal or the setting already fits; the owner's 7-day numbers and newest comments; learning: a reason given twice in the last 10 answer ratings adds its fixed tip, never a comment, "too long" and "too short" cancel out, the Length setting wins, Forget stops earlier ratings counting (also for the hint), the owner's switch, answers with and without lessons compared. The routes (in the API row): only your own run, only an existing answer or a saved report |
+| Help page (`backend/help`) | 3 | The Try buttons fill the start form only for a known example (not `__proto__` or made-up names); the help texts use only the numbers the page passes in, in every language; no promise of a feature the app does not have |
+| LLM critique (`backend/critique`) | 4 | Only listed project files are sent, never `.env.local` or `data/`; a key or a real email in the bundle stops the run (the message does not repeat the address); findings only in the fixed shape |
+| Downloads (`backend/export`) | 14 | Markdown, PDF and slides valid for both kinds of report; web-page text cannot add links or HTML; an unnamed customer stays unnamed; the revenue chart's split |
+| Themes (`frontend/lib/theme`) | 4 | Dark for Dark, light for Light, the device's setting for System and when nothing is saved; only the three choices read from storage; the script that runs before the page paints follows the same rule |
+| Notes, share links and Search (`backend/notes`, `backend/share`, `backend/search`) | 20 | One note per fact, up to 1000 characters, only for its owner, refused for a fact not in the report; a share link stores only a hash of its token, lasts 1, 7 or 30 days, stops at once when turned off, and every wrong, malformed or expired token gets the same answer; Search ignores case and accents, puts names that start with the query first, and leaves out a saved report that no longer passes its checks |
+| Browser helpers (`frontend/lib/client`) | 22 | The dot grid spaces its dots evenly and fewer on a phone; the pull gesture follows the finger, resists more the further it goes, never passes its limit and refreshes only past the trigger line; the reveal helper shows an element once it crosses a line, hides it again only when it is set to play every time |
+
+## Checks with real services
+
+These spend a little money or credit, so they are run by hand, not with every push:
+
+| Command | What it shows |
 |---|---|
-| `test_tools.py`, `test_sources.py`, `test_wikidata.py` | The tools and data sources |
-| `test_fallback.py` | Trying sources in order, timeouts |
-| `test_webpage.py` | The page reader and blocked addresses |
-| `test_trends.py` | The rising, falling or stable calculation |
-| `test_names.py` | Matching company names |
-| `test_report_workflow.py`, `test_report_research.py`, `test_report_writing.py` | The report workflow, step by step |
-| `test_report_deps.py` | Asking the model again when its answer is missing a required field |
-| `test_report_check.py` | The report checker |
-| `test_memory.py` | Both kinds of memory and the country check |
-| `test_approval.py` | Every decision at both approval points, live progress, form answers |
-| `test_session.py` | Chat bubbles from saved messages; listing conversations |
-| `test_guide.py` | The "How it works" guide content |
-| `test_guards.py` | The input guard and the plain-language error messages |
-| `test_citations.py` | Numbered citations, the source list, the Official mark, questions paired with answers |
-| `test_pdf_export.py` | The PDF: valid file, working links, safe handling of text from the web |
-| `test_assets.py` | Loading the HTML, CSS and JavaScript files; escaping of values put into templates |
-| `test_deploy.py` | A deployed copy: where data is stored, the copy of the memory file and its restore |
-| `test_accounts.py` | Accounts: creating one, signing in, what is stored, what is refused, the wait after five wrong tries, the invite code |
-| `test_sign_in.py` | The sign-in screen: nothing is shown or created before sign-in, wrong passwords and invite codes, a new account is signed in and copied at once |
-| `test_ownership.py` | Whose conversation is whose: claiming, the list, opening by address, the first account taking over earlier data, the reports folder |
-| `test_two_accounts.py` | Two accounts on one copy: neither sees the other's conversations or profile, and the agent is told only the asking account's profile |
-| `test_account_changes.py` | Changing the password and the email address, and the link for a forgotten password: one use, 30 minutes, three per hour, never stored as it is |
-| `test_mailer.py` | The email: whether it can be sent, the link, the message, an encrypted connection before the password, a mail server that fails |
-| `test_password_pages.py` | The screens: asking for a link, the page the link opens, the email field of a new account, changing the password or the email address from the sign-in page |
-| `test_language.py` | The language switch: both word lists are complete, the choice is saved with the account, and the account menu follows it |
-| `test_language_frame.py` | German in the sidebar, the settings, the Snapshot and the assistant panel; settings keep their saved values |
-| `test_language_views.py` | German in the Ask and Report views; a report format keeps its value |
-| `test_language_agent.py` | What the models are told with German chosen, a report's fixed wording in German, and the German one-pager and slides |
-| `test_tracing.py` | Tracing: on only with a key, a project per copy, what a trace is labelled with, and that tests never trace |
-| `test_pages.py` | The page links, and How it works in the Admin page's Documentation tab, also in German |
-| `test_usage_log.py` | The usage log, its figures per day, what the app writes to it, and the Dashboard page |
-| `test_admin.py` | The Admin page: app-wide settings, the system prompt, the tool switches, and who may open it |
-| `test_theme.py` | Light / Dark on the Admin page, for every account |
-| `test_feedback.py` | Rating an answer: saving, changing and taking back a rating, the thumbs in the chat and the Report view, the reasons and comment after a 👎, German, and the Dashboard's Helpful card |
-| `test_feedback_tips.py` | Learning from ratings: which reasons become tips, the last-ten window, each account apart, and that a typed comment never reaches the prompt |
-| `test_feedback_admin.py` | The Admin page's Feedback tab: its figures, the settings compared, the latest 👎 shown as text, and the Learn from feedback switch |
-| `test_trace_feedback.py` | Ratings sent to LangSmith: the run id given to each run, one rating per trace, nothing sent with tracing off, a failure kept from the user |
-| `test_language_start.py` | German on the start screen, pickers, guide, approval forms and sign-in; German country names |
-| `test_assistant.py` | The assistant: what the model is sent, the panel in every view, that its questions stay out of the conversation, the cost, and a failure explained |
-| `test_ask_view.py` | The Ask view: every question and answer in the chat, folding sources, a report as one line, the suggestions, the short reply and the steps |
-| `test_report_view.py` | The Report view: splitting a report into sections, the status of a section, the cards, the contents box |
-| `test_formats.py` | The Format picker and the investor one-pager: what it holds, what it leaves out, and its downloads |
-| `test_slides.py` | The pitch deck: which slides, in which order, the PowerPoint file reopened and checked, and the page |
-| `test_snapshot_tabs.py` | The Snapshot's tabs: their order, what each one holds and leaves out, the sources line, and what an empty tab says |
-| `test_snapshot.py` | The Snapshot view: which figures are kept with a report, the competitor rows, the chart's bars, and the page |
-| `test_views.py` | The sidebar of an open conversation: the conversation picker, the links to the views, and conversations that share a title |
-| `test_currency.py` | Converting a figure to the country's currency: reading amounts in English and German number styles, the rounding, the wording, a rate service that fails |
-| `test_conversation_bar.py` | The bar at the top of the chat: its title, the number of questions, and the two buttons that leave it |
-| `test_account_settings.py` | Settings kept per account, the greeting by name, signing out, and that the next person on the same browser gets nothing from the one before |
-| `test_usage.py` | Token usage and cost: a chat answer, a report across its review pause, a cancelled report, a repeated call, the background call, a call with no reported cost, the wording, the page |
-| `test_answer_length.py` | The maximum answer length: the limit reaches the model, a cut-off answer says so, a cut-off step is repeated, reports are never cut, the slider on the page |
-| `test_source_check.py` | The source check: a missing link is put back, an answer that has one is left alone, and addresses inside web text are never used |
-| `test_styles.py` | The answer styles, checked by what the model is told: in a chat turn, while a report is written, and from the setting on the page; and that every style keeps the facts and their sources |
-| `test_picker.py` | The pickers: which question the chips build, and clicking through one on the page |
-| `test_app.py` | The page itself, run without a browser: cards, the research view, guide, sidebar, approval form, a stopped run, missing key |
-| `test_agent.py` | How the agent is assembled; model fallback |
+| `npm run demo:injection` | Prompt injection with the real model: a test page posing as a system message, with German instructions, an instruction in invisible characters and a full-width fake tag, then an Ask question that asks for the system prompt; all ten checks pass (about $0.003) |
+| `npm run eval:live` | The evaluation: five checked cases, scored by code and the judge panel (about $0.25) |
+| `npm run demo:research` | Both workflows end to end with the real model and sources |
+| `npm run check:tracing` | One LangSmith test trace, read back |
+| `npm run critique` | An OpenAI model reviews usability, security and prompts; findings saved in `docs/critique/`, verdicts in [llm-critique.md](llm-critique.md) (about $0.06) |
 
-`test_app.py` uses Streamlit's `AppTest` with a fake agent, so it checks what
-the page shows and what a click does. How the page looks was checked by
-hand in a browser: the start screen at several window sizes, a full report
-through both forms, a refresh while a form was open, reopening earlier
-conversations, and the sidebar panels.
+The deployed app was also checked end to end on 1 December 2026: a market run with both
+pauses, Ask, and all three downloads (see [deployment](deployment.md)).

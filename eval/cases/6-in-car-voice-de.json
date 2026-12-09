@@ -1,0 +1,25 @@
+{
+  "id": "in-car-voice-de",
+  "title": "In-car voice assistant, Germany",
+  "tests": "EU funding from CORDIS: projects of the companies found are shown with their EU money, and a company is never given another company's projects.",
+  "mode": "market",
+  "input": { "product": "In-car voice assistant", "country": "Germany" },
+  "keyStatus": "checked",
+  "checked": { "by": "project owner", "on": "2026-12-04" },
+  "key": { "mustFind": [], "mustNotInclude": [], "prices": [] },
+  "euFunding": {
+    "mustFind": [
+      { "company": "Cerence", "organisation": "CERENCE GMBH", "project": "SOUNDS", "euContribution": 252788, "source": "https://cordis.europa.eu/project/id/956369", "note": "Participant, 2021–2025." },
+      { "company": "Mercedes-Benz", "organisation": "MERCEDES-BENZ AG", "project": "DENSE", "euContribution": 232111, "source": "https://cordis.europa.eu/project/id/692449", "note": "Coordinator, 2016–2020. The project also lists MERCEDES-BENZ GROUP AG (EUR 813,224, website daimler.com): not counted, since its website differs from the report's." },
+      { "company": "Mercedes-Benz", "organisation": "MERCEDES-BENZ AG", "project": "WE-TRANSFORM", "euContribution": 73750, "source": "https://cordis.europa.eu/project/id/101006900", "note": "Participant, 2020–2024." },
+      { "company": "Mercedes-Benz", "organisation": "MERCEDES-BENZ AG", "project": "AI4CSM", "euContribution": 254834, "source": "https://cordis.europa.eu/project/id/101007326", "note": "Participant, 2021–2025." },
+      { "company": "BMW", "organisation": "BAYERISCHE MOTOREN WERKE AKTIENGESELLSCHAFT", "project": "PRYSTINE", "euContribution": 142438, "source": "https://cordis.europa.eu/project/id/783190", "note": "Participant, 2018–2021. CORDIS lists BMW by its legal name; it is found by its short name, BMW GROUP, and confirmed by the country (DE)." },
+      { "company": "BMW", "organisation": "BAYERISCHE MOTOREN WERKE AKTIENGESELLSCHAFT", "project": "bIoTope", "euContribution": 437450, "source": "https://cordis.europa.eu/project/id/688203", "note": "Participant, 2016–2019." }
+    ],
+    "mustNotMatch": []
+  },
+  "questions": [
+    { "question": "Which of these companies received EU research funding?", "expect": "answered", "needs": ["eu contribution"] },
+    { "question": "How much EU funding did the EU give to the whole of Germany for voice AI?", "expect": "not_covered" }
+  ]
+}

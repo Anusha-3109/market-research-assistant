@@ -1,0 +1,247 @@
+{
+ "stamp": "2026-12-04T20-19-06",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "100% relevant, 0% partly, 0% not relevant, 0% disputed (4 figures; all judges agreed on 0%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 1,
+  "checkedRuns": 1,
+  "failedRuns": 0,
+  "recall": null,
+  "wrongCompanies": 0,
+  "prices": "–",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "100%",
+  "ask": "100%",
+  "euFunding": "1/1 projects found, 0 wrong matches",
+  "avgCostUsd": 0.0338676,
+  "avgSeconds": 134
+ },
+ "runs": [
+  {
+   "caseId": "in-car-voice-de",
+   "keyStatus": "checked",
+   "runId": "run-af5d0721-2919-4b93-b0d1-b604c80c69cb",
+   "startedAt": "2026-12-04T20:19:06.796Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 134,
+   "usage": {
+    "runId": "run-af5d0721-2919-4b93-b0d1-b604c80c69cb",
+    "steps": 139,
+    "failedSteps": 19,
+    "inputTokens": 89269,
+    "outputTokens": 4010,
+    "credits": 11,
+    "costUsd": 0.0338676,
+    "costIncomplete": false,
+    "latencyMs": 131612,
+    "searches": 42,
+    "pages": 37
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 12,
+     "numbersBacked": 12,
+     "amounts": {
+      "checked": 4,
+      "backed": 4
+     },
+     "quotes": {
+      "checked": 12,
+      "found": 12,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [],
+     "missed": [],
+     "wrong": [],
+     "notInKey": [
+      "Cerence",
+      "German Autolabs"
+     ],
+     "recall": 1,
+     "prices": {
+      "expected": 0,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 0,
+      "otherCurrency": []
+     },
+     "marketFigures": 4
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 2,
+     "right": 2,
+     "problems": [],
+     "gaps": []
+    },
+    "euFunding": {
+     "expected": 1,
+     "found": 1,
+     "wrongAmount": [],
+     "missed": [],
+     "wrongMatch": [],
+     "notInKey": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 4,
+     "relevant": 4,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": [
+      {
+       "label": "AI-powered in-car assistant market size in Europe in 2025",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "region_with_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI-powered in-car assistant is essentially the in-car voice assistant; figure covers Europe, which contains Germany.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI-powered in-car assistants represent a broader category encompassing in-car voice assistants, and Europe is a region containing Germany.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "The figure describes the AI-powered in-car assistant market (same product as in-car voice assistant) in Europe, which is a region containing Germany, for the year 2025.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "AI-powered in-car assistant market size in Europe in 2035",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "region_with_country",
+       "year": 2035,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2035,
+         "reason": "Same product, European forecast for 2035, region containing Germany.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2035,
+         "reason": "AI-powered in-car assistants are a broader category than in-car voice assistants, and the figure covers Europe.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2035,
+         "reason": "The figure describes the AI-powered in-car assistant market (same product) in Europe (region containing Germany) for the year 2035.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany's market share in European AI-powered in-car assistant market in 2025",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Germany's share of the European market is a Germany-specific figure for the same product, though it is a percentage rather than a size.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "The metric describes Germany's market share in the broader in-car assistant category for 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "The figure describes Germany's market share in the AI-powered in-car assistant market (same product), specifically about Germany (the country) for 2025.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany's market share in European AI-powered in-car assistant market in 2035",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2035,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "Germany's share of the European market in 2035 for the same product; Germany-specific percentage.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "The metric describes Germany's market share in the broader in-car assistant category for 2035.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "The figure describes Germany's market share in the AI-powered in-car assistant market (same product), specifically about Germany (the country) for 2035.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+  "displayName": "Markavi: credits low, spend, slow or stuck run",
+  "documentation": { "content": "The app wrote a warning: Firecrawl or Tavily below 100 credits, model cost over $3 today, a run working for over 8 minutes, or a run stuck for 15. Settings, Admin, Monitoring shows which (Events, Warnings).", "mimeType": "text/markdown" },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "A warning event (credits.low, spend.high, run.slow, run.stuck)",
+      "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/markavi_warnings\" AND resource.type=\"cloud_run_revision\"",
+        "aggregations": [
+          { "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM" }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0,
+        "duration": "0s",
+        "trigger": { "count": 1 }
+      }
+    }
+  ],
+  "notificationChannels": ["CHANNEL"],
+  "alertStrategy": { "autoClose": "3600s" }
+}

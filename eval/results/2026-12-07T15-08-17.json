@@ -1,0 +1,544 @@
+{
+ "stamp": "2026-12-07T15-08-17",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "0% relevant, 100% partly, 0% not relevant, 0% disputed (10 figures; all judges agreed on 40%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 2,
+  "checkedRuns": 2,
+  "failedRuns": 0,
+  "recall": 0.4,
+  "wrongCompanies": 0,
+  "prices": "–",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "98%",
+  "ask": "80%",
+  "euFunding": "–",
+  "avgCostUsd": 0.0707662,
+  "avgSeconds": 217
+ },
+ "runs": [
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-255a635b-3e03-43e5-b066-525bd5fea70f",
+   "startedAt": "2026-12-07T15:08:17.157Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 212,
+   "usage": {
+    "runId": "run-255a635b-3e03-43e5-b066-525bd5fea70f",
+    "steps": 135,
+    "failedSteps": 20,
+    "inputTokens": 156817,
+    "outputTokens": 6947,
+    "credits": 0,
+    "costUsd": 0.0716532,
+    "costIncomplete": false,
+    "latencyMs": 214736,
+    "searches": 25,
+    "pages": 46
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 43,
+     "numbersBacked": 41,
+     "amounts": {
+      "checked": 28,
+      "backed": 26
+     },
+     "quotes": {
+      "checked": 41,
+      "found": 41,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Tandem Health",
+      "Noa Notes"
+     ],
+     "missed": [
+      "Microsoft Dragon Copilot",
+      "Heidi Health",
+      "Doctolib"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "DocReport AI",
+      "MedTalk AI",
+      "Cognivolt"
+     ],
+     "recall": 0.4,
+     "prices": {
+      "expected": 0,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 1,
+      "otherCurrency": []
+     },
+     "marketFigures": 5
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"What does Tandem Health cost?\": does not mention 125"
+     ],
+     "gaps": []
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 5,
+     "relevant": 0,
+     "partly": 5,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 2,
+     "items": [
+      {
+       "label": "Germany AI-based medical transcription market CAGR (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": null,
+         "reason": "Germany AI-based medical transcription CAGR matches the product (AI transcription for doctors) and country; no year stated.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "AI-based medical transcription is a broader category than AI transcription specifically for doctors. The figure covers Germany with no specific year stated.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "AI-based medical transcription covers all healthcare settings, not just doctors; Germany matches the target country; no specific year is stated in the quote or claim.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Europe AI Medical Transcription market size 2025 (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI medical transcription market in Europe, which contains Germany; matches product, region is broader than the country.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI medical transcription encompasses more healthcare settings/roles than just doctors. The geographic scope is Europe, which includes Germany, for 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI Medical Transcription is broader than AI transcription specifically for doctors; Europe is a region containing Germany; the year 2025 is explicitly stated.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany share of Europe Medical Transcription Software Market 2024 (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2024,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Germany's share of the Europe medical transcription software market; software category contains AI transcription for doctors, and the figure is about Germany.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Medical transcription software is broader as it includes non-AI software and settings beyond doctors. The metric measures Germany's share in 2024.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Medical transcription software includes non-AI solutions and all medical contexts, making it broader than AI transcription for doctors; the figure concerns Germany; year 2024 is stated.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany share of Europe medical transcription software market 2026 (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2026,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Germany's share of the Europe medical transcription software market is a forecast for 2026; the category is broader than AI transcription, and the figure is about Germany.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Medical transcription software is broader than AI transcription for doctors. The forecast describes Germany in 2026.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Medical transcription software market is broader than AI transcription for doctors; the figure is about Germany's share; year 2026 is forecast.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Europe share of global Medical Transcription AI market (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Europe's share of the global Medical Transcription AI market matches the product; the place is Europe, a region containing Germany. No year stated.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Medical transcription AI is broader than transcription tailored specifically for doctors. It covers Europe (which includes Germany) with no year given.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Medical Transcription AI market includes all medical AI transcription, broader than just for doctors; Europe contains Germany; no year is specified.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-8cfc9990-d3f0-4519-96cb-31957bd61ff1",
+   "startedAt": "2026-12-07T15:12:48.827Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 221,
+   "usage": {
+    "runId": "run-8cfc9990-d3f0-4519-96cb-31957bd61ff1",
+    "steps": 144,
+    "failedSteps": 24,
+    "inputTokens": 158590,
+    "outputTokens": 7267,
+    "credits": 3,
+    "costUsd": 0.06987920000000002,
+    "costIncomplete": false,
+    "latencyMs": 227602,
+    "searches": 27,
+    "pages": 49
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 42,
+     "numbersBacked": 42,
+     "amounts": {
+      "checked": 27,
+      "backed": 27
+     },
+     "quotes": {
+      "checked": 40,
+      "found": 40,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Tandem Health",
+      "Noa Notes"
+     ],
+     "missed": [
+      "Microsoft Dragon Copilot",
+      "Heidi Health",
+      "Doctolib"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "DocReport AI",
+      "MedTalk AI",
+      "Cognivolt"
+     ],
+     "recall": 0.4,
+     "prices": {
+      "expected": 0,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 1,
+      "otherCurrency": []
+     },
+     "marketFigures": 5
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"What does Tandem Health cost?\": does not mention 125"
+     ],
+     "gaps": []
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 5,
+     "relevant": 0,
+     "partly": 5,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 2,
+     "items": [
+      {
+       "label": "Germany AI-based medical transcription market CAGR (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": null,
+         "reason": "AI-based medical transcription in Germany matches the product and country; no year stated for the CAGR.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "AI-based medical transcription encompasses all healthcare transcription rather than strictly transcription for doctors. It covers Germany, but no specific forecast year is stated.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": null,
+         "reason": "Figure is about AI-based medical transcription in Germany, a broader category than AI transcription specifically for doctors; country is Germany; no specific year stated.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Europe AI Medical Transcription market size 2025 (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI medical transcription market for Europe, which contains Germany, in 2025.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI medical transcription is a broader category containing AI transcription for doctors. The figure covers Europe for 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "Figure covers AI Medical Transcription market in Europe (region containing Germany) for 2025; product is broader medical transcription category.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany share of Europe Medical Transcription Software Market 2024 (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2024,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Medical transcription software is broader than AI transcription for doctors; Germany's share of Europe in 2024. The place is Germany, though the figure is a share of Europe.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Medical transcription software is a broader category containing AI transcription for doctors. The figure specifies Germany's market share in 2024.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Figure describes Germany's 24.8% share of the Europe Medical Transcription Software Market in 2024; product is broader medical transcription software; place is Germany.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany share of Europe medical transcription software market 2026 (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2026,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Medical transcription software is a broader category; Germany's share of Europe in 2026.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Medical transcription software is a broader category containing AI transcription for doctors. The figure projects Germany's market share for 2026.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2026,
+         "reason": "Figure projects Germany's 26% share of Europe medical transcription software market in 2026; product is broader; place is Germany.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Europe share of global Medical Transcription AI market (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Medical transcription AI matches the product; the figure is Europe's share of the global market, with no year stated.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Medical transcription AI is a broader category than AI transcription specifically for doctors. It covers Europe's share, with no year stated.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Figure states Europe's 28.4% share of global Medical Transcription AI market; product is broader medical transcription AI; place is Europe (region containing Germany); no year specified.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

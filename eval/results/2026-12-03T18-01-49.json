@@ -1,0 +1,516 @@
+{
+ "stamp": "2026-12-03T18-01-49",
+ "model": "openai/gpt-4o-mini",
+ "totals": {
+  "figures": "100% relevant, 0% partly, 0% not relevant, 0% disputed (2 figures; all judges agreed on 50%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 5,
+  "checkedRuns": 5,
+  "failedRuns": 0,
+  "recall": 0.5333333333333333,
+  "wrongCompanies": 0,
+  "prices": "50%",
+  "revenue": "100%",
+  "labels": "88%",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "96%",
+  "ask": "79%",
+  "avgCostUsd": 0.02094291,
+  "avgSeconds": 115
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-69b9fd61-3064-4514-8537-a3fb726aa7c8",
+   "startedAt": "2026-12-03T18:01:49.624Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 184,
+   "usage": {
+    "runId": "run-69b9fd61-3064-4514-8537-a3fb726aa7c8",
+    "steps": 161,
+    "failedSteps": 30,
+    "inputTokens": 201951,
+    "outputTokens": 3826,
+    "credits": 2,
+    "costUsd": 0.032588250000000006,
+    "costIncomplete": false,
+    "latencyMs": 182794,
+    "searches": 31,
+    "pages": 54
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 31,
+     "numbersBacked": 31,
+     "amounts": {
+      "checked": 17,
+      "backed": 17
+     },
+     "quotes": {
+      "checked": 28,
+      "found": 28,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Sally",
+      "Jamie",
+      "Memoro"
+     ],
+     "missed": [
+      "tl;dv",
+      "Tucan.ai"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Fireflies.ai",
+      "Demodesk",
+      "HappyScribe"
+     ],
+     "recall": 0.6,
+     "prices": {
+      "expected": 3,
+      "correct": 1,
+      "wrong": [
+       "Jamie Team: key 33 EUR per_month; report 0 EUR per_month, 25 EUR per_month, 47 EUR per_month, 39 EUR per_month"
+      ],
+      "companyMissing": 1
+     },
+     "marketFigures": 2
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 4,
+     "right": 4,
+     "problems": [],
+     "gaps": [
+      "What does tl;dv cost per seat?"
+     ]
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 2,
+     "relevant": 2,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 1,
+     "items": [
+      {
+       "label": "Germany AI Meeting Assistants Market size",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2024,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "The label, claim and quote all describe the Germany AI Meeting Assistants market, estimated at 139.44 USD Million in 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "The quote directly confirms the Germany AI Meeting Assistants Market size for 2024.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2024,
+         "reason": "Quote explicitly states 'Germany AI Meeting Assistants Market size was estimated at 139.44 USD Million in 2024', exactly matching the product (AI meeting assistant) and country (Germany) with year 2024.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      },
+      {
+       "label": "Germany AI Meeting Assistants Market size",
+       "relevance": "relevant",
+       "product": "same",
+       "place": "the_country",
+       "year": 2035,
+       "answers": [
+        {
+         "judge": "anthropic/claude-sonnet-5.5",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "The label and claim name the Germany AI Meeting Assistants market, and the quote projects 1714.11 USD Million by 2035. The quote does not name the country, but the label and claim do.",
+         "relevance": "relevant"
+        },
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "same",
+         "place": "unclear",
+         "year": 2035,
+         "reason": "The quote matches the product and specifies 2035, but omits the geographic scope, making the place unclear.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "same",
+         "place": "the_country",
+         "year": 2035,
+         "reason": "Label and claim specify the Germany AI Meeting Assistants market; the quote provides the projected 2035 value of 1714.11 USD Million for the AI meeting-assistants market.",
+         "relevance": "relevant"
+        }
+       ],
+       "missing": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-4b3a8840-c8a9-4bbd-857b-a04eb837a3cc",
+   "startedAt": "2026-12-03T18:05:39.735Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 141,
+   "usage": {
+    "runId": "run-4b3a8840-c8a9-4bbd-857b-a04eb837a3cc",
+    "steps": 144,
+    "failedSteps": 42,
+    "inputTokens": 150218,
+    "outputTokens": 2882,
+    "credits": 1,
+    "costUsd": 0.0242619,
+    "costIncomplete": false,
+    "latencyMs": 140267,
+    "searches": 20,
+    "pages": 46
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 11,
+     "numbersBacked": 11,
+     "amounts": {
+      "checked": 5,
+      "backed": 5
+     },
+     "quotes": {
+      "checked": 11,
+      "found": 11,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Tandem Health"
+     ],
+     "missed": [
+      "Microsoft Dragon Copilot",
+      "Noa Notes",
+      "Heidi Health",
+      "Doctolib"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "MedTalk",
+      "MediSync"
+     ],
+     "recall": 0.2,
+     "prices": {
+      "expected": 1,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 0
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 3,
+     "problems": [
+      "\"What does Tandem Health cost?\": said not covered, but the report covers it",
+      "\"Which competitors do not publish prices?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-4bf855ce-7166-4e83-835b-cbb66bf8fd59",
+   "startedAt": "2026-12-03T18:08:10.258Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 164,
+   "usage": {
+    "runId": "run-4bf855ce-7166-4e83-835b-cbb66bf8fd59",
+    "steps": 155,
+    "failedSteps": 35,
+    "inputTokens": 252635,
+    "outputTokens": 2983,
+    "credits": 1,
+    "costUsd": 0.039685049999999986,
+    "costIncomplete": false,
+    "latencyMs": 163610,
+    "searches": 25,
+    "pages": 52
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 25,
+     "numbersBacked": 25,
+     "amounts": {
+      "checked": 9,
+      "backed": 9
+     },
+     "quotes": {
+      "checked": 20,
+      "found": 20,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Watermelon",
+      "Trengo",
+      "CM.com",
+      "Zendesk"
+     ],
+     "missed": [
+      "Freshworks"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "DataDream",
+      "Cognizant",
+      "YourGPT",
+      "Conversed.ai"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 2,
+      "correct": 2,
+      "wrong": [],
+      "companyMissing": 1
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 5,
+     "problems": [],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "cerence",
+   "keyStatus": "checked",
+   "runId": "run-345479d4-44d1-4eee-bfaf-ec25cd7bf88f",
+   "startedAt": "2026-12-03T18:11:03.763Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 26,
+   "usage": {
+    "runId": "run-345479d4-44d1-4eee-bfaf-ec25cd7bf88f",
+    "steps": 28,
+    "failedSteps": 0,
+    "inputTokens": 21721,
+    "outputTokens": 1250,
+    "credits": 0,
+    "costUsd": 0.00400815,
+    "costIncomplete": false,
+    "latencyMs": 25700,
+    "searches": 24,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 22,
+     "numbersBacked": 19,
+     "amounts": {
+      "checked": 7,
+      "backed": 3
+     },
+     "quotes": {
+      "checked": 18,
+      "found": 18,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 4,
+      "correct": 4,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2025-06-30"
+      ]
+     },
+     "oneOffSeparated": true,
+     "relationships": {
+      "expected": 12,
+      "found": 8,
+      "labelCorrect": 7,
+      "wrongLabel": [
+       "Stellantis: key customer, report partner"
+      ],
+      "missing": [
+       "SoundHound AI",
+       "iFlyTek",
+       "NVIDIA",
+       "Audi"
+      ],
+      "notInKey": [
+       "BYD (partner)",
+       "Geely (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Where could a small company compete with Cerence?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  },
+  {
+   "caseId": "soundhound",
+   "keyStatus": "checked",
+   "runId": "run-8fb93154-3be9-4039-beee-28dd5e42f037",
+   "startedAt": "2026-12-03T18:11:37.315Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 60,
+   "usage": {
+    "runId": "run-8fb93154-3be9-4039-beee-28dd5e42f037",
+    "steps": 32,
+    "failedSteps": 0,
+    "inputTokens": 21328,
+    "outputTokens": 1620,
+    "credits": 0,
+    "costUsd": 0.0041712,
+    "costIncomplete": false,
+    "latencyMs": 59845,
+    "searches": 29,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 25,
+     "numbersBacked": 23,
+     "amounts": {
+      "checked": 6,
+      "backed": 2
+     },
+     "quotes": {
+      "checked": 21,
+      "found": 21,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 2,
+      "correct": 2,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2026-03-31",
+       "quarter ending 2025-09-30"
+      ]
+     },
+     "oneOffSeparated": null,
+     "relationships": {
+      "expected": 5,
+      "found": 0,
+      "labelCorrect": 0,
+      "wrongLabel": [],
+      "missing": [
+       "Cerence",
+       "NVIDIA",
+       "OpenAI",
+       "Stellantis",
+       "Hyundai"
+      ],
+      "notInKey": [
+       "LivePerson (partner)",
+       "LG (partner)",
+       "Ultraviolette (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 3,
+     "problems": [
+      "\"How fast did SoundHound's revenue grow in Q3 2026?\": said not covered, but the report covers it",
+      "\"Where could a small company compete with SoundHound?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  }
+ ]
+}

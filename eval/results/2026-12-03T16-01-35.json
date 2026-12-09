@@ -1,0 +1,441 @@
+{
+ "stamp": "2026-12-03T16-01-35",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "–",
+  "runs": 5,
+  "checkedRuns": 5,
+  "failedRuns": 0,
+  "recall": 0.4666666666666667,
+  "wrongCompanies": 0,
+  "prices": "0%",
+  "revenue": "100%",
+  "labels": "100%",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "99%",
+  "ask": "77%",
+  "avgCostUsd": 0.021802320000000004,
+  "avgSeconds": 82
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-f125336f-e046-429d-b849-3b40fdc24555",
+   "startedAt": "2026-12-03T16:01:35.739Z",
+   "status": "done",
+   "error": null,
+   "limitHit": "The run stopped at the page-reading limit (22 pages). What was found so far is kept.",
+   "seconds": 122,
+   "usage": {
+    "runId": "run-f125336f-e046-429d-b849-3b40fdc24555",
+    "steps": 70,
+    "failedSteps": 10,
+    "inputTokens": 75737,
+    "outputTokens": 1985,
+    "credits": 22,
+    "costUsd": 0.0334708,
+    "costIncomplete": false,
+    "latencyMs": 119535,
+    "searches": 18,
+    "pages": 22
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 8,
+     "numbersBacked": 8,
+     "amounts": {
+      "checked": 0,
+      "backed": 0
+     },
+     "quotes": {
+      "checked": 6,
+      "found": 6,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Jamie"
+     ],
+     "missed": [
+      "Tucan.ai",
+      "Memoro"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Fireflies.ai"
+     ],
+     "recall": 0.6,
+     "prices": {
+      "expected": 3,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 1
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 3,
+     "right": 3,
+     "problems": [],
+     "gaps": [
+      "Which competitor is the cheapest?",
+      "What does tl;dv cost per seat?"
+     ]
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-6c5868c2-7b26-40e5-a5b0-659583a9cc6f",
+   "startedAt": "2026-12-03T16:03:45.454Z",
+   "status": "done",
+   "error": null,
+   "limitHit": "The run stopped at the search limit (20 searches). What was found so far is kept.",
+   "seconds": 88,
+   "usage": {
+    "runId": "run-6c5868c2-7b26-40e5-a5b0-659583a9cc6f",
+    "steps": 67,
+    "failedSteps": 24,
+    "inputTokens": 31365,
+    "outputTokens": 1184,
+    "credits": 21,
+    "costUsd": 0.0144404,
+    "costIncomplete": false,
+    "latencyMs": 86467,
+    "searches": 20,
+    "pages": 15
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 0,
+     "numbersBacked": 0,
+     "amounts": {
+      "checked": 0,
+      "backed": 0
+     },
+     "quotes": {
+      "checked": 0,
+      "found": 0,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [],
+     "missed": [
+      "Tandem Health",
+      "Microsoft Dragon Copilot",
+      "Noa Notes",
+      "Heidi Health",
+      "Doctolib"
+     ],
+     "wrong": [],
+     "notInKey": [],
+     "recall": 0,
+     "prices": {
+      "expected": 0,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 1
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 4,
+     "right": 2,
+     "problems": [
+      "\"Which of these tools are made for doctors' practices?\": said not covered, but the report covers it",
+      "\"Which competitors do not publish prices?\": said not covered, but the report covers it"
+     ],
+     "gaps": [
+      "What does Tandem Health cost?"
+     ]
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-8cf20b01-28c9-4c8f-9889-9c0ffe3a0dec",
+   "startedAt": "2026-12-03T16:05:22.935Z",
+   "status": "done",
+   "error": null,
+   "limitHit": "The run stopped at the search limit (20 searches). What was found so far is kept.",
+   "seconds": 116,
+   "usage": {
+    "runId": "run-8cf20b01-28c9-4c8f-9889-9c0ffe3a0dec",
+    "steps": 59,
+    "failedSteps": 10,
+    "inputTokens": 90067,
+    "outputTokens": 1514,
+    "credits": 23,
+    "costUsd": 0.038449199999999996,
+    "costIncomplete": false,
+    "latencyMs": 114756,
+    "searches": 20,
+    "pages": 16
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 11,
+     "numbersBacked": 11,
+     "amounts": {
+      "checked": 1,
+      "backed": 1
+     },
+     "quotes": {
+      "checked": 9,
+      "found": 9,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Watermelon",
+      "Trengo",
+      "CM.com",
+      "Zendesk"
+     ],
+     "missed": [
+      "Freshworks"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Voicelabs"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 2,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 1
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"What does Zendesk cost per agent?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "cerence",
+   "keyStatus": "checked",
+   "runId": "run-712b482c-d6ac-470d-b204-38ac9bfb10e9",
+   "startedAt": "2026-12-03T16:07:27.885Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 52,
+   "usage": {
+    "runId": "run-712b482c-d6ac-470d-b204-38ac9bfb10e9",
+    "steps": 28,
+    "failedSteps": 0,
+    "inputTokens": 21808,
+    "outputTokens": 1647,
+    "credits": 0,
+    "costUsd": 0.0113584,
+    "costIncomplete": false,
+    "latencyMs": 51307,
+    "searches": 24,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 24,
+     "numbersBacked": 23,
+     "amounts": {
+      "checked": 5,
+      "backed": 1
+     },
+     "quotes": {
+      "checked": 20,
+      "found": 20,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 4,
+      "correct": 4,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2025-06-30"
+      ]
+     },
+     "oneOffSeparated": true,
+     "relationships": {
+      "expected": 12,
+      "found": 8,
+      "labelCorrect": 8,
+      "wrongLabel": [],
+      "missing": [
+       "SoundHound AI",
+       "iFlyTek",
+       "NVIDIA",
+       "Audi"
+      ],
+      "notInKey": [
+       "BYD (partner)",
+       "BYD (customer)",
+       "Geely (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Where could a small company compete with Cerence?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  },
+  {
+   "caseId": "soundhound",
+   "keyStatus": "checked",
+   "runId": "run-cc353a18-27a9-4003-bea7-3f43dc8b2996",
+   "startedAt": "2026-12-03T16:08:28.911Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 34,
+   "usage": {
+    "runId": "run-cc353a18-27a9-4003-bea7-3f43dc8b2996",
+    "steps": 32,
+    "failedSteps": 0,
+    "inputTokens": 21248,
+    "outputTokens": 1746,
+    "credits": 0,
+    "costUsd": 0.011292799999999999,
+    "costIncomplete": false,
+    "latencyMs": 33792,
+    "searches": 29,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 25,
+     "numbersBacked": 25,
+     "amounts": {
+      "checked": 4,
+      "backed": 0
+     },
+     "quotes": {
+      "checked": 21,
+      "found": 21,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 2,
+      "correct": 2,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2026-03-31",
+       "quarter ending 2025-09-30"
+      ]
+     },
+     "oneOffSeparated": null,
+     "relationships": {
+      "expected": 5,
+      "found": 0,
+      "labelCorrect": 0,
+      "wrongLabel": [],
+      "missing": [
+       "Cerence",
+       "NVIDIA",
+       "OpenAI",
+       "Stellantis",
+       "Hyundai"
+      ],
+      "notInKey": [
+       "LivePerson (partner)",
+       "Alta Resources (partner)",
+       "LG (partner)",
+       "Ultraviolette (partner)",
+       "a massive global IT services and consulting provider (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Where could a small company compete with SoundHound?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  }
+ ]
+}

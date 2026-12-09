@@ -1,0 +1,110 @@
+{
+ "stamp": "2026-12-01T10-07-59",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "–",
+  "runs": 1,
+  "checkedRuns": 1,
+  "failedRuns": 0,
+  "recall": 0.6,
+  "wrongCompanies": 0,
+  "prices": "0%",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "100%",
+  "ask": "100%",
+  "avgCostUsd": 0.07987320000000002,
+  "avgSeconds": 162
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-375078f8-d477-4dd1-934b-c45d7034f5c1",
+   "startedAt": "2026-12-01T10:07:59.956Z",
+   "status": "done",
+   "error": null,
+   "limitHit": "The run stopped at the model-call limit (40 calls). What was found so far is kept.",
+   "seconds": 162,
+   "usage": {
+    "runId": "run-375078f8-d477-4dd1-934b-c45d7034f5c1",
+    "steps": 140,
+    "failedSteps": 50,
+    "inputTokens": 215087,
+    "outputTokens": 4621,
+    "credits": 20,
+    "costUsd": 0.07987320000000002,
+    "costIncomplete": false,
+    "latencyMs": 158622,
+    "searches": 16,
+    "pages": 34
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 36,
+     "numbersBacked": 36,
+     "amounts": {
+      "checked": 26,
+      "backed": 26
+     },
+     "quotes": {
+      "checked": 33,
+      "found": 33,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Tucan.ai"
+     ],
+     "missed": [
+      "Jamie",
+      "Memoro"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Read AI",
+      "Geremy"
+     ],
+     "recall": 0.6,
+     "prices": {
+      "expected": 2,
+      "correct": 0,
+      "wrong": [
+       "tl;dv Pro: key 18 EUR per_month; report 0 USD per_month, 18 USD per_month, 29 USD per_month, 18 USD per_month, 29 USD per_month, 18 USD per_month, 29 USD per_month",
+       "Sally Starter: key 8 EUR per_month; report 8 USD per_month, 40 USD per_month, 79 USD per_month"
+      ],
+      "companyMissing": 2
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 5,
+     "problems": [],
+     "gaps": []
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  }
+ ]
+}

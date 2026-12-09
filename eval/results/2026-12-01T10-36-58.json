@@ -1,0 +1,110 @@
+{
+ "stamp": "2026-12-01T10-36-58",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "–",
+  "runs": 1,
+  "checkedRuns": 1,
+  "failedRuns": 0,
+  "recall": 0.4,
+  "wrongCompanies": 0,
+  "prices": "0%",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "100%",
+  "ask": "100%",
+  "avgCostUsd": 0.031168400000000002,
+  "avgSeconds": 354
+ },
+ "runs": [
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-e031b1a2-d4ec-4657-a91c-8b8207736e8b",
+   "startedAt": "2026-12-01T10:36:58.869Z",
+   "status": "done",
+   "error": null,
+   "limitHit": "The run stopped at the time limit (5 minutes). What was found so far is kept.",
+   "seconds": 354,
+   "usage": {
+    "runId": "run-e031b1a2-d4ec-4657-a91c-8b8207736e8b",
+    "steps": 113,
+    "failedSteps": 61,
+    "inputTokens": 78937,
+    "outputTokens": 2698,
+    "credits": 0,
+    "costUsd": 0.031168400000000002,
+    "costIncomplete": true,
+    "latencyMs": 352190,
+    "searches": 13,
+    "pages": 18
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 8,
+     "numbersBacked": 8,
+     "amounts": {
+      "checked": 0,
+      "backed": 0
+     },
+     "quotes": {
+      "checked": 7,
+      "found": 7,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Watermelon",
+      "Trengo"
+     ],
+     "missed": [
+      "CM.com",
+      "Zendesk",
+      "Freshworks"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Neople",
+      "SimplyBoost"
+     ],
+     "recall": 0.4,
+     "prices": {
+      "expected": 1,
+      "correct": 0,
+      "wrong": [],
+      "companyMissing": 2
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 3,
+     "right": 3,
+     "problems": [],
+     "gaps": [
+      "What does Zendesk cost per agent?",
+      "Which competitors publish their prices?"
+     ]
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  }
+ ]
+}

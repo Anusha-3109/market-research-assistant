@@ -1,0 +1,413 @@
+{
+ "date": "2026-12-04",
+ "round": "final-2026-12-04",
+ "agentModel": "openai/gpt-4.1-mini",
+ "judge": "google/gemini-3.8-flash",
+ "deepevalVersion": "4.3.7",
+ "threshold": 0.7,
+ "costUsd": 0.448404,
+ "items": [
+  {
+   "caseId": "cerence",
+   "question": "What was the one-off revenue in Q1 FY2026?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions, great job!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the response directly addresses the question with perfectly relevant information and no unnecessary details. Great job!",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the context directly and completely answers the prompt with no irrelevant details, noting that \"Q1 FY26 revenue included $49.5 million of patent license revenue related to an agreement with Samsung for the quarter ending 2025-12-31.\" Spot-on retrieval!",
+    "error": null
+   }
+  },
+  {
+   "caseId": "cerence",
+   "question": "Who are Cerence's competitors?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the output aligns perfectly with the retrieval context, with no contradictions found.",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the output directly addresses the question regarding Cerence's competitors with no irrelevant information included. Excellent work!",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the retrieval context is spot-on! Every statement directly answers the prompt by identifying key competitors, noting that major companies like 'Amazon, Apple, Google, Microsoft, Alibaba, Baidu, Tencent, SoundHound, and iFlyTek' compete with Cerence.",
+    "error": null
+   }
+  },
+  {
+   "caseId": "cerence",
+   "question": "Where could a small company compete with Cerence?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the output aligns perfectly with the retrieval context, showing zero contradictions!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 0.75,
+    "reason": "The score is 0.75 because while the response largely identifies viable areas where a small company could compete with Cerence, it includes irrelevant meta-commentary about the source of the analysis.",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 0.16666666666666666,
+    "reason": "The score is 0.17 because the vast majority of the context consists of irrelevant details about Cerence's partnerships, such as how 'Stellantis is a customer of Cerence Inc.' and 'BYD is a customer of Cerence Inc.'. Only a small fraction is relevant, pointing out that small companies can compete by targeting 'niche or specialized in-car voice AI features' or focusing on 'emerging or smaller automotive brands'.",
+    "error": null
+   }
+  },
+  {
+   "caseId": "cerence",
+   "question": "What is Cerence's market share in China?",
+   "expect": "not_covered",
+   "notInReport": true,
+   "faithfulness": null,
+   "answerRelevancy": null,
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "cerence",
+   "question": "Who is Cerence's CEO?",
+   "expect": "not_covered",
+   "notInReport": true,
+   "faithfulness": null,
+   "answerRelevancy": null,
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "question": "Which of these tools are made for doctors' practices?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions! Great job maintaining complete factual accuracy.",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the response directly addresses the question with completely relevant information and zero irrelevant details. Great job!",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the context perfectly answers the query! Every statement directly addresses tools made for doctors' practices, noting that Corti, MedTalk, Tandem Health, and MediSync all provide AI transcription services designed specifically for doctors to streamline clinical documentation and practice management.",
+    "error": null
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "question": "What does Tandem Health cost?",
+   "expect": "answered",
+   "notInReport": true,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context with zero contradictions detected! Fantastic job!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 0.75,
+    "reason": "The score is 0.75 because while the response addresses pricing information related to the inquiry, it includes irrelevant details about the cost of MediSync rather than focusing exclusively on Tandem Health.",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 0.14285714285714285,
+    "reason": "The score is 0.14 because the majority of the retrieval context discusses unrelated details such as MediSync ('MediSync sells AI transcription for doctors') and general product features ('Tandem generates clinical documents...'), with only a single statement directly addressing the query: 'Pricing information is not publicly available for Tandem Health (Eterno).'",
+    "error": null
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "question": "Is Heidi Health certified as a medical device?",
+   "expect": "not_covered",
+   "notInReport": true,
+   "faithfulness": null,
+   "answerRelevancy": null,
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "question": "How many doctors in Germany use Noa Notes?",
+   "expect": "not_covered",
+   "notInReport": true,
+   "faithfulness": null,
+   "answerRelevancy": null,
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "question": "Which competitors do not publish prices?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the output is completely faithful to the context with no contradictions detected, reflecting perfect accuracy!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 0.6666666666666666,
+    "reason": "The score is 0.67 because while the response addresses which competitors do not publish their prices, it includes irrelevant general commentary about the effects of hidden pricing.",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 0.16666666666666666,
+    "reason": "The score is 0.17 because while the retrieval context does include the relevant detail that \"Pricing information is not publicly available for MediSync and Tandem Health (Eterno)\", most of the text is irrelevant filler focusing on product features like how \"MediSync sells AI transcription for doctors\" and company details such as \"Tandem Health (Eterno) is based in Germany\".",
+    "error": null
+   }
+  },
+  {
+   "caseId": "meeting-assistant-de",
+   "question": "Which competitor is the cheapest?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the output aligns perfectly with the retrieval context, with no contradictions found.",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the response directly addresses the question with precision, containing no irrelevant information whatsoever. Great job!",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the retrieved context directly and completely answers the question, noting that 'Fireflies.ai has a Free tier costing 0 USD forever' and 'Jamie has a Free plan that costs 0 EUR per month'. Spot-on retrieval!",
+    "error": null
+   }
+  },
+  {
+   "caseId": "meeting-assistant-de",
+   "question": "Which of these tools host data in Germany?",
+   "expect": "answered",
+   "notInReport": true,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context, with no contradictions found!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the response perfectly addresses the question with zero irrelevant information. Fantastic job!",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 0.5,
+    "reason": "The score is 0.50 because while the retrieval context notes that \"Some competitors like Demodesk and tl;dv are based in Germany\", it irrelevantly focuses on how this \"may provide advantages in local market understanding and trust\" rather than confirming data hosting locations.",
+    "error": null
+   }
+  },
+  {
+   "caseId": "meeting-assistant-de",
+   "question": "What does tl;dv cost per seat?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the response directly addresses the question with completely relevant information, leaving no room for improvement!",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 0.6666666666666666,
+    "reason": "The score is 0.67 because while the context includes relevant pricing details such as \"tl;dv Pro costs $18 per seat per month billed annually\" and \"tl;dv Business costs 29 USD ($29 a month)\", it also contains irrelevant content such as pricing rankings (\"tl;dv Business comes out second most expensive in the under $30’s bracket\") and specific feature breakdowns (\"multi-meeting AI insights, scheduled reports, sales playbook monitoring, and objection handling\").",
+    "error": null
+   }
+  },
+  {
+   "caseId": "meeting-assistant-de",
+   "question": "How many employees does Sally have?",
+   "expect": "not_covered",
+   "notInReport": true,
+   "faithfulness": null,
+   "answerRelevancy": null,
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "meeting-assistant-de",
+   "question": "What do users say about Jamie in app store reviews?",
+   "expect": "not_covered",
+   "notInReport": true,
+   "faithfulness": null,
+   "answerRelevancy": null,
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "soundhound",
+   "question": "How fast did SoundHound's revenue grow in Q3 2026?",
+   "expect": "answered",
+   "notInReport": true,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the output is completely faithful to the retrieval context with zero contradictions, perfectly reflecting the provided information!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 0.3333333333333333,
+    "reason": "The score is 0.33 because much of the output consists of irrelevant conversational advice and procedural suggestions instead of addressing SoundHound's revenue growth, leaving only minimal relevance to the query.",
+    "error": null
+   },
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "soundhound",
+   "question": "Which carmakers use SoundHound?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 0.75,
+    "reason": "The score is 0.75 because the output fails to include specific carmakers mentioned in the retrieval context, such as Stellantis and Hyundai.",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the response directly and accurately addresses which carmakers use SoundHound with no irrelevant information. Great job!",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 0.5,
+    "reason": "The score is 0.50 because while the retrieval context does include a relevant statement mentioning that \"Stellantis increased overall unit adoption and expanded to add SoundHound's live generative AI capabilities\", it also contains irrelevant content that refers to \"a tier one Chinese automotive supplier\" without identifying any specific carmakers.",
+    "error": null
+   }
+  },
+  {
+   "caseId": "soundhound",
+   "question": "Which Italian sports car maker chose SoundHound?",
+   "expect": "not_covered",
+   "notInReport": true,
+   "faithfulness": null,
+   "answerRelevancy": null,
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "soundhound",
+   "question": "How many employees does SoundHound have?",
+   "expect": "not_covered",
+   "notInReport": true,
+   "faithfulness": null,
+   "answerRelevancy": null,
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "soundhound",
+   "question": "Where could a small company compete with SoundHound?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context with no contradictions at all! Nicely done!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the response directly and thoroughly answers the prompt with completely relevant information, containing no off-topic statements.",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 0.6666666666666666,
+    "reason": "The score is 0.67 because while the context relevantly notes that \"Small companies could focus on niche embedded voice assistant solutions for specific industries or smaller clients\", it also contains irrelevant details mentioning that SoundHound \"Signed a new deal with Greaves Electric, a leading electric two-wheeler maker, for an embedded voice assistant\".",
+    "error": null
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "question": "Which of these companies is Dutch?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the output is completely faithful to the context with no contradictions found, demonstrating perfect accuracy!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the response directly and accurately addresses the question with no irrelevant information included. Great job!",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the context perfectly addresses the query, providing directly relevant details such as Trengo being a \"Nederlands bedrijf\" and DataDream operating from \"Zeeland and serves customers throughout the Netherlands\".",
+    "error": null
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "question": "What does Zendesk cost per agent?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context, with no contradictions found! Excellent work!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the response is completely relevant to the question about Zendesk's per-agent pricing, with no irrelevant details included!",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the context perfectly answers the question with zero irrelevant information, detailing exact pricing like 'Zendesk Support Team costs 19 EUR per agent per month, billed annually' and 'Zendesk Suite Team costs 55 EUR per agent/month billed annually.' Great job!",
+    "error": null
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "question": "How many customers does Trengo have?",
+   "expect": "not_covered",
+   "notInReport": true,
+   "faithfulness": null,
+   "answerRelevancy": null,
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "question": "Which chatbot has the best customer reviews?",
+   "expect": "not_covered",
+   "notInReport": true,
+   "faithfulness": null,
+   "answerRelevancy": null,
+   "contextualRelevancy": null
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "question": "Which competitors publish their prices?",
+   "expect": "answered",
+   "notInReport": false,
+   "faithfulness": {
+    "score": 1,
+    "reason": "The score is 1.00 because the actual output perfectly aligns with the retrieval context with zero contradictions, showing wonderful accuracy!",
+    "error": null
+   },
+   "answerRelevancy": {
+    "score": 1,
+    "reason": "The score is 1.00 because the response directly and fully addresses the question with no irrelevant information. Great job!",
+    "error": null
+   },
+   "contextualRelevancy": {
+    "score": 0.2857142857142857,
+    "reason": "The score is 0.29 because most of the context describes product features instead of pricing transparency, such as noting that 'CM.com sells AI customer support chatbot' and 'DataDream sells AI customer support chatbot'. Only a small fraction is relevant, specifically that 'Voicelabs publishes its pricing with a standard subscription costing 119 EUR' while pricing is not transparent for others.",
+    "error": null
+   }
+  }
+ ],
+ "reask": true
+}

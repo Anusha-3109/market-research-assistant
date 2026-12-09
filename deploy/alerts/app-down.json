@@ -1,0 +1,22 @@
+{
+  "displayName": "Markavi: app down",
+  "documentation": { "content": "The uptime check on /api/status has failed from more than one region for 5 minutes. Open the app, then Cloud Run logs for markavi-next.", "mimeType": "text/markdown" },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "/api/status fails from 2+ regions for 5 min",
+      "conditionThreshold": {
+        "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND metric.label.check_id=\"UPTIME_CHECK_ID\"",
+        "aggregations": [
+          { "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_NEXT_OLDER", "crossSeriesReducer": "REDUCE_COUNT_FALSE", "groupByFields": ["resource.label.host"] }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 1,
+        "duration": "300s",
+        "trigger": { "count": 1 }
+      }
+    }
+  ],
+  "notificationChannels": ["CHANNEL"],
+  "alertStrategy": { "autoClose": "1800s" }
+}

@@ -1,0 +1,282 @@
+{
+ "stamp": "2026-12-01T21-16-00",
+ "model": "anthropic/claude-haiku-5.5",
+ "totals": {
+  "figures": "–",
+  "runs": 5,
+  "checkedRuns": 5,
+  "failedRuns": 3,
+  "recall": 0.6,
+  "wrongCompanies": 0,
+  "prices": "50%",
+  "revenue": "100%",
+  "labels": "100%",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "97%",
+  "ask": "78%",
+  "avgCostUsd": 0.010191760000000001,
+  "avgSeconds": 116
+ },
+ "runs": [
+  {
+   "caseId": "meeting-assistant-de",
+   "keyStatus": "checked",
+   "runId": "run-e381eae8-a19d-4ef1-b8a0-dd63f2fb5ee9",
+   "startedAt": "2026-12-01T21:16:00.391Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 291,
+   "usage": {
+    "runId": "run-e381eae8-a19d-4ef1-b8a0-dd63f2fb5ee9",
+    "steps": 127,
+    "failedSteps": 50,
+    "inputTokens": 289846,
+    "outputTokens": 25350,
+    "credits": 41,
+    "costUsd": 0.041659600000000005,
+    "costIncomplete": false,
+    "latencyMs": 290255,
+    "searches": 18,
+    "pages": 29
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 12,
+     "numbersBacked": 12,
+     "amounts": {
+      "checked": 4,
+      "backed": 4
+     },
+     "quotes": {
+      "checked": 11,
+      "found": 11,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "tl;dv",
+      "Sally",
+      "Tucan.ai"
+     ],
+     "missed": [
+      "Jamie",
+      "Memoro"
+     ],
+     "wrong": [],
+     "notInKey": [],
+     "recall": 0.6,
+     "prices": {
+      "expected": 2,
+      "correct": 1,
+      "wrong": [
+       "tl;dv Pro: key 18 EUR per_month; report 0 EUR other"
+      ],
+      "companyMissing": 2
+     },
+     "marketFigures": 0
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 4,
+     "right": 3,
+     "problems": [
+      "\"What does tl;dv cost per seat?\": said not covered, but the report covers it"
+     ],
+     "gaps": [
+      "Which of these tools host data in Germany?"
+     ]
+    },
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 0,
+     "relevant": 0,
+     "partly": 0,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 0,
+     "items": []
+    }
+   }
+  },
+  {
+   "caseId": "medical-transcription-de",
+   "keyStatus": "checked",
+   "runId": "run-e310519b-bf89-4003-8c7c-f42fe300f577",
+   "startedAt": "2026-12-01T21:21:05.713Z",
+   "status": "failed",
+   "error": "The model gave an answer in an unexpected shape. Please start the research again.",
+   "limitHit": null,
+   "seconds": 60,
+   "usage": {
+    "runId": "run-e310519b-bf89-4003-8c7c-f42fe300f577",
+    "steps": 9,
+    "failedSteps": 1,
+    "inputTokens": 663,
+    "outputTokens": 134,
+    "credits": 6,
+    "costUsd": 0.0001333,
+    "costIncomplete": true,
+    "latencyMs": 59735,
+    "searches": 5,
+    "pages": 2
+   },
+   "scores": {
+    "integrity": null,
+    "market": null,
+    "deepDive": null,
+    "ask": null,
+    "figures": null
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-5640e10e-b1a7-4237-bc08-21b7824c0db0",
+   "startedAt": "2026-12-01T21:22:05.500Z",
+   "status": "failed",
+   "error": "The model gave an answer in an unexpected shape. Please start the research again.",
+   "limitHit": null,
+   "seconds": 56,
+   "usage": {
+    "runId": "run-5640e10e-b1a7-4237-bc08-21b7824c0db0",
+    "steps": 9,
+    "failedSteps": 1,
+    "inputTokens": 665,
+    "outputTokens": 103,
+    "credits": 4,
+    "costUsd": 0.000118,
+    "costIncomplete": true,
+    "latencyMs": 55655,
+    "searches": 5,
+    "pages": 2
+   },
+   "scores": {
+    "integrity": null,
+    "market": null,
+    "deepDive": null,
+    "ask": null,
+    "figures": null
+   }
+  },
+  {
+   "caseId": "cerence",
+   "keyStatus": "checked",
+   "runId": "run-805c308e-d90c-4e50-a535-c8da252cf361",
+   "startedAt": "2026-12-01T21:23:01.233Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 55,
+   "usage": {
+    "runId": "run-805c308e-d90c-4e50-a535-c8da252cf361",
+    "steps": 28,
+    "failedSteps": 0,
+    "inputTokens": 35264,
+    "outputTokens": 7921,
+    "credits": 0,
+    "costUsd": 0.007486900000000001,
+    "costIncomplete": false,
+    "latencyMs": 54819,
+    "searches": 24,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 27,
+     "numbersBacked": 26,
+     "amounts": {
+      "checked": 5,
+      "backed": 1
+     },
+     "quotes": {
+      "checked": 23,
+      "found": 23,
+      "notFound": []
+     }
+    },
+    "market": null,
+    "deepDive": {
+     "revenue": {
+      "expected": 4,
+      "correct": 4,
+      "wrong": [],
+      "missing": [],
+      "periodsNotInKey": [
+       "quarter ending 2025-06-30"
+      ]
+     },
+     "oneOffSeparated": true,
+     "relationships": {
+      "expected": 12,
+      "found": 7,
+      "labelCorrect": 7,
+      "wrongLabel": [],
+      "missing": [
+       "SoundHound AI",
+       "iFlyTek",
+       "NVIDIA",
+       "Stellantis",
+       "Audi"
+      ],
+      "notInKey": [
+       "BYD (partner)",
+       "BYD (customer)",
+       "Jaguar Land Rover (partner)",
+       "Geely (partner)",
+       "Samsung (partner)"
+      ]
+     },
+     "guessedNames": []
+    },
+    "ask": {
+     "asked": 5,
+     "right": 4,
+     "problems": [
+      "\"Where could a small company compete with Cerence?\": said not covered, but the report covers it"
+     ],
+     "gaps": []
+    },
+    "figures": null
+   }
+  },
+  {
+   "caseId": "soundhound",
+   "keyStatus": "checked",
+   "runId": "run-10db81db-e8f7-441a-8c2e-23ffe3f25028",
+   "startedAt": "2026-12-01T21:24:10.762Z",
+   "status": "failed",
+   "error": "The model gave an answer in an unexpected shape. Please start the research again.",
+   "limitHit": null,
+   "seconds": 120,
+   "usage": {
+    "runId": "run-10db81db-e8f7-441a-8c2e-23ffe3f25028",
+    "steps": 31,
+    "failedSteps": 1,
+    "inputTokens": 14445,
+    "outputTokens": 233,
+    "credits": 0,
+    "costUsd": 0.001561,
+    "costIncomplete": true,
+    "latencyMs": 119674,
+    "searches": 29,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": null,
+    "market": null,
+    "deepDive": null,
+    "ask": null,
+    "figures": null
+   }
+  }
+ ]
+}

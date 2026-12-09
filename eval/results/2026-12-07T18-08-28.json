@@ -1,0 +1,428 @@
+{
+ "stamp": "2026-12-07T18-08-28",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "0% relevant, 100% partly, 0% not relevant, 0% disputed (8 figures; all judges agreed on 100%; judges: anthropic/claude-sonnet-5.5, google/gemini-3.8-flash, mistralai/mistral-large-4-0)",
+  "runs": 2,
+  "checkedRuns": 2,
+  "failedRuns": 0,
+  "recall": 0.8,
+  "wrongCompanies": 0,
+  "prices": "75%",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "100%",
+  "numbers": "100%",
+  "ask": "100%",
+  "euFunding": "–",
+  "avgCostUsd": 0.0735024,
+  "avgSeconds": 158
+ },
+ "runs": [
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-79cf4576-6db2-4777-bb6d-71f833afe1d0",
+   "startedAt": "2026-12-07T18:08:28.230Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 172,
+   "usage": {
+    "runId": "run-79cf4576-6db2-4777-bb6d-71f833afe1d0",
+    "steps": 165,
+    "failedSteps": 28,
+    "inputTokens": 177678,
+    "outputTokens": 5298,
+    "credits": 0,
+    "costUsd": 0.07954799999999998,
+    "costIncomplete": false,
+    "latencyMs": 177530,
+    "searches": 37,
+    "pages": 53
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 34,
+     "numbersBacked": 34,
+     "amounts": {
+      "checked": 14,
+      "backed": 14
+     },
+     "quotes": {
+      "checked": 29,
+      "found": 29,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Watermelon",
+      "Trengo",
+      "CM.com",
+      "Zendesk"
+     ],
+     "missed": [
+      "Freshworks"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Chatkracht",
+      "Conversed.ai",
+      "Aria Telecom",
+      "Belco"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 2,
+      "correct": 1,
+      "wrong": [
+       "Trengo Boost: key 299 EUR per_month; report 0.3 EUR per_unit, 59 EUR per_month"
+      ],
+      "companyMissing": 1,
+      "otherCurrency": []
+     },
+     "marketFigures": 4
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 5,
+     "problems": [],
+     "gaps": []
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 4,
+     "relevant": 0,
+     "partly": 4,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 4,
+     "items": [
+      {
+       "label": "Netherlands AI Assistant Market Size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "AI assistant market is a broader category containing AI customer support chatbots. The figure covers the Netherlands in 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Covers the entire Netherlands AI Assistant market, which includes but is not limited to customer support chatbots; year 2025 is explicitly stated.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": [
+        "anthropic/claude-sonnet-5.5"
+       ]
+      },
+      {
+       "label": "Netherlands AI Assistant Market Projected Size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2030,
+       "answers": [
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2030,
+         "reason": "AI assistant market is broader than AI customer support chatbots. The figure is for the Netherlands projected to 2030.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2030,
+         "reason": "Projected size of the broader AI Assistant market in the Netherlands for 2030; customer support chatbots are only a subset.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": [
+        "anthropic/claude-sonnet-5.5"
+       ]
+      },
+      {
+       "label": "Europe Chatbot Market Size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Chatbot market is broader than AI customer support chatbots specifically. The region is Europe, which includes the Netherlands. No year is stated.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Refers to the general chatbot market across Europe (a region containing the Netherlands); no year is specified in the quote or claim.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": [
+        "anthropic/claude-sonnet-5.5"
+       ]
+      },
+      {
+       "label": "AI Chatbot Market Size in Europe including Netherlands (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI chatbot market is broader than AI customer support chatbots. The region is Europe, and the year is 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "Covers the AI chatbot market across Europe including the Netherlands for 2025; broader than customer support chatbots specifically.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": [
+        "anthropic/claude-sonnet-5.5"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-85e9e232-3d47-40d3-88f1-0f9607e788b7",
+   "startedAt": "2026-12-07T18:11:48.359Z",
+   "status": "done",
+   "error": null,
+   "limitHit": null,
+   "seconds": 144,
+   "usage": {
+    "runId": "run-85e9e232-3d47-40d3-88f1-0f9607e788b7",
+    "steps": 156,
+    "failedSteps": 32,
+    "inputTokens": 151074,
+    "outputTokens": 4776,
+    "credits": 0,
+    "costUsd": 0.06745680000000001,
+    "costIncomplete": false,
+    "latencyMs": 149842,
+    "searches": 34,
+    "pages": 47
+   },
+   "scores": {
+    "integrity": {
+     "checkerOk": true,
+     "facts": 35,
+     "numbersBacked": 35,
+     "amounts": {
+      "checked": 14,
+      "backed": 14
+     },
+     "quotes": {
+      "checked": 31,
+      "found": 31,
+      "notFound": []
+     }
+    },
+    "market": {
+     "found": [
+      "Watermelon",
+      "Trengo",
+      "CM.com",
+      "Zendesk"
+     ],
+     "missed": [
+      "Freshworks"
+     ],
+     "wrong": [],
+     "notInKey": [
+      "Chatkracht",
+      "Conversed.ai",
+      "Aria Telecom",
+      "Belco"
+     ],
+     "recall": 0.8,
+     "prices": {
+      "expected": 2,
+      "correct": 2,
+      "wrong": [],
+      "companyMissing": 1,
+      "otherCurrency": []
+     },
+     "marketFigures": 4
+    },
+    "deepDive": null,
+    "ask": {
+     "asked": 5,
+     "right": 5,
+     "problems": [],
+     "gaps": []
+    },
+    "euFunding": null,
+    "figures": {
+     "judges": [
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "mistralai/mistral-large-4-0"
+     ],
+     "figures": 4,
+     "relevant": 0,
+     "partly": 4,
+     "notRelevant": 0,
+     "disagree": 0,
+     "allAgree": 4,
+     "items": [
+      {
+       "label": "Netherlands AI Assistant Market Size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "AI assistant is broader than AI customer support chatbot. The geographic scope is the Netherlands in 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2025,
+         "reason": "Figure covers the entire Netherlands AI assistant market, which includes customer support chatbots but also other assistant types; year 2025 is explicitly stated.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": [
+        "anthropic/claude-sonnet-5.5"
+       ]
+      },
+      {
+       "label": "Netherlands AI Assistant Market Projected Size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "the_country",
+       "year": 2030,
+       "answers": [
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2030,
+         "reason": "AI assistant is broader than AI customer support chatbot. Context from the claim/quote refers to the Netherlands in 2030.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "the_country",
+         "year": 2030,
+         "reason": "Projected size of the broader Netherlands AI assistant market for 2030; encompasses all AI assistants, not just customer support chatbots.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": [
+        "anthropic/claude-sonnet-5.5"
+       ]
+      },
+      {
+       "label": "Europe Chatbot Market Size (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": null,
+       "answers": [
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Chatbot market is broader than AI customer support chatbots specifically. The region is Europe, which includes the Netherlands. No year is given in the quote.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": null,
+         "reason": "Covers the general chatbot market across Europe (a region containing the Netherlands); chatbots include customer support but also other use cases, and no year is specified.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": [
+        "anthropic/claude-sonnet-5.5"
+       ]
+      },
+      {
+       "label": "AI Chatbot Market Size in Europe including Netherlands (broader market)",
+       "relevance": "partly",
+       "product": "broader",
+       "place": "region_with_country",
+       "year": 2025,
+       "answers": [
+        {
+         "judge": "google/gemini-3.8-flash",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI chatbot is broader than AI customer support chatbot. The region covers Europe (which contains the Netherlands) for the year 2025.",
+         "relevance": "partly"
+        },
+        {
+         "judge": "mistralai/mistral-large-4-0",
+         "product": "broader",
+         "place": "region_with_country",
+         "year": 2025,
+         "reason": "AI chatbot market size for Europe including Netherlands in 2025; broader than customer support chatbots alone as it includes all AI chatbot applications.",
+         "relevance": "partly"
+        }
+       ],
+       "missing": [
+        "anthropic/claude-sonnet-5.5"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

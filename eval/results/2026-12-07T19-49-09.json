@@ -1,0 +1,86 @@
+{
+ "stamp": "2026-12-07T19-49-09",
+ "model": "openai/gpt-4.1-mini",
+ "totals": {
+  "figures": "–",
+  "runs": 2,
+  "checkedRuns": 2,
+  "failedRuns": 2,
+  "recall": null,
+  "wrongCompanies": 0,
+  "prices": "–",
+  "revenue": "–",
+  "labels": "–",
+  "guessedNames": 0,
+  "quotes": "–",
+  "numbers": "–",
+  "ask": "–",
+  "euFunding": "–",
+  "avgCostUsd": 0,
+  "avgSeconds": 1
+ },
+ "runs": [
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-c90c24d9-5b48-439a-b300-7b71facbdce1",
+   "startedAt": "2026-12-07T19:49:09.628Z",
+   "status": "failed",
+   "error": "402 This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 29106. To increase, visit https://openrouter.ai/workspaces/default/keys/bd36a7440bc0c0b20dfd8bd66c918c36621c8a37673d7e9a68e36dd34cb81915 and adjust the key's total limit",
+   "limitHit": null,
+   "seconds": 1,
+   "usage": {
+    "runId": "run-c90c24d9-5b48-439a-b300-7b71facbdce1",
+    "steps": 1,
+    "failedSteps": 1,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "credits": 0,
+    "costUsd": 0,
+    "costIncomplete": true,
+    "latencyMs": 569,
+    "searches": 0,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": null,
+    "market": null,
+    "deepDive": null,
+    "ask": null,
+    "euFunding": null,
+    "figures": null
+   }
+  },
+  {
+   "caseId": "support-chatbot-nl",
+   "keyStatus": "checked",
+   "runId": "run-974250ac-63a2-4d83-bc83-0a51d99e8b71",
+   "startedAt": "2026-12-07T19:49:10.291Z",
+   "status": "failed",
+   "error": "402 This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 29106. To increase, visit https://openrouter.ai/workspaces/default/keys/bd36a7440bc0c0b20dfd8bd66c918c36621c8a37673d7e9a68e36dd34cb81915 and adjust the key's total limit",
+   "limitHit": null,
+   "seconds": 1,
+   "usage": {
+    "runId": "run-974250ac-63a2-4d83-bc83-0a51d99e8b71",
+    "steps": 1,
+    "failedSteps": 1,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "credits": 0,
+    "costUsd": 0,
+    "costIncomplete": true,
+    "latencyMs": 1154,
+    "searches": 0,
+    "pages": 0
+   },
+   "scores": {
+    "integrity": null,
+    "market": null,
+    "deepDive": null,
+    "ask": null,
+    "euFunding": null,
+    "figures": null
+   }
+  }
+ ]
+}
