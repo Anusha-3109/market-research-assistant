@@ -1,4 +1,4 @@
-# <img src="docs/images/markavi-logo.svg" alt="" height="34"> Markavi
+# <img src="docs/images/markavi-symbol.svg" alt="" height="34"> Markavi
 
 **Market knowledge for founders who know how to build, with a source for every fact.**
 
