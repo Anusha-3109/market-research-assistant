@@ -1,19 +1,8 @@
-<p align="center">
-  <img src="docs/images/markavi-logo.svg" width="320" alt="Markavi logo" />
-</p>
+# <img src="docs/images/markavi-logo.svg" alt="" height="34"> Markavi
 
-<p align="center"><strong>Market knowledge for founders who know how to build, with a source for every fact.</strong></p>
+**Market knowledge for founders who know how to build, with a source for every fact.**
 
-<p align="center">
-  <img src="https://img.shields.io/badge/LangGraph-1.7-1C3C3C?logo=langchain&logoColor=white" alt="LangGraph 1.7" />
-  <img src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12" />
-  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16" />
-</p>
-
-<p align="center">
-  <a href="https://github.com/Anusha-3109/market-research-assistant/actions/workflows/tests.yml"><img src="https://github.com/Anusha-3109/market-research-assistant/actions/workflows/tests.yml/badge.svg" alt="Tests passing" /></a>
-  <a href="https://github.com/Anusha-3109/market-research-assistant/actions/workflows/deploy.yml"><img src="https://github.com/Anusha-3109/market-research-assistant/actions/workflows/deploy.yml/badge.svg" alt="Deploy passing" /></a>
-</p>
+[![Tests](https://img.shields.io/github/actions/workflow/status/Anusha-3109/market-research-assistant/tests.yml?branch=nextjs-rebuild&label=Tests&logo=github)](https://github.com/Anusha-3109/market-research-assistant/actions/workflows/tests.yml) [![Deploy](https://img.shields.io/github/actions/workflow/status/Anusha-3109/market-research-assistant/deploy.yml?branch=main&label=Deploy&logo=github)](https://github.com/Anusha-3109/market-research-assistant/actions/workflows/deploy.yml) ![LangGraph](https://img.shields.io/badge/LangGraph-1.7-1C3C3C?logo=langchain&logoColor=white) ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white) ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 
 Markavi is a market research agent for first-time founders. You give it a product and a country, or a listed company that leads a market. It reads the companies' own pages and filings, keeps only what it can quote, and asks you before it adds anything to your report. Every fact in the report carries the number of its source. It is built with LangGraph, Claude and OpenRouter, and a Next.js web app.
 
