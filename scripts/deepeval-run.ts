@@ -18,17 +18,17 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { askReport, type AskAnswer } from "@/lib/agent/ask";
-import { DEFAULT_LIMITS, RunBudget } from "@/lib/agent/budget";
-import { OpenRouterCaller } from "@/lib/agent/model";
-import { getDatabase } from "@/lib/db";
-import { UsageRecorder } from "@/lib/usage/recorder";
-import { getConfig, requireSetting } from "@/lib/config";
-import { loadCases, type CaseRun } from "@/lib/eval/run";
-import { buildDeepEvalCases, deepEvalMarkdown, deepEvalRoundSchema, DEEPEVAL_JUDGE, DEEPEVAL_PASS, scorerOutputSchema, summariseDeepEval, type DeepEvalCase, type DeepEvalRound } from "@/lib/eval/deepeval";
-import { roundFiles } from "@/lib/eval/results-page";
-import type { Report } from "@/lib/report/schema";
-import { getModelPrice } from "@/lib/usage/cost";
+import { askReport, type AskAnswer } from "@/backend/agent/ask";
+import { DEFAULT_LIMITS, RunBudget } from "@/backend/agent/budget";
+import { OpenRouterCaller } from "@/backend/agent/model";
+import { getDatabase } from "@/backend/db";
+import { UsageRecorder } from "@/backend/usage/recorder";
+import { getConfig, requireSetting } from "@/backend/config";
+import { loadCases, type CaseRun } from "@/backend/eval/run";
+import { buildDeepEvalCases, deepEvalMarkdown, deepEvalRoundSchema, DEEPEVAL_JUDGE, DEEPEVAL_PASS, scorerOutputSchema, summariseDeepEval, type DeepEvalCase, type DeepEvalRound } from "@/backend/eval/deepeval";
+import { roundFiles } from "@/backend/eval/results-page";
+import type { Report } from "@/backend/report/schema";
+import { getModelPrice } from "@/backend/usage/cost";
 
 type Saved = CaseRun & { report: Report | null; answers: AskAnswer[] };
 

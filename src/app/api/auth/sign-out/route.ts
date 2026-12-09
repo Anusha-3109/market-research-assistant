@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { accounts, checkSameOrigin, clearedSessionCookie, requireUser, sessionToken } from "@/lib/server/auth";
-import { errorResponse, readJson } from "@/lib/server/http";
+import { accounts, checkSameOrigin, clearedSessionCookie, requireUser, sessionToken } from "@/backend/server/auth";
+import { errorResponse, readJson } from "@/backend/server/http";
 
 /** Signs out this device, or with {"everywhere": true} every device. */
 export async function POST(request: Request) {

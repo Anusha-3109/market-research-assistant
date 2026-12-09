@@ -65,7 +65,7 @@ runs lint, typecheck and the tests on every push to `main` and `nextjs-rebuild`.
 
 ## Monitoring and alerts
 
-- **Logs:** the server writes one JSON line per event (`src/lib/log.ts`) with `severity`
+- **Logs:** the server writes one JSON line per event (`src/backend/log.ts`) with `severity`
   and `message`, which Cloud Logging reads (Logs Explorer, service `markavi-next`). No page
   text, input, keys or emails. The owner also sees the latest events in Settings, Admin,
   Monitoring.
@@ -78,7 +78,7 @@ runs lint, typecheck and the tests on every push to `main` and `nextjs-rebuild`.
   written in this repository); log-based metrics for error lines
   (`resource.labels.service_name="markavi-next" AND severity>=ERROR`) and for the warning
   events (`jsonPayload.event`); and three policies with the numbers in
-  `src/lib/admin/alerts.ts`: app down for 5 minutes, over 10 error lines in 15 minutes,
+  `src/backend/admin/alerts.ts`: app down for 5 minutes, over 10 error lines in 15 minutes,
   and one for the warning events (Firecrawl or Tavily below 100 credits, model cost over
   $3 in a day, a run over 8 minutes or stuck).
   Set up on 3 December 2026: the policies are in `deploy/alerts/` (the channel and uptime

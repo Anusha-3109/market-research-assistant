@@ -1,12 +1,12 @@
-import { listAnswers } from "@/lib/agent/ask";
-import { answerStyle } from "@/lib/agent/answer-style";
-import { modelOfRun } from "@/lib/agent/models";
-import { feedbackHint, listRatings, RatingError, saveRating } from "@/lib/feedback";
-import { learnedLessons } from "@/lib/learning";
-import { ReportStore } from "@/lib/report/store";
-import { getApp } from "@/lib/server/app";
-import { accounts, requireOwnedRun, requireUser, requireUserForChange } from "@/lib/server/auth";
-import { errorResponse, ratingSchema, readJson } from "@/lib/server/http";
+import { listAnswers } from "@/backend/agent/ask";
+import { answerStyle } from "@/backend/agent/answer-style";
+import { modelOfRun } from "@/backend/agent/models";
+import { feedbackHint, listRatings, RatingError, saveRating } from "@/backend/feedback";
+import { learnedLessons } from "@/backend/learning";
+import { ReportStore } from "@/backend/report/store";
+import { getApp } from "@/backend/server/app";
+import { accounts, requireOwnedRun, requireUser, requireUserForChange } from "@/backend/server/auth";
+import { errorResponse, ratingSchema, readJson } from "@/backend/server/http";
 
 /** The Length hint and what Ask has learned for this account. */
 async function learningFor(userId: string) {

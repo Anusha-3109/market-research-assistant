@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { serverT } from "@/lib/i18n/server";
-import { ResetPasswordForm } from "@/components/markavi/password-reset-forms";
+import { serverT } from "@/backend/i18n/server";
+import { ResetPasswordForm } from "@/frontend/components/markavi/password-reset-forms";
 
 /**
  * The tab's title in the page's language (from the cookie, like the rest of the page).

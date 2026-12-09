@@ -9,8 +9,8 @@
  * Account page.
  */
 import { randomBytes } from "node:crypto";
-import { Accounts } from "@/lib/auth/accounts";
-import { getDatabase } from "@/lib/db";
+import { Accounts } from "@/backend/auth/accounts";
+import { getDatabase } from "@/backend/db";
 
 async function main() {
   const email = process.argv[2];

@@ -5,11 +5,11 @@
  *   npm run check:models -- anthropic/claude-sonnet-5.5 google/gemini-3.8-flash
  */
 import { randomUUID } from "node:crypto";
-import { getConfig } from "@/lib/config";
-import { getDatabase } from "@/lib/db";
-import { createChatModel } from "@/lib/llm";
-import { getModelPrice, usageFromMessage } from "@/lib/usage/cost";
-import { describeError, UsageRecorder } from "@/lib/usage/recorder";
+import { getConfig } from "@/backend/config";
+import { getDatabase } from "@/backend/db";
+import { createChatModel } from "@/backend/llm";
+import { getModelPrice, usageFromMessage } from "@/backend/usage/cost";
+import { describeError, UsageRecorder } from "@/backend/usage/recorder";
 
 async function main() {
   const models = process.argv.slice(2);

@@ -14,12 +14,12 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { getConfig } from "@/lib/config";
-import { ABOUT, bundle, findingsSchema, secretsIn, SIDES, systemFor, type Side } from "@/lib/critique";
-import { getDatabase } from "@/lib/db";
-import { createChatModel } from "@/lib/llm";
-import { getModelPrice, usageFromMessage } from "@/lib/usage/cost";
-import { UsageRecorder } from "@/lib/usage/recorder";
+import { getConfig } from "@/backend/config";
+import { ABOUT, bundle, findingsSchema, secretsIn, SIDES, systemFor, type Side } from "@/backend/critique";
+import { getDatabase } from "@/backend/db";
+import { createChatModel } from "@/backend/llm";
+import { getModelPrice, usageFromMessage } from "@/backend/usage/cost";
+import { UsageRecorder } from "@/backend/usage/recorder";
 
 const ROOT = process.cwd();
 

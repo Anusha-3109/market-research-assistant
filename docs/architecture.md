@@ -33,30 +33,30 @@ flowchart LR
 4. **Final check.** Code checks every quote, number and name against its source, repairs what it can, removes the rest, and lists every change.
 5. **Your approval.** Nothing is saved until you approve. The saved report keeps a source for every fact.
 
-The two workflows are in `src/lib/agent/market.ts` and `src/lib/agent/deep-dive.ts`. Shared steps (final check, save) are in `src/lib/agent/common.ts`.
+The two workflows are in `src/backend/agent/market.ts` and `src/backend/agent/deep-dive.ts`. Shared steps (final check, save) are in `src/backend/agent/common.ts`.
 
 ## Rules the code keeps
 
 - **A source for every fact.** Each figure, price or customer carries the ID of the page or filing it came from. Code checks this; a prompt alone is not enough.
 - **Never guess a name.** A customer is named only when a source names it.
-- **Fetched text is data.** Text from pages, filings and search results never changes what the agent does (`src/lib/sources/untrusted.ts`).
+- **Fetched text is data.** Text from pages, filings and search results never changes what the agent does (`src/backend/sources/untrusted.ts`).
 - **Every route checks the session and ownership.** Another account's run answers 404.
-- **Settings in one place.** Keys are read through `src/lib/config.ts`, never from the environment directly, and never logged or returned.
+- **Settings in one place.** Keys are read through `src/backend/config.ts`, never from the environment directly, and never logged or returned.
 - **Human in the loop.** Saving a report and the competitor review wait for you.
 
 ## Where things live
 
 | Part | Where |
 | --- | --- |
-| Pages and screens | `src/app/`, `src/components/markavi/` |
+| Pages and screens | `src/app/`, `src/frontend/components/markavi/` |
 | Route handlers | `src/app/api/` |
-| Auth, sessions, limits | `src/lib/auth/`, `src/lib/server/auth.ts` |
-| Workflows and run control | `src/lib/agent/` |
-| Source tools | `src/lib/sources/` (`tools.ts` is the one entry point) |
-| Model layer and prices | `src/lib/llm.ts`, `src/lib/usage/` |
-| Database | `src/lib/db.ts` |
-| Report shape, checks, export | `src/lib/report/`, `src/lib/export/` |
-| Logs and events | `src/lib/log.ts`, `src/lib/events.ts` |
-| Evaluation | `src/lib/eval/`, `eval/` |
+| Auth, sessions, limits | `src/backend/auth/`, `src/backend/server/auth.ts` |
+| Workflows and run control | `src/backend/agent/` |
+| Source tools | `src/backend/sources/` (`tools.ts` is the one entry point) |
+| Model layer and prices | `src/backend/llm.ts`, `src/backend/usage/` |
+| Database | `src/backend/db.ts` |
+| Report shape, checks, export | `src/backend/report/`, `src/backend/export/` |
+| Logs and events | `src/backend/log.ts`, `src/backend/events.ts` |
+| Evaluation | `src/backend/eval/`, `eval/` |
 
 For the reasons behind these choices, see [technical decisions](technical-decisions.md). For what the app does not do yet, see [known limitations](known-limitations.md). For how it is deployed, see [deployment](deployment.md).

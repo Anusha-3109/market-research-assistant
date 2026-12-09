@@ -1,9 +1,9 @@
 import { connection } from "next/server";
-import { checkHealth } from "@/lib/admin/health";
-import { getConfig } from "@/lib/config";
-import { getApp, settleStuckRuns } from "@/lib/server/app";
-import { ownerOrNull } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
+import { checkHealth } from "@/backend/admin/health";
+import { getConfig } from "@/backend/config";
+import { getApp, settleStuckRuns } from "@/backend/server/app";
+import { ownerOrNull } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
 
 /**
  * Health check for Google's uptime check: {"status":"ok"} or a 503, nothing

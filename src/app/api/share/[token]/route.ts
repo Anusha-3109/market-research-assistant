@@ -1,8 +1,8 @@
-import { noteEvent } from "@/lib/events";
-import { ReportStore } from "@/lib/report/store";
-import { getApp } from "@/lib/server/app";
-import { errorResponse } from "@/lib/server/http";
-import { ShareStore } from "@/lib/share/shares";
+import { noteEvent } from "@/backend/events";
+import { ReportStore } from "@/backend/report/store";
+import { getApp } from "@/backend/server/app";
+import { errorResponse } from "@/backend/server/http";
+import { ShareStore } from "@/backend/share/shares";
 
 /** Kept out of caches, search engines and other sites' logs (the token is in the address). */
 const HEADERS = {

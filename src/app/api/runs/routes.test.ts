@@ -1,22 +1,22 @@
 import type { Client } from "@libsql/client";
 import { MemorySaver } from "@langchain/langgraph";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { askReport } from "@/lib/agent/ask";
-import { BudgetedSources } from "@/lib/agent/common";
-import type { MarketReviewRequest } from "@/lib/agent/market";
-import { ResearchRunner } from "@/lib/agent/runner";
-import { FakeSources, ScriptedModel, type FakeData, type Script } from "@/lib/agent/test-fakes";
-import { Accounts } from "@/lib/auth/accounts";
-import { LogMailer } from "@/lib/auth/email";
-import { openDatabase } from "@/lib/db";
-import type { MarketReport } from "@/lib/report/schema";
-import { cerenceDeepDive, sampleMarketReport } from "@/lib/report/fixtures";
-import { ReportStore } from "@/lib/report/store";
-import { setLearning } from "@/lib/learning";
-import { flushEvents, listEvents } from "@/lib/events";
-import { setLogWriterForTests } from "@/lib/log";
-import { saveDisabledTools } from "@/lib/sources/switches";
-import { askGeneration, askModelId, setAppForTests, type AppSettings } from "@/lib/server/app";
+import { askReport } from "@/backend/agent/ask";
+import { BudgetedSources } from "@/backend/agent/common";
+import type { MarketReviewRequest } from "@/backend/agent/market";
+import { ResearchRunner } from "@/backend/agent/runner";
+import { FakeSources, ScriptedModel, type FakeData, type Script } from "@/backend/agent/test-fakes";
+import { Accounts } from "@/backend/auth/accounts";
+import { LogMailer } from "@/backend/auth/email";
+import { openDatabase } from "@/backend/db";
+import type { MarketReport } from "@/backend/report/schema";
+import { cerenceDeepDive, sampleMarketReport } from "@/backend/report/fixtures";
+import { ReportStore } from "@/backend/report/store";
+import { setLearning } from "@/backend/learning";
+import { flushEvents, listEvents } from "@/backend/events";
+import { setLogWriterForTests } from "@/backend/log";
+import { saveDisabledTools } from "@/backend/sources/switches";
+import { askGeneration, askModelId, setAppForTests, type AppSettings } from "@/backend/server/app";
 import { DELETE as forget } from "../account/lessons/route";
 import { GET as compare } from "../compare/route";
 import { GET as getAnswers, POST as ask } from "./[id]/ask/route";
@@ -25,7 +25,7 @@ import { DELETE as revokeShare, GET as listShares, POST as createShare } from ".
 import { GET as openShare } from "../share/[token]/route";
 import { DELETE as deleteNote, GET as listNotes, PUT as saveNote } from "./[id]/notes/route";
 import { GET as searchNames } from "../search/route";
-import { factsOf } from "@/lib/report/age";
+import { factsOf } from "@/backend/report/age";
 import { GET as getLogo } from "./[id]/competitors/[competitorId]/logo/route";
 import { GET as exportReport } from "./[id]/export/route";
 import { GET as getRatings, PUT as putRating } from "./[id]/rating/route";
@@ -917,7 +917,7 @@ describe("accounts and runs", () => {
 
 describe("friendlyError", () => {
   it("never shows raw data or keys to the user", async () => {
-    const { friendlyError } = await import("@/lib/agent/runner");
+    const { friendlyError } = await import("@/backend/agent/runner");
     const { z } = await import("zod");
     const zod = z.object({ queries: z.array(z.string()).min(2) }).safeParse({ queries: [] }).error!;
     expect(friendlyError(zod)).toBe("The model gave an answer in an unexpected shape. Please start the research again.");

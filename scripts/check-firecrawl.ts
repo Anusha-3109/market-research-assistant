@@ -2,7 +2,7 @@
  * Shows Firecrawl's credits left in this billing period. Spends none.
  * Run with: npm run check:firecrawl
  */
-import { getConfig, requireSetting } from "@/lib/config";
+import { getConfig, requireSetting } from "@/backend/config";
 
 async function main() {
   const key = requireSetting(getConfig(), "FIRECRAWL_API_KEY");

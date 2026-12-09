@@ -1,8 +1,8 @@
-import { compareReports, CompareModeError } from "@/lib/report/compare";
-import { ReportStore } from "@/lib/report/store";
-import { getApp } from "@/lib/server/app";
-import { requireOwnedRun, requireUser } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
+import { compareReports, CompareModeError } from "@/backend/report/compare";
+import { ReportStore } from "@/backend/report/store";
+import { getApp } from "@/backend/server/app";
+import { requireOwnedRun, requireUser } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
 
 /**
  * Two of your saved reports side by side: GET /api/compare?a=<runId>&b=<runId>.

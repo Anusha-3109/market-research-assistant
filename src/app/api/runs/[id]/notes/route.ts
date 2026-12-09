@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { noteEvent } from "@/lib/events";
-import { MAX_NOTE_LENGTH, NoteError, NoteStore } from "@/lib/notes/notes";
-import { getApp } from "@/lib/server/app";
-import { requireOwnedRun, requireUser, requireUserForChange } from "@/lib/server/auth";
-import { errorResponse, readJson } from "@/lib/server/http";
+import { noteEvent } from "@/backend/events";
+import { MAX_NOTE_LENGTH, NoteError, NoteStore } from "@/backend/notes/notes";
+import { getApp } from "@/backend/server/app";
+import { requireOwnedRun, requireUser, requireUserForChange } from "@/backend/server/auth";
+import { errorResponse, readJson } from "@/backend/server/http";
 
 /**
  * Your notes on a saved report's facts: list (GET), write or replace (PUT

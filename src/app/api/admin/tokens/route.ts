@@ -1,10 +1,10 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { isRange } from "@/lib/admin/dashboard";
-import { anthropicTokens } from "@/lib/admin/tokens";
-import { getApp } from "@/lib/server/app";
-import { requireOwner } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
+import { isRange } from "@/backend/admin/dashboard";
+import { anthropicTokens } from "@/backend/admin/tokens";
+import { getApp } from "@/backend/server/app";
+import { requireOwner } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
 
 /** The owner's token tracker for 7, 30, 90 or 365 days (?range=30): Claude tokens and cost per day and model. Anyone else: 404. */
 export async function GET(request: Request) {

@@ -1,11 +1,11 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { dashboardStats, isRange } from "@/lib/admin/dashboard";
-import { servicesStatus } from "@/lib/admin/services";
-import { getConfig } from "@/lib/config";
-import { getApp } from "@/lib/server/app";
-import { requireOwner } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
+import { dashboardStats, isRange } from "@/backend/admin/dashboard";
+import { servicesStatus } from "@/backend/admin/services";
+import { getConfig } from "@/backend/config";
+import { getApp } from "@/backend/server/app";
+import { requireOwner } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
 
 /** The owner's dashboard for 7, 30, 90 or 365 days (?range=30), with the data services' status. Anyone else: 404. */
 export async function GET(request: Request) {

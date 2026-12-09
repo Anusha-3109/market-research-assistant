@@ -1,11 +1,11 @@
-import { generationOf, TESTED_GENERATION } from "@/lib/agent/generation";
-import { chosenModel } from "@/lib/agent/models";
-import { checkDailyLimits } from "@/lib/auth/accounts";
-import { getApp } from "@/lib/server/app";
-import { DEEP_DIVE_OFF, loadDisabledTools, ToolSwitchError } from "@/lib/sources/switches";
-import { accounts, requireUser, requireUserForChange } from "@/lib/server/auth";
-import { errorResponse, readJson, startSchema } from "@/lib/server/http";
-import { asLanguage, LANGUAGE_COOKIE } from "@/lib/i18n/languages";
+import { generationOf, TESTED_GENERATION } from "@/backend/agent/generation";
+import { chosenModel } from "@/backend/agent/models";
+import { checkDailyLimits } from "@/backend/auth/accounts";
+import { getApp } from "@/backend/server/app";
+import { DEEP_DIVE_OFF, loadDisabledTools, ToolSwitchError } from "@/backend/sources/switches";
+import { accounts, requireUser, requireUserForChange } from "@/backend/server/auth";
+import { errorResponse, readJson, startSchema } from "@/backend/server/http";
+import { asLanguage, LANGUAGE_COOKIE } from "@/backend/i18n/languages";
 
 const languageCookie = (request: Request) =>
   request.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(`${LANGUAGE_COOKIE}=`))?.slice(LANGUAGE_COOKIE.length + 1);

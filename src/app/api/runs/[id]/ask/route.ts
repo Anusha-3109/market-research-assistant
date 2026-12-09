@@ -1,11 +1,11 @@
-import { answerStyle } from "@/lib/agent/answer-style";
-import { asLanguage } from "@/lib/i18n/languages";
-import { askReport, checkQuestion, listAnswers, MAX_QUESTIONS_PER_REPORT, QuestionError, saveAnswer } from "@/lib/agent/ask";
-import { checkDailyLimits } from "@/lib/auth/accounts";
-import { learnedLessons } from "@/lib/learning";
-import { getApp } from "@/lib/server/app";
-import { accounts, requireOwnedRun, requireUser, requireUserForChange } from "@/lib/server/auth";
-import { askSchema, errorResponse, readJson } from "@/lib/server/http";
+import { answerStyle } from "@/backend/agent/answer-style";
+import { asLanguage } from "@/backend/i18n/languages";
+import { askReport, checkQuestion, listAnswers, MAX_QUESTIONS_PER_REPORT, QuestionError, saveAnswer } from "@/backend/agent/ask";
+import { checkDailyLimits } from "@/backend/auth/accounts";
+import { learnedLessons } from "@/backend/learning";
+import { getApp } from "@/backend/server/app";
+import { accounts, requireOwnedRun, requireUser, requireUserForChange } from "@/backend/server/auth";
+import { askSchema, errorResponse, readJson } from "@/backend/server/http";
 
 /** The questions asked about this run's report so far. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {

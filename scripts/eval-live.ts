@@ -15,9 +15,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
-import { getConfig, prepareTracing } from "@/lib/config";
-import { loadCases, runCase, WrongModelError, type CaseRun } from "@/lib/eval/run";
-import { markdownTable, resultRow, resultsMarkdown, totals } from "@/lib/eval/summary";
+import { getConfig, prepareTracing } from "@/backend/config";
+import { loadCases, runCase, WrongModelError, type CaseRun } from "@/backend/eval/run";
+import { markdownTable, resultRow, resultsMarkdown, totals } from "@/backend/eval/summary";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {

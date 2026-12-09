@@ -1,7 +1,7 @@
-import { forgetLessons } from "@/lib/learning";
-import { getApp } from "@/lib/server/app";
-import { requireUserForChange } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
+import { forgetLessons } from "@/backend/learning";
+import { getApp } from "@/backend/server/app";
+import { requireUserForChange } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
 
 /** "Forget what was learned": your earlier ratings stay saved but no longer change Ask's answers or the Length hint. */
 export async function DELETE(request: Request) {

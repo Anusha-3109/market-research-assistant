@@ -1,7 +1,7 @@
-import { AppShell } from "@/components/markavi/app-shell";
-import { FlowPreview } from "@/components/markavi/flow-preview";
-import { requestLanguage } from "@/lib/i18n/server";
-import { translator } from "@/lib/i18n/translate";
+import { AppShell } from "@/frontend/components/markavi/app-shell";
+import { FlowPreview } from "@/frontend/components/markavi/flow-preview";
+import { requestLanguage } from "@/backend/i18n/server";
+import { translator } from "@/backend/i18n/translate";
 
 /** The Flow page: the diagram of each workflow, with the walk-through. How it works is on the front page. */
 export default async function FlowPage() {

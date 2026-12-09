@@ -1,5 +1,5 @@
-import { accounts, checkSameOrigin, clientIp, sessionCookie } from "@/lib/server/auth";
-import { errorResponse, readJson, signInSchema } from "@/lib/server/http";
+import { accounts, checkSameOrigin, clientIp, sessionCookie } from "@/backend/server/auth";
+import { errorResponse, readJson, signInSchema } from "@/backend/server/http";
 
 /** Signs in with email and password. Wrong passwords are limited per address and email. */
 export async function POST(request: Request) {

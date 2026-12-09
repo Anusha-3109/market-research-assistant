@@ -1,13 +1,13 @@
-import { answerStyle } from "@/lib/agent/answer-style";
-import { generationOf } from "@/lib/agent/generation";
-import { AuthError } from "@/lib/auth/accounts";
-import { chosenModel } from "@/lib/agent/models";
-import { asLanguage, LANGUAGE_COOKIE } from "@/lib/i18n/languages";
-import { getApp } from "@/lib/server/app";
-import { accounts, requireUser, requireUserForChange } from "@/lib/server/auth";
-import { learningOn, setLearning } from "@/lib/learning";
-import { loadDisabledTools, saveDisabledTools } from "@/lib/sources/switches";
-import { errorResponse, readJson, settingsSchema } from "@/lib/server/http";
+import { answerStyle } from "@/backend/agent/answer-style";
+import { generationOf } from "@/backend/agent/generation";
+import { AuthError } from "@/backend/auth/accounts";
+import { chosenModel } from "@/backend/agent/models";
+import { asLanguage, LANGUAGE_COOKIE } from "@/backend/i18n/languages";
+import { getApp } from "@/backend/server/app";
+import { accounts, requireUser, requireUserForChange } from "@/backend/server/auth";
+import { learningOn, setLearning } from "@/backend/learning";
+import { loadDisabledTools, saveDisabledTools } from "@/backend/sources/switches";
+import { errorResponse, readJson, settingsSchema } from "@/backend/server/http";
 
 /** Set by the owner for every account: the tools turned off and whether Ask learns from ratings. */
 async function appWide() {

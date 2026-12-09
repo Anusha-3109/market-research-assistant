@@ -1,7 +1,7 @@
-import { getApp } from "@/lib/server/app";
-import { requireOwnedRun, requireUser } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
-import { pictureResponse, previewPicture } from "@/lib/sources/link-preview";
+import { getApp } from "@/backend/server/app";
+import { requireOwnedRun, requireUser } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
+import { pictureResponse, previewPicture } from "@/backend/sources/link-preview";
 
 /**
  * The preview picture of one of the run's sources, for its link preview card.

@@ -1,10 +1,10 @@
 import { connection } from "next/server";
-import { checkHealth } from "@/lib/admin/health";
-import { monitoringView } from "@/lib/admin/monitoring";
-import { getConfig } from "@/lib/config";
-import { getApp, settleStuckRuns } from "@/lib/server/app";
-import { requireOwner } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
+import { checkHealth } from "@/backend/admin/health";
+import { monitoringView } from "@/backend/admin/monitoring";
+import { getConfig } from "@/backend/config";
+import { getApp, settleStuckRuns } from "@/backend/server/app";
+import { requireOwner } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
 
 /** The owner's Monitoring tab: health now, the latest events, the last 24 hours. Anyone else: 404. */
 export async function GET(request: Request) {

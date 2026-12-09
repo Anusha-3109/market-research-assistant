@@ -1,10 +1,10 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { analyticsStats } from "@/lib/admin/analytics";
-import { isRange } from "@/lib/admin/dashboard";
-import { getApp } from "@/lib/server/app";
-import { requireOwner } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
+import { analyticsStats } from "@/backend/admin/analytics";
+import { isRange } from "@/backend/admin/dashboard";
+import { getApp } from "@/backend/server/app";
+import { requireOwner } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
 
 /** The owner's Analytics for 7, 30, 90 or 365 days (?range=30). Anyone else: 404. */
 export async function GET(request: Request) {

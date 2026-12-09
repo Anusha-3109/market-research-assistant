@@ -20,7 +20,7 @@ imports it, so every coding agent reads the same file. It holds:
 - **Commands** (test, lint, typecheck, the checks with real services) and a **layout
   map** of the code, so the agent finds the right file without searching the whole
   tree. The map is kept up to date with each change.
-- **How work is done**: one step of the build plan at a time, with a test for each
+- **How work is done**: one small step at a time, with a test for each
   piece of logic (including the failure case), lint and typecheck passing, then a stop
   for review.
 
@@ -37,9 +37,8 @@ Nothing was built before a plan was agreed:
    not know the market).
 2. **The limitations triage**: every Sprint 3 known limitation was marked fix, reduce,
    carry over or drop, so the rebuild had a reason for each change.
-3. **A numbered build plan** (README, "Build plan"): each step names its outcome and
-   ends with a check. The agent worked through it in order, and the git history
-   follows it ("Add the two research workflows (Step 4)", "Step 7: accounts…").
+3. **Small steps with checks**: each change named its outcome and ended with a check. The git history
+   shows the order it was built in ("Add the two research workflows (Step 4)", "Step 7: accounts…").
 4. **Research before design**: the incumbent deep-dive's methods came from papers the
    agent searched for (arXiv 2304.00323 for competitors in 10-K filings, 2507.07906 for
    earnings-call topics). Methods that did not fit (time-series forecasting, quantum)
@@ -86,15 +85,14 @@ were available but not loaded. The project's own repeated procedures are kept as
 | Checks with real services | a fake that no longer matches the real API | `demo:sources`, `check:tracing`, `demo:injection` |
 | Evaluation rounds | a change that makes reports worse | `npm run eval:live`, results in `eval/results/` |
 | Regression check | a change that breaks an evidence rule that passed before | `npm run eval:compare`, CI on every push |
-| The rule checker in the app | a report fact without a source, a guessed name | `src/lib/report/check.ts`, on every run |
+| The rule checker in the app | a report fact without a source, a guessed name | `src/backend/report/check.ts`, on every run |
 
 The agent's own claims are not evidence: a step counts as done only with the output
 of these checks.
 
 ## Keeping changes aligned with the requirements
 
-- The build plan, the limitations triage and the course's evaluation criteria are the
-  requirements; each step is checked against them before it is marked done in the README.
+- The limitations triage and the course's evaluation criteria are the requirements; each change is checked against them before it is done.
 - Docs are part of a change: `AGENTS.md` asks the agent to keep `docs/` true when a change
   affects them.
 - Scope is held: new ideas (EU funding as a source) go into the plan as a later step,

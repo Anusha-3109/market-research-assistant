@@ -1,14 +1,14 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { Suspense } from "react";
-import { AppShell } from "@/components/markavi/app-shell";
-import { AskRobotIcon } from "@/components/markavi/ask-robot-icon";
-import { AskChatLauncher } from "@/components/markavi/ask-chat-launcher";
-import { StartForm } from "@/components/markavi/start-form";
-import { loadEvaluationPage } from "@/lib/eval/results-page";
-import { localeOf } from "@/lib/i18n/languages";
-import { requestLanguage } from "@/lib/i18n/server";
-import { translator } from "@/lib/i18n/translate";
+import { AppShell } from "@/frontend/components/markavi/app-shell";
+import { AskRobotIcon } from "@/frontend/components/markavi/ask-robot-icon";
+import { AskChatLauncher } from "@/frontend/components/markavi/ask-chat-launcher";
+import { StartForm } from "@/frontend/components/markavi/start-form";
+import { loadEvaluationPage } from "@/backend/eval/results-page";
+import { localeOf } from "@/backend/i18n/languages";
+import { requestLanguage } from "@/backend/i18n/server";
+import { translator } from "@/backend/i18n/translate";
 
 /** Shown when public/markavi-demo.mp4 exists; the video is added by the owner. */
 const DEMO_VIDEO = "/markavi-demo.mp4";

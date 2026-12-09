@@ -1,5 +1,5 @@
-import { ForgotPasswordForm } from "@/components/markavi/password-reset-forms";
-import { serverT } from "@/lib/i18n/server";
+import { ForgotPasswordForm } from "@/frontend/components/markavi/password-reset-forms";
+import { serverT } from "@/backend/i18n/server";
 
 /** The tab's title in the page's language (from the cookie, like the rest of the page). */
 export async function generateMetadata() {

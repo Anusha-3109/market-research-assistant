@@ -1,6 +1,6 @@
-import { getApp } from "@/lib/server/app";
-import { accounts, clearedSessionCookie, requireUser, requireUserForChange, sessionToken } from "@/lib/server/auth";
-import { changePasswordSchema, deleteAccountSchema, errorResponse, readJson } from "@/lib/server/http";
+import { getApp } from "@/backend/server/app";
+import { accounts, clearedSessionCookie, requireUser, requireUserForChange, sessionToken } from "@/backend/server/auth";
+import { changePasswordSchema, deleteAccountSchema, errorResponse, readJson } from "@/backend/server/http";
 
 /** The signed-in account: email, devices signed in, and today's use against the daily limits. */
 export async function GET(request: Request) {

@@ -13,7 +13,7 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { compareRounds, comparisonMarkdown, hasHardRegression, type SavedRound } from "@/lib/eval/regression";
+import { compareRounds, comparisonMarkdown, hasHardRegression, type SavedRound } from "@/backend/eval/regression";
 
 const DIR = path.join("eval", "results");
 

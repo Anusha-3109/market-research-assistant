@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
-import { LanguageRoot } from "@/components/language-root";
-import { DotGridBackground } from "@/components/markavi/dot-grid-background";
-import { THEME_SCRIPT } from "@/lib/theme";
+import { LanguageRoot } from "@/frontend/components/language-root";
+import { DotGridBackground } from "@/frontend/components/markavi/dot-grid-background";
+import { THEME_SCRIPT } from "@/frontend/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({

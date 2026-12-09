@@ -3,9 +3,9 @@
  * database, loads them back, then tries to save a deliberately broken copy.
  * Run with: npm run demo:check
  */
-import { getDatabase } from "@/lib/db";
-import { cerenceDeepDive, sampleMarketReport } from "@/lib/report/fixtures";
-import { ReportCheckError, ReportStore } from "@/lib/report/store";
+import { getDatabase } from "@/backend/db";
+import { cerenceDeepDive, sampleMarketReport } from "@/backend/report/fixtures";
+import { ReportCheckError, ReportStore } from "@/backend/report/store";
 
 async function main() {
   const store = new ReportStore(await getDatabase());

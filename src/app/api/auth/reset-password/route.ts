@@ -1,5 +1,5 @@
-import { accounts, checkSameOrigin, sessionCookie } from "@/lib/server/auth";
-import { errorResponse, readJson, resetPasswordSchema } from "@/lib/server/http";
+import { accounts, checkSameOrigin, sessionCookie } from "@/backend/server/auth";
+import { errorResponse, readJson, resetPasswordSchema } from "@/backend/server/http";
 
 /** Sets a new password with the link from the email, signs out every device, and signs in here. */
 export async function POST(request: Request) {

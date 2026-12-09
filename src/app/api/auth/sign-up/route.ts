@@ -1,5 +1,5 @@
-import { accounts, checkSameOrigin, sessionCookie } from "@/lib/server/auth";
-import { errorResponse, readJson, signUpSchema } from "@/lib/server/http";
+import { accounts, checkSameOrigin, sessionCookie } from "@/backend/server/auth";
+import { errorResponse, readJson, signUpSchema } from "@/backend/server/http";
 
 /** Creates an account (an invite code is needed, except for the very first account) and signs in. */
 export async function POST(request: Request) {

@@ -6,7 +6,7 @@
 import { Client } from "langsmith";
 import { traceable } from "langsmith/traceable";
 import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
-import { getConfig, prepareTracing } from "@/lib/config";
+import { getConfig, prepareTracing } from "@/backend/config";
 
 async function main() {
   const config = getConfig();

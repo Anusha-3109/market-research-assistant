@@ -10,12 +10,12 @@
  */
 import { createInterface } from "node:readline/promises";
 import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
-import { getConfig, prepareTracing } from "@/lib/config";
-import type { SaveRequest } from "@/lib/agent/common";
-import type { DeepDiveReviewDecision, DeepDiveReviewRequest } from "@/lib/agent/deep-dive";
-import type { MarketReviewDecision, MarketReviewRequest } from "@/lib/agent/market";
-import { ResearchRunner, type Decision, type RunView } from "@/lib/agent/runner";
-import type { DeepDiveReport, MarketReport, Report } from "@/lib/report/schema";
+import { getConfig, prepareTracing } from "@/backend/config";
+import type { SaveRequest } from "@/backend/agent/common";
+import type { DeepDiveReviewDecision, DeepDiveReviewRequest } from "@/backend/agent/deep-dive";
+import type { MarketReviewDecision, MarketReviewRequest } from "@/backend/agent/market";
+import { ResearchRunner, type Decision, type RunView } from "@/backend/agent/runner";
+import type { DeepDiveReport, MarketReport, Report } from "@/backend/report/schema";
 
 const args = process.argv.slice(2);
 const auto = args.includes("--auto") || !process.stdin.isTTY;

@@ -5,7 +5,7 @@
 Each decision with the reason for it and what it cost.
 
 **A web app in Next.js and TypeScript, rebuilt from the Sprint 3 Streamlit app.** The
-report is one typed shape (`src/lib/report/schema.ts`, zod) that the workflows, the
+report is one typed shape (`src/backend/report/schema.ts`, zod) that the workflows, the
 checks, the API and the screens all share, so a field cannot mean one thing to the
 agent and another to the page. Next.js also gives real API routes (each checks the
 session and ownership), runs that keep working in the background while you open other
@@ -87,7 +87,7 @@ found the same (53%, two rounds each), and gpt-4.1-mini still answered Ask best 
 
 **A model choice from a fixed list, with its evaluation shown.** The founder may choose
 the model for new runs in Settings, General (most keep the recommended one).
-The server accepts only the four models listed in `src/lib/agent/models.ts` (three from
+The server accepts only the four models listed in `src/backend/agent/models.ts` (three from
 OpenAI, one from Google), never free text, so nobody can make the app call an expensive
 or untested model through the API. The model is saved with the run, used for every step
 and for Ask, and shown on the run page. Next to each model Settings shows its
@@ -104,7 +104,7 @@ also sees an Admin tab (Dashboard, Analytics, Monitoring, Controls), computed on
 *Cost:* a change in Settings applies to new runs only, which the page says.
 
 **Six languages from word lists, read on the server.** Every text of the app is in
-`src/lib/i18n/en.ts` and one list per language (`de.ts`, `fr.ts`, `es.ts`, `it.ts`,
+`src/backend/i18n/en.ts` and one list per language (`de.ts`, `fr.ts`, `es.ts`, `it.ts`,
 `nl.ts`); TypeScript refuses a list that lacks a key, and tests check that the
 placeholders match and that a list is not left in English. French, Spanish, Italian and
 Dutch were chosen as the largest EU markets next to Germany (the Netherlands is already
@@ -169,9 +169,9 @@ Analytics and Monitoring tabs read the app's database (runs, usage rows and an `
 not Google's APIs, so they work locally and need no extra permission. The server writes
 one JSON line per event, which Cloud Logging reads; Google Cloud's uptime check calls
 `/api/status`, and the alerts (app down, many errors, credits low, spend, a slow run) are
-built on those log lines with the thresholds in `src/lib/admin/alerts.ts`. *Cost:* the
+built on those log lines with the thresholds in `src/backend/admin/alerts.ts`. *Cost:* the
 Monitoring tab cannot show whether Google has sent an alert, only the warnings the app wrote.
 
-**Settings only through `src/lib/config.ts`.** Every setting is read and checked in one
+**Settings only through `src/backend/config.ts`.** Every setting is read and checked in one
 place, trimmed (a key pasted into a secret store often ends with a line break), and
 never logged or returned. A missing key gives a message that says what it is for.

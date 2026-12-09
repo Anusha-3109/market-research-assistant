@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { serverT } from "@/lib/i18n/server";
-import { SignInForm } from "@/components/markavi/sign-in-form";
+import { serverT } from "@/backend/i18n/server";
+import { SignInForm } from "@/frontend/components/markavi/sign-in-form";
 
 /** The tab's title in the page's language (from the cookie, like the rest of the page). */
 export async function generateMetadata() {

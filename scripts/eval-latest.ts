@@ -6,9 +6,9 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { getConfig } from "@/lib/config";
-import { loadCases, scoreRun, type CaseRun } from "@/lib/eval/run";
-import { markdownTable, resultRow, resultsMarkdown, totals } from "@/lib/eval/summary";
+import { getConfig } from "@/backend/config";
+import { loadCases, scoreRun, type CaseRun } from "@/backend/eval/run";
+import { markdownTable, resultRow, resultsMarkdown, totals } from "@/backend/eval/summary";
 
 async function main() {
   const name = process.argv[2] ?? `latest-${new Date().toISOString().slice(0, 10)}`;

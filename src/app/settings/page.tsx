@@ -1,22 +1,22 @@
 import { cookies } from "next/headers";
-import { serverT } from "@/lib/i18n/server";
+import { serverT } from "@/backend/i18n/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AppShell } from "@/components/markavi/app-shell";
-import { SettingsView } from "@/components/markavi/settings-view";
-import { answerStyle } from "@/lib/agent/answer-style";
-import { DEFAULT_LIMITS } from "@/lib/agent/budget";
-import { generationOf } from "@/lib/agent/generation";
-import { chosenModel } from "@/lib/agent/models";
-import { getConfig } from "@/lib/config";
-import { getDatabase } from "@/lib/db";
-import { feedbackStats } from "@/lib/feedback";
-import { howItWorksFacts } from "@/lib/eval/how-it-works-facts";
-import { loadEvaluationPage, modelStats } from "@/lib/eval/results-page";
-import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
-import { loadDisabledTools } from "@/lib/sources/switches";
-import { learningOn } from "@/lib/learning";
+import { AppShell } from "@/frontend/components/markavi/app-shell";
+import { SettingsView } from "@/frontend/components/markavi/settings-view";
+import { answerStyle } from "@/backend/agent/answer-style";
+import { DEFAULT_LIMITS } from "@/backend/agent/budget";
+import { generationOf } from "@/backend/agent/generation";
+import { chosenModel } from "@/backend/agent/models";
+import { getConfig } from "@/backend/config";
+import { getDatabase } from "@/backend/db";
+import { feedbackStats } from "@/backend/feedback";
+import { howItWorksFacts } from "@/backend/eval/how-it-works-facts";
+import { loadEvaluationPage, modelStats } from "@/backend/eval/results-page";
+import { accounts, SESSION_COOKIE } from "@/backend/server/auth";
+import { loadDisabledTools } from "@/backend/sources/switches";
+import { learningOn } from "@/backend/learning";
 
 /** The tab's title in the page's language (from the cookie, like the rest of the page). */
 export async function generateMetadata() {

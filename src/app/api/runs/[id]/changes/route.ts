@@ -1,8 +1,8 @@
-import { reportChanges } from "@/lib/report/changes";
-import { ReportStore } from "@/lib/report/store";
-import { getApp } from "@/lib/server/app";
-import { requireOwnedRun, requireUser } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
+import { reportChanges } from "@/backend/report/changes";
+import { ReportStore } from "@/backend/report/store";
+import { getApp } from "@/backend/server/app";
+import { requireOwnedRun, requireUser } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
 
 /**
  * What changed since your last saved report on the same research. Compared in

@@ -7,8 +7,8 @@
  * A key limited to sending email cannot read the account or the senders; that
  * is fine (Markavi only sends), and the test email is then the real check.
  */
-import { BrevoMailer } from "@/lib/auth/email";
-import { getConfig, requireSetting } from "@/lib/config";
+import { BrevoMailer } from "@/backend/auth/email";
+import { getConfig, requireSetting } from "@/backend/config";
 
 async function brevo(path: string, apiKey: string): Promise<{ ok: boolean; status: number; body: Record<string, unknown> }> {
   const response = await fetch(`https://api.brevo.com/v3/${path}`, {

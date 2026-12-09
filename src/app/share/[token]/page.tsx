@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SharePageClient } from "@/components/markavi/share-view";
+import { SharePageClient } from "@/frontend/components/markavi/share-view";
 
 /** A shared report: kept out of search engines, and the address (with its token) is not sent to other sites. */
 export const metadata: Metadata = {

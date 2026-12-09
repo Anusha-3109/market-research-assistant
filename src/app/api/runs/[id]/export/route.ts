@@ -1,13 +1,13 @@
 import { z } from "zod";
-import { reportMarkdown } from "@/lib/export/markdown";
-import { exportFileName } from "@/lib/export/outline";
-import { reportPdf } from "@/lib/export/pdf";
-import { reportSlides } from "@/lib/export/slides";
-import { ReportStore } from "@/lib/report/store";
-import { translator } from "@/lib/i18n/translate";
-import { getApp } from "@/lib/server/app";
-import { requireOwnedRun, requireUser } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
+import { reportMarkdown } from "@/backend/export/markdown";
+import { exportFileName } from "@/backend/export/outline";
+import { reportPdf } from "@/backend/export/pdf";
+import { reportSlides } from "@/backend/export/slides";
+import { ReportStore } from "@/backend/report/store";
+import { translator } from "@/backend/i18n/translate";
+import { getApp } from "@/backend/server/app";
+import { requireOwnedRun, requireUser } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
 
 const formatSchema = z.enum(["md", "pdf", "pptx"], { message: "Choose md, pdf or pptx." });
 

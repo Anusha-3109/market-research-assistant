@@ -1,7 +1,7 @@
-import { getApp } from "@/lib/server/app";
-import { requireUser } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
-import { searchIndex } from "@/lib/search/search";
+import { getApp } from "@/backend/server/app";
+import { requireUser } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
+import { searchIndex } from "@/backend/search/search";
 
 /**
  * The names in your saved reports, for Search (Ctrl+K): reports, competitors

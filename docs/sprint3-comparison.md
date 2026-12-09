@@ -1,6 +1,6 @@
 # Final review: the rebuild next to Sprint 3
 
-Step 12 of the build plan. The Sprint 3 version (Python, Streamlit, in
+The Sprint 3 version (Python, Streamlit, in
 `../market-research-assistant`) was read, not changed, and compared feature by feature
 with this rebuild (Next.js) on 3 December 2026.
 
@@ -28,7 +28,7 @@ reason, so a reader does not expect them.
 | Owner's view | Each account's own use | Dashboard, Analytics, Monitoring with Google Cloud alerts |
 | Models | 3, one setting for everyone | 4 evaluated models, each account chooses, with its evaluation results shown |
 | Languages | English and German | Six; a report is written in its language from the start |
-| Measured quality | 1040 unit tests | 687 unit tests plus an evaluation: five checked cases, scored in code, a three-judge panel checked against a person, and Ask's answers scored by DeepEval, shown on an Evaluation page |
+| Measured quality | 1040 unit tests | 950 unit tests in 73 files plus an evaluation: five checked cases, scored in code, a three-judge panel checked against a person, and Ask's answers scored by DeepEval, shown on an Evaluation page |
 | Deployment | Cloud Run, tests then deploy | Also Turso, Secret Manager, a status check and alerts |
 
 ## The same, or changed on purpose

@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { noteEvent } from "@/lib/events";
-import { getApp } from "@/lib/server/app";
-import { requireOwnedRun, requireUser, requireUserForChange } from "@/lib/server/auth";
-import { errorResponse, readJson } from "@/lib/server/http";
-import { ShareError, ShareStore } from "@/lib/share/shares";
+import { noteEvent } from "@/backend/events";
+import { getApp } from "@/backend/server/app";
+import { requireOwnedRun, requireUser, requireUserForChange } from "@/backend/server/auth";
+import { errorResponse, readJson } from "@/backend/server/http";
+import { ShareError, ShareStore } from "@/backend/share/shares";
 
 /**
  * Your read-only share links of a saved report: list (GET), make (POST

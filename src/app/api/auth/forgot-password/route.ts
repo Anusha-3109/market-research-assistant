@@ -1,11 +1,11 @@
-import { RESET_MINUTES } from "@/lib/auth/accounts";
-import { resetEmail } from "@/lib/auth/email";
-import { getApp } from "@/lib/server/app";
-import { asLanguage, LANGUAGE_COOKIE } from "@/lib/i18n/languages";
-import { translator } from "@/lib/i18n/translate";
-import { accounts, checkSameOrigin, clientIp, readCookie } from "@/lib/server/auth";
-import { errorResponse, forgotPasswordSchema, readJson } from "@/lib/server/http";
-import { describeError } from "@/lib/usage/recorder";
+import { RESET_MINUTES } from "@/backend/auth/accounts";
+import { resetEmail } from "@/backend/auth/email";
+import { getApp } from "@/backend/server/app";
+import { asLanguage, LANGUAGE_COOKIE } from "@/backend/i18n/languages";
+import { translator } from "@/backend/i18n/translate";
+import { accounts, checkSameOrigin, clientIp, readCookie } from "@/backend/server/auth";
+import { errorResponse, forgotPasswordSchema, readJson } from "@/backend/server/http";
+import { describeError } from "@/backend/usage/recorder";
 
 const SENT_MESSAGE = "If an account exists for this email, we've sent a link to reset the password. It works for 30 minutes.";
 

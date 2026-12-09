@@ -9,7 +9,7 @@ finding and what was done about it. The model's own words are in
 - **Reviewer:** GPT-5.4 mini through OpenRouter. It is not the app's default model
   (GPT-4.1 mini), so the model did not mark prompts written for itself.
 - **What it read:** a fixed list of source files for each side, listed in
-  `src/lib/critique.ts`. Usability got the UI words and the main screens, security got
+  `src/backend/critique.ts`. Usability got the UI words and the main screens, security got
   the auth, routes, safe downloads and settings, and prompts got the workflows, Ask,
   learning and the input and output checks. It never got `.env.local` or `data/`. The
   script stops before sending anything if a file contains a key or a real email address

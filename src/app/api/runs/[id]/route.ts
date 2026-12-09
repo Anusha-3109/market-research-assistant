@@ -1,6 +1,6 @@
-import { getApp } from "@/lib/server/app";
-import { requireOwnedRun, requireUser } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
+import { getApp } from "@/backend/server/app";
+import { requireOwnedRun, requireUser } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
 
 /** A run: its status, what it waits for, its progress in plain words and as a flow of steps, and its report. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -2,8 +2,8 @@
  * Shows Tavily's credits used and the limit for this month. Does not spend
  * credits. Run with: npm run check:tavily
  */
-import { getConfig, requireSetting } from "@/lib/config";
-import { TavilyClient } from "@/lib/sources/tavily";
+import { getConfig, requireSetting } from "@/backend/config";
+import { TavilyClient } from "@/backend/sources/tavily";
 
 async function main() {
   const client = new TavilyClient({ apiKey: requireSetting(getConfig(), "TAVILY_API_KEY") });

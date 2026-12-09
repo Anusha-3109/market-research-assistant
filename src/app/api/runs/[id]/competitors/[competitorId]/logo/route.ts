@@ -1,7 +1,7 @@
-import { getApp } from "@/lib/server/app";
-import { requireOwnedRun, requireUser } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
-import { competitorLogo, pictureResponse } from "@/lib/sources/link-preview";
+import { getApp } from "@/backend/server/app";
+import { requireOwnedRun, requireUser } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
+import { competitorLogo, pictureResponse } from "@/backend/sources/link-preview";
 
 /**
  * A competitor's logo for its card in a market report. Only the website saved

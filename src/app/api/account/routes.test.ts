@@ -1,11 +1,11 @@
 import type { Client } from "@libsql/client";
 import { MemorySaver } from "@langchain/langgraph";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ResearchRunner } from "@/lib/agent/runner";
-import { ScriptedModel } from "@/lib/agent/test-fakes";
-import type { Email, Mailer } from "@/lib/auth/email";
-import { openDatabase } from "@/lib/db";
-import { setAppForTests } from "@/lib/server/app";
+import { ResearchRunner } from "@/backend/agent/runner";
+import { ScriptedModel } from "@/backend/agent/test-fakes";
+import type { Email, Mailer } from "@/backend/auth/email";
+import { openDatabase } from "@/backend/db";
+import { setAppForTests } from "@/backend/server/app";
 import { GET as health } from "../health/route";
 import { POST as forgotPassword } from "../auth/forgot-password/route";
 import { POST as resetPassword } from "../auth/reset-password/route";

@@ -1,14 +1,14 @@
 import { cookies } from "next/headers";
-import { serverT } from "@/lib/i18n/server";
+import { serverT } from "@/backend/i18n/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AppShell } from "@/components/markavi/app-shell";
-import { EvaluationView } from "@/components/markavi/evaluation-view";
-import { loadEvaluationPage } from "@/lib/eval/results-page";
-import { requestLanguage } from "@/lib/i18n/server";
-import { translator } from "@/lib/i18n/translate";
-import { accounts, SESSION_COOKIE } from "@/lib/server/auth";
+import { AppShell } from "@/frontend/components/markavi/app-shell";
+import { EvaluationView } from "@/frontend/components/markavi/evaluation-view";
+import { loadEvaluationPage } from "@/backend/eval/results-page";
+import { requestLanguage } from "@/backend/i18n/server";
+import { translator } from "@/backend/i18n/translate";
+import { accounts, SESSION_COOKIE } from "@/backend/server/auth";
 
 /** The tab's title in the page's language (from the cookie, like the rest of the page). */
 export async function generateMetadata() {

@@ -1,7 +1,7 @@
-import type { Decision } from "@/lib/agent/runner";
-import { getApp } from "@/lib/server/app";
-import { requireOwnedRun, requireUserForChange } from "@/lib/server/auth";
-import { decisionSchema, errorResponse, readJson } from "@/lib/server/http";
+import type { Decision } from "@/backend/agent/runner";
+import { getApp } from "@/backend/server/app";
+import { requireOwnedRun, requireUserForChange } from "@/backend/server/auth";
+import { decisionSchema, errorResponse, readJson } from "@/backend/server/http";
 
 /** Continues a paused run with your decision (review or approval to save). 202; 409 if it is not paused. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

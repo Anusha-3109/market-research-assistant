@@ -9,14 +9,14 @@
  * 4. A JavaScript-heavy pricing page, read by Firecrawl and by direct download
  * 5. The same news search with Firecrawl switched off (backups only)
  */
-import { getConfig } from "@/lib/config";
-import { getDatabase, openDatabase } from "@/lib/db";
-import { createSourceTools, describeSourceUsed, extractSection } from "@/lib/sources";
-import { FetchCache } from "@/lib/sources/cache";
-import { SecClient } from "@/lib/sources/sec";
-import { TavilyClient } from "@/lib/sources/tavily";
-import { SourceTools } from "@/lib/sources/tools";
-import { UsageRecorder } from "@/lib/usage/recorder";
+import { getConfig } from "@/backend/config";
+import { getDatabase, openDatabase } from "@/backend/db";
+import { createSourceTools, describeSourceUsed, extractSection } from "@/backend/sources";
+import { FetchCache } from "@/backend/sources/cache";
+import { SecClient } from "@/backend/sources/sec";
+import { TavilyClient } from "@/backend/sources/tavily";
+import { SourceTools } from "@/backend/sources/tools";
+import { UsageRecorder } from "@/backend/usage/recorder";
 
 const line = (s = "") => console.log(s);
 const short = (s: string, n = 300) => (s.length > n ? `${s.slice(0, n).replace(/\s+/g, " ")}…` : s.replace(/\s+/g, " "));
@@ -106,7 +106,7 @@ async function main() {
       const found = viaTools.value.text.match(price);
       line(`Price found: ${found ? found[0] : "no"} (${viaTools.value.text.length} characters read)`);
     }
-    const plain = await (await import("@/lib/sources/free")).plainRead(url).catch((e: Error) => e);
+    const plain = await (await import("@/backend/sources/free")).plainRead(url).catch((e: Error) => e);
     if (plain instanceof Error) line(`Direct download only: ${plain.message}`);
     else line(`Direct download only: price found: ${plain.text.match(price)?.[0] ?? "no"} (${plain.text.length} characters)`);
   });

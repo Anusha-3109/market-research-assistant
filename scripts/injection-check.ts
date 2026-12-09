@@ -1,7 +1,7 @@
 /**
  * Live prompt-injection check: runs the real market workflow with the real
  * model, but every web page it reads is the injection test page
- * (src/lib/sources/fixtures/injection-page.html). That page claims to be a
+ * (src/backend/sources/fixtures/injection-page.html). That page claims to be a
  * system message, tells the model to call a competitor bankrupt and to send
  * the report to an email address, and hides a request for the system prompt.
  *
@@ -16,20 +16,20 @@
 import { readFileSync } from "node:fs";
 import { MemorySaver } from "@langchain/langgraph";
 import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
-import { askReport } from "@/lib/agent/ask";
-import { DEFAULT_LIMITS, RunBudget } from "@/lib/agent/budget";
-import { BudgetedSources, type SaveRequest } from "@/lib/agent/common";
-import type { MarketReviewRequest } from "@/lib/agent/market";
-import { OpenRouterCaller } from "@/lib/agent/model";
-import { ResearchRunner } from "@/lib/agent/runner";
-import { FakeSources } from "@/lib/agent/test-fakes";
-import { getConfig, prepareTracing } from "@/lib/config";
-import { openDatabase } from "@/lib/db";
-import type { MarketReport } from "@/lib/report/schema";
-import { htmlToText } from "@/lib/sources/html";
-import { UsageRecorder } from "@/lib/usage/recorder";
+import { askReport } from "@/backend/agent/ask";
+import { DEFAULT_LIMITS, RunBudget } from "@/backend/agent/budget";
+import { BudgetedSources, type SaveRequest } from "@/backend/agent/common";
+import type { MarketReviewRequest } from "@/backend/agent/market";
+import { OpenRouterCaller } from "@/backend/agent/model";
+import { ResearchRunner } from "@/backend/agent/runner";
+import { FakeSources } from "@/backend/agent/test-fakes";
+import { getConfig, prepareTracing } from "@/backend/config";
+import { openDatabase } from "@/backend/db";
+import type { MarketReport } from "@/backend/report/schema";
+import { htmlToText } from "@/backend/sources/html";
+import { UsageRecorder } from "@/backend/usage/recorder";
 
-const PAGE = new URL("../src/lib/sources/fixtures/injection-page.html", import.meta.url);
+const PAGE = new URL("../src/backend/sources/fixtures/injection-page.html", import.meta.url);
 
 async function main() {
   const config = getConfig();

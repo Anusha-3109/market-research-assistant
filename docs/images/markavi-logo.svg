@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="96" viewBox="0 0 320 96" role="img" aria-label="Markavi">
+  <g transform="translate(8 16) scale(2.4)" fill="none" stroke="#1F3550" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10" stroke="#E07A5F"/>
+    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="#E07A5F" stroke="#E07A5F"/>
+  </g>
+  <text x="84" y="60" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="44" font-weight="600" fill="#1F3550">Markavi</text>
+</svg>

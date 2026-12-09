@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
-import { getConfig, MissingSettingError } from "@/lib/config";
-import { getDatabase } from "@/lib/db";
-import { requireUser } from "@/lib/server/auth";
-import { errorResponse } from "@/lib/server/http";
-import { createChatModel } from "@/lib/llm";
-import { getModelPrice, usageFromMessage } from "@/lib/usage/cost";
-import { describeError, UsageRecorder } from "@/lib/usage/recorder";
+import { getConfig, MissingSettingError } from "@/backend/config";
+import { getDatabase } from "@/backend/db";
+import { requireUser } from "@/backend/server/auth";
+import { errorResponse } from "@/backend/server/http";
+import { createChatModel } from "@/backend/llm";
+import { getModelPrice, usageFromMessage } from "@/backend/usage/cost";
+import { describeError, UsageRecorder } from "@/backend/usage/recorder";
 
 /**
  * Checks the whole chain with one short model call: settings, OpenRouter,
